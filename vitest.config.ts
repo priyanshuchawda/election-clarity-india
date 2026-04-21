@@ -12,7 +12,30 @@ export default defineConfig({
     setupFiles: ["./tests/setup.ts"],
     exclude: ["e2e/**", "node_modules/**", ".next/**", "gemini-cli/**", "scn/**"],
     coverage: {
-      reporter: ["text", "html"],
+      provider: "v8",
+      reporter: ["text", "html", "lcov"],
+      include: [
+        "app/api/**/*.ts",
+        "lib/ai/**/*.ts",
+        "lib/assistant/**/*.ts",
+        "lib/config/**/*.ts",
+        "lib/election/source-service.ts",
+        "lib/election/official-source-seeds.ts",
+        "lib/firebase/config.ts",
+        "lib/observability/**/*.ts",
+        "lib/safety/**/*.ts",
+      ],
+      exclude: [
+        "lib/**/*.d.ts",
+        "lib/election/mock-data.ts",
+        "lib/election/official-sources.ts",
+      ],
+      thresholds: {
+        statements: 75,
+        branches: 65,
+        functions: 75,
+        lines: 75,
+      },
     },
   },
   resolve: {

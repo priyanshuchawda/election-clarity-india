@@ -6,6 +6,8 @@
 - `pnpm typecheck`
 - `pnpm test`
 - `pnpm test:evals`
+- `pnpm test:behavior`
+- `pnpm coverage`
 - `pnpm build`
 - `pnpm test:e2e`
 
