@@ -13,7 +13,9 @@ coverage
 .firebase
 .idea
 .vscode
-pnpm-lock.yaml
+.pnpm-store
+*.tsbuildinfo
 *.log
 .omx/
-
+playwright-report
+test-results
