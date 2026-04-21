@@ -15,6 +15,7 @@ const eslintConfig = defineConfig([
     "playwright-report/**",
     "next-env.d.ts",
     "gemini-cli/**",
+    "scn/**",
   ]),
 ]);
 

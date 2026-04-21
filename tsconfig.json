@@ -31,5 +31,5 @@
     ".next/dev/types/**/*.ts",
     "**/*.mts"
   ],
-  "exclude": ["node_modules", "gemini-cli"]
+  "exclude": ["node_modules", "gemini-cli", "scn"]
 }
