@@ -36,6 +36,9 @@ jobs:
       - name: Test
         run: pnpm test
 
+      - name: Assistant evals
+        run: pnpm test:evals
+
       - name: Build
         run: pnpm build
 

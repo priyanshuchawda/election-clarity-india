@@ -13,6 +13,7 @@
     "lint": "eslint .",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
+    "test:evals": "vitest run tests/assistant-evals.test.ts",
     "test:watch": "vitest",
     "test:e2e": "playwright test"
   },

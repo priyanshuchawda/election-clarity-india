@@ -27,10 +27,13 @@ function getMode(question: string): AssistantMode {
 }
 
 function getSharedCitations() {
-  return officialElectionDataset.resources.slice(0, 2).map((resource) => ({
-    label: resource.title,
-    url: resource.url,
-  }));
+  return ["voters-portal", "eci-home"]
+    .map((resourceId) => getOfficialResourceById(resourceId))
+    .filter((resource) => resource !== undefined)
+    .map((resource) => ({
+      label: resource.title,
+      url: resource.url,
+    }));
 }
 
 function buildBaseResponse(question: string): AssistantResponse {
