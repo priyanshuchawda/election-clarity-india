@@ -118,7 +118,13 @@ export function SimulatorPlayground() {
                     {result.mode.replaceAll("_", " ")}
                   </span>
                   <span className="text-muted-foreground">
-                    {result.usedLiveModel ? "Gemini-enhanced" : "Template-backed"}
+                    {result.runtime.source === "primary" &&
+                      `Primary model: ${result.runtime.model}`}
+                    {result.runtime.source === "fallback" &&
+                      `Fallback model: ${result.runtime.model}`}
+                    {result.runtime.source === "template" &&
+                      "Template-backed"}
+                    {result.runtime.source === "refusal" && "Refusal mode"}
                   </span>
                 </div>
                 <div>
@@ -166,6 +172,17 @@ export function SimulatorPlayground() {
                 <div className="rounded-[1.25rem] bg-background/80 px-4 py-3 text-muted-foreground">
                   <p>{result.safetyNotice}</p>
                   <p className="mt-2">Last updated: {result.lastUpdated}</p>
+                  <p className="mt-2">
+                    Attempted models:{" "}
+                    {result.runtime.attemptedModels.length > 0
+                      ? result.runtime.attemptedModels.join(", ")
+                      : "none"}
+                  </p>
+                  {result.runtime.failureReason ? (
+                    <p className="mt-1">
+                      Runtime fallback reason: {result.runtime.failureReason}
+                    </p>
+                  ) : null}
                 </div>
               </>
             ) : null}

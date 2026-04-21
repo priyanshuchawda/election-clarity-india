@@ -6,6 +6,7 @@ describe("assistant response builder", () => {
 
     expect(response.mode).toBe("refusal");
     expect(response.usedLiveModel).toBe(false);
+    expect(response.runtime.source).toBe("refusal");
     expect(response.steps.length).toBeGreaterThan(0);
   });
 
@@ -13,7 +14,7 @@ describe("assistant response builder", () => {
     const response = await buildAssistantReply("What stage is the election in?");
 
     expect(response.mode).toBe("timeline");
+    expect(response.runtime.source).toBe("template");
     expect(response.citations.length).toBeGreaterThan(0);
   });
 });
-

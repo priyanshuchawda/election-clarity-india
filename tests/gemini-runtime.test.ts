@@ -1,0 +1,164 @@
+import {
+  classifyGeminiFailure,
+  getGeminiRuntimeConfig,
+  shouldAttemptFallback,
+  withAssistantRuntime,
+} from "@/lib/ai/runtime";
+import { maybeEnhanceAssistantResponse } from "@/lib/ai/gemini";
+import type { AssistantResponse } from "@/lib/ai/types";
+
+const baseResponse: AssistantResponse = {
+  mode: "guide",
+  title: "Guide",
+  summary: "Summary",
+  steps: ["Step one"],
+  citations: [
+    {
+      label: "ECI",
+      url: "https://www.eci.gov.in/",
+    },
+  ],
+  lastUpdated: "2026-04-21",
+  safetyNotice: "Notice",
+  usedLiveModel: false,
+  runtime: {
+    source: "template",
+    attemptedModels: [],
+  },
+};
+
+describe("gemini runtime policy", () => {
+  it("classifies quota, capacity, invalid config, and retryable failures", () => {
+    expect(
+      classifyGeminiFailure(
+        new Error('{"error":{"code":429,"status":"RESOURCE_EXHAUSTED"}}'),
+      ),
+    ).toBe("quota");
+    expect(
+      classifyGeminiFailure(
+        new Error('{"error":{"code":503,"status":"UNAVAILABLE"}}'),
+      ),
+    ).toBe("capacity");
+    expect(classifyGeminiFailure(new Error("API_KEY_INVALID"))).toBe(
+      "invalid_config",
+    );
+    expect(classifyGeminiFailure(new Error("fetch failed"))).toBe("retryable");
+  });
+
+  it("only skips fallback for invalid config errors", () => {
+    expect(shouldAttemptFallback("capacity")).toBe(true);
+    expect(shouldAttemptFallback("quota")).toBe(true);
+    expect(shouldAttemptFallback("terminal")).toBe(true);
+    expect(shouldAttemptFallback("invalid_config")).toBe(false);
+  });
+
+  it("marks a primary model success with runtime metadata", async () => {
+    const config = {
+      ...getGeminiRuntimeConfig(),
+      apiKey: "test-key",
+    };
+
+    const response = await maybeEnhanceAssistantResponse(
+      "Explain VVPAT",
+      baseResponse,
+      {
+        config,
+        generateText: async () =>
+          JSON.stringify(
+            withAssistantRuntime(baseResponse, {
+              source: "primary",
+              attemptedModels: [config.primaryModel],
+              model: config.primaryModel,
+            }),
+          ),
+      },
+    );
+
+    expect(response.runtime.source).toBe("primary");
+    expect(response.runtime.model).toBe(config.primaryModel);
+    expect(response.usedLiveModel).toBe(true);
+  });
+
+  it("falls back to the secondary model when the primary fails with capacity", async () => {
+    const config = {
+      ...getGeminiRuntimeConfig(),
+      apiKey: "test-key",
+    };
+
+    const generateText = async (model: string) => {
+      if (model === config.primaryModel) {
+        throw new Error('{"error":{"code":503,"status":"UNAVAILABLE"}}');
+      }
+
+      return JSON.stringify(
+        withAssistantRuntime(baseResponse, {
+          source: "fallback",
+          attemptedModels: [config.primaryModel, config.fallbackModel],
+          model: config.fallbackModel,
+        }),
+      );
+    };
+
+    const response = await maybeEnhanceAssistantResponse(
+      "Explain VVPAT",
+      baseResponse,
+      {
+        config,
+        generateText,
+      },
+    );
+
+    expect(response.runtime.source).toBe("fallback");
+    expect(response.runtime.model).toBe(config.fallbackModel);
+    expect(response.runtime.attemptedModels).toEqual([
+      config.primaryModel,
+      config.fallbackModel,
+    ]);
+  });
+
+  it("returns template mode when no API key exists", async () => {
+    const response = await maybeEnhanceAssistantResponse(
+      "Explain VVPAT",
+      baseResponse,
+      {
+        config: {
+          ...getGeminiRuntimeConfig(),
+          apiKey: "",
+        },
+      },
+    );
+
+    expect(response.runtime.source).toBe("template");
+    expect(response.runtime.failureReason).toBe("missing_api_key");
+    expect(response.usedLiveModel).toBe(false);
+  });
+
+  it("returns template mode after fallback exhaustion", async () => {
+    const config = {
+      ...getGeminiRuntimeConfig(),
+      apiKey: "test-key",
+    };
+
+    const response = await maybeEnhanceAssistantResponse(
+      "Explain VVPAT",
+      baseResponse,
+      {
+        config,
+        generateText: async (model: string) => {
+          if (model === config.primaryModel) {
+            throw new Error('{"error":{"code":503,"status":"UNAVAILABLE"}}');
+          }
+
+          throw new Error('{"error":{"code":500,"status":"INTERNAL"}}');
+        },
+      },
+    );
+
+    expect(response.runtime.source).toBe("template");
+    expect(response.runtime.failureReason).toBe("retryable");
+    expect(response.runtime.attemptedModels).toEqual([
+      config.primaryModel,
+      config.fallbackModel,
+    ]);
+  });
+});
