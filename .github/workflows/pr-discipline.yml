@@ -1,0 +1,69 @@
+name: PR Discipline
+
+on:
+  pull_request:
+    types:
+      - opened
+      - edited
+      - synchronize
+      - reopened
+
+jobs:
+  verify-pr-discipline:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pull-requests: read
+    steps:
+      - name: Validate PR metadata
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const pr = context.payload.pull_request;
+            const body = pr.body || "";
+            const branch = pr.head.ref || "";
+
+            const issueMatches = [...body.matchAll(/(?:closes|fixes|resolves|related to)\s+#(\d+)/gi)];
+            const issueNumbers = issueMatches.map((match) => match[1]);
+            const errors = [];
+
+            if (issueNumbers.length === 0) {
+              errors.push("PR body must link at least one issue using `Closes #<number>`, `Fixes #<number>`, `Resolves #<number>`, or `Related to #<number>`.");
+            }
+
+            const branchMatch = branch.match(/issue-(\d+)/i);
+            if (!branchMatch) {
+              errors.push("Branch name must include `issue-<number>` to match the linked issue workflow.");
+            } else if (issueNumbers.length > 0 && !issueNumbers.includes(branchMatch[1])) {
+              errors.push(`Branch issue number (${branchMatch[1]}) does not match any linked issue in the PR body (${issueNumbers.join(", ")}).`);
+            }
+
+            if (!/##\s+Testing/i.test(body)) {
+              errors.push("PR body must include a `## Testing` section.");
+            }
+
+            const { data: files } = await github.rest.pulls.listFiles({
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              pull_number: pr.number,
+              per_page: 100,
+            });
+
+            const deploymentRelated = files.some((file) =>
+              [
+                "Dockerfile",
+                "docs/cloud-run.md",
+                "docs/cloudrun-confidence.md",
+                "scripts/cloudrun-smoke.mjs",
+                ".github/workflows/ci.yml",
+              ].includes(file.filename),
+            );
+
+            if (deploymentRelated && !/##\s+Deployment Evidence/i.test(body)) {
+              errors.push("Deployment-related PRs must include a `## Deployment Evidence` section.");
+            }
+
+            if (errors.length > 0) {
+              core.setFailed(errors.join("\n"));
+            }
+

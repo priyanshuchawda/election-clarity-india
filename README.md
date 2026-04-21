@@ -1,10 +1,14 @@
 # Election Clarity India
 
-An India-focused election education assistant built phase by phase with strong safety boundaries, source-backed facts, and beginner-friendly guidance.
+An India-focused election education assistant built with strong safety boundaries, official-source-backed guidance, Gemini-powered explanations, and Cloud Run deployment.
 
-## Goal
+## Live App
 
-Help users understand:
+https://election-clarity-india-1051094454693.us-central1.run.app
+
+## What It Does
+
+The app helps users understand:
 
 - how voter registration and electoral roll checks work
 - what happens before and during polling
@@ -13,6 +17,29 @@ Help users understand:
 - common election-process myths using official sources
 
 This project does not recommend who to vote for and does not generate persuasive political advice.
+
+## Stack
+
+- Next.js 16 + TypeScript
+- Gemini API via `@google/genai`
+- Firebase Web SDK for client/platform integrations
+- Cloud Run for deployment
+- Playwright + axe + Vitest for verification
+
+## Quality Gates
+
+- `pnpm lint`
+- `pnpm typecheck`
+- `pnpm test`
+- `pnpm test:evals`
+- `pnpm build`
+- `pnpm test:e2e`
+
+## Deployment Confidence
+
+- [docs/cloud-run.md](./docs/cloud-run.md)
+- [docs/cloudrun-confidence.md](./docs/cloudrun-confidence.md)
+- [docs/assistant-evals.md](./docs/assistant-evals.md)
 
 ## Delivery Workflow
 
@@ -27,4 +54,4 @@ This project does not recommend who to vote for and does not generate persuasive
 
 - [problem.md](./problem.md)
 - [docs/roadmap.md](./docs/roadmap.md)
-
+- [CONTRIBUTING.md](./CONTRIBUTING.md)
