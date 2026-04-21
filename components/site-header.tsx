@@ -5,6 +5,7 @@ const navItems = [
   { href: "/guide", label: "Guide" },
   { href: "/timeline", label: "Timeline" },
   { href: "/candidates", label: "Candidates" },
+  { href: "/simulator", label: "Simulator" },
 ];
 
 export function SiteHeader() {
@@ -34,4 +35,3 @@ export function SiteHeader() {
     </header>
   );
 }
-
