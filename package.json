@@ -17,6 +17,8 @@
     "test:behavior": "vitest run tests/assistant-behavior.baseline.test.ts",
     "test:behavior:update-baselines": "UPDATE_ASSISTANT_BEHAVIOR_BASELINES=true vitest run tests/assistant-behavior.baseline.test.ts",
     "test:evals": "vitest run tests/assistant-evals.test.ts",
+    "test:perf": "vitest run tests/performance.baseline.test.ts",
+    "test:perf:update-baselines": "UPDATE_PERF_BASELINES=true vitest run tests/performance.baseline.test.ts",
     "test:watch": "vitest",
     "test:e2e": "playwright test",
     "sources:refresh": "node scripts/refresh-official-sources.mjs",

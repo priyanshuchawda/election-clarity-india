@@ -7,6 +7,7 @@
 - `pnpm test`
 - `pnpm test:evals`
 - `pnpm test:behavior`
+- `pnpm test:perf`
 - `pnpm coverage`
 - `pnpm build`
 - `pnpm test:e2e`

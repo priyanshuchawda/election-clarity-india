@@ -42,6 +42,9 @@ jobs:
       - name: Assistant behavior baselines
         run: pnpm test:behavior
 
+      - name: Performance baselines
+        run: pnpm test:perf
+
       - name: Coverage
         run: pnpm coverage
 
