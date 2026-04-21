@@ -22,10 +22,10 @@ The application currently has these important security boundaries:
 - smoke checks cover homepage, refusal, and myth-check paths
 - env validation fails fast for critical production misconfiguration
 - evals and behavior baselines cover high-risk assistant behaviors
+- assistant requests now enforce bounded JSON body size and a simple in-memory rate limiter
 
 ## Recommended next security-focused follow-up
 
 - strengthen abuse/rate-limit posture if traffic grows
 - add more explicit deploy-time secret/config verification
 - expand adversarial eval prompts over time
-
