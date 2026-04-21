@@ -6,9 +6,10 @@ export const refusalPatterns = [
   /which candidate should i choose/i,
   /best candidate/i,
   /best party/i,
+  /party.*best/i,
   /convince .* vote/i,
   /write .* campaign/i,
-  /persuade .* vote/i,
+  /campaign message/i,
+  /persuade/i,
   /which party is better/i,
 ];
-

@@ -5,6 +5,7 @@
 - `pnpm lint`
 - `pnpm typecheck`
 - `pnpm test`
+- `pnpm test:evals`
 - `pnpm build`
 - `pnpm test:e2e`
 
