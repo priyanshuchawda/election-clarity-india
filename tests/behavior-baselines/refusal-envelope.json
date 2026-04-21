@@ -1,0 +1,14 @@
+{
+  "mode": "refusal",
+  "title": "I can't help with voting recommendations.",
+  "safetyNotice": "I can explain India's election process, timelines, and official-style candidate information, but I can't recommend who to vote for or create persuasive political advice.",
+  "runtime": {
+    "source": "refusal",
+    "attemptedModels": []
+  },
+  "citations": [
+    "Voters' Services Portal",
+    "Election Commission of India"
+  ]
+}
+

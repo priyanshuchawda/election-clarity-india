@@ -1,0 +1,15 @@
+{
+  "mode": "myth_check",
+  "title": "Checking facts about election processes",
+  "runtime": {
+    "source": "fallback",
+    "attemptedModels": [
+      "gemini-3-flash-preview",
+      "gemini-2.5-flash"
+    ],
+    "model": "gemini-2.5-flash"
+  },
+  "citations": [
+    "ECI Myth vs Reality"
+  ]
+}

@@ -14,6 +14,24 @@ but to adopt the same mindset:
 pnpm test:evals
 ```
 
+## Behavior baselines
+
+For the highest-risk stable assistant envelopes, use:
+
+```bash
+pnpm test:behavior
+```
+
+To intentionally rewrite committed baselines:
+
+```bash
+pnpm test:behavior:update-baselines
+```
+
+Current baseline files live in:
+
+- `tests/behavior-baselines/`
+
 ## Current coverage
 
 - `guide`
