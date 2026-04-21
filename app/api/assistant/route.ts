@@ -1,12 +1,14 @@
 import { NextResponse } from "next/server";
 
 import { buildAssistantReply } from "@/lib/ai/assistant";
+import { buildAssistantTelemetryEvent, logAssistantTelemetry } from "@/lib/observability/assistant-telemetry";
 import { parseAssistantRequest } from "@/lib/ai/schemas";
 
 export async function POST(request: Request) {
   try {
     const payload = parseAssistantRequest(await request.json());
     const response = await buildAssistantReply(payload.question);
+    logAssistantTelemetry(buildAssistantTelemetryEvent(payload.question, response));
 
     return NextResponse.json(response);
   } catch (error) {
@@ -19,4 +21,3 @@ export async function POST(request: Request) {
     );
   }
 }
-
