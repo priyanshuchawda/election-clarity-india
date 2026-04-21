@@ -21,6 +21,7 @@ An India-only election education assistant focused on process clarity, timeline 
 - initialize git and GitHub repository
 - establish roadmap and issue workflow
 - define branch and PR conventions
+- completed in repo bootstrap
 
 ### Phase 1: App Scaffold
 
@@ -28,12 +29,14 @@ An India-only election education assistant focused on process clarity, timeline 
 - add Tailwind CSS v4 and shadcn/ui
 - add testing foundations
 - establish CI checks
+- GitHub issue: `#2`
 
 ### Phase 2: Mock Data Foundation
 
 - design schema for elections, stages, constituencies, candidates, and citations
 - add mock India election data for development
 - render the first timeline and candidate pages from mock data
+- GitHub issue: `#3`
 
 ### Phase 3: Assistant Core
 
@@ -41,12 +44,14 @@ An India-only election education assistant focused on process clarity, timeline 
 - integrate Gemini with environment-based configuration
 - add `.env.example` when Gemini integration starts
 - build scenario simulator against mock data first
+- GitHub issue: `#4`
 
 ### Phase 4: Real India Data Integration
 
 - connect ECI and affidavit-linked data sources
 - normalize and cache source-backed records
 - add freshness metadata and source refresh flow
+- GitHub issue: `#5`
 
 ### Phase 5: Quality And Release
 
@@ -54,12 +59,14 @@ An India-only election education assistant focused on process clarity, timeline 
 - richer integration and e2e testing
 - performance and mobile checks
 - deployment setup
+- GitHub issue: `#6`
 
 ### Phase 6: Firebase And Google Cloud Productionization
 
 - Firebase App Hosting
 - Cloud SQL / cloud-side data wiring as needed
 - operational polish and monitoring
+- GitHub issue: `#7`
 
 ## Repo Conventions
 
@@ -68,3 +75,13 @@ An India-only election education assistant focused on process clarity, timeline 
 - Keep diffs small and phase-scoped.
 - Each phase should have a linked issue and PR.
 - Do not merge a phase until tests for that phase pass.
+
+## Branch And PR Conventions
+
+- Branch naming: `feat/issue-<number>-short-name`
+- PR title format: `feat: <phase scope> (closes #<number>)`
+- Every PR should include:
+  - linked issue
+  - summary of scope
+  - tests run
+  - known gaps
