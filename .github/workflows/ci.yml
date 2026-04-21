@@ -39,6 +39,9 @@ jobs:
       - name: Assistant evals
         run: pnpm test:evals
 
+      - name: Assistant behavior baselines
+        run: pnpm test:behavior
+
       - name: Build
         run: pnpm build
 
