@@ -1,9 +1,9 @@
 import Link from "next/link";
 import {
   ArrowRight,
+  FileSearch,
   Landmark,
   Route,
-  ShieldCheck,
   Sparkles,
 } from "lucide-react";
 
@@ -16,18 +16,21 @@ const pillars = [
     description:
       "Break polling-day steps, required preparation, and common mistakes into plain language.",
     icon: Landmark,
+    href: "/guide",
   },
   {
     title: "Election Timeline Tracker",
     description:
       "Show where a voter is in the election lifecycle, from notification to counting and results.",
     icon: Route,
+    href: "/timeline",
   },
   {
-    title: "Scenario Simulator",
+    title: "Candidate Explorer",
     description:
-      "Handle questions like missing names, polling-station confusion, and affidavit lookup with step-by-step flows.",
-    icon: ShieldCheck,
+      "Show structured mock candidate records with neutral fields that will later map to affidavit-backed data.",
+    icon: FileSearch,
+    href: "/candidates",
   },
 ];
 
@@ -56,8 +59,8 @@ export default function Home() {
             </div>
             <div className="flex flex-col gap-3 sm:flex-row">
               <Button asChild size="lg">
-                <Link href="#pillars">
-                  Explore the foundation
+                <Link href="/guide">
+                  Start with the guide
                   <ArrowRight className="size-4" aria-hidden="true" />
                 </Link>
               </Button>
@@ -86,7 +89,7 @@ export default function Home() {
         className="grid gap-5 py-12 md:grid-cols-3"
         aria-label="Product pillars"
       >
-        {pillars.map(({ title, description, icon: Icon }) => (
+        {pillars.map(({ title, description, icon: Icon, href }) => (
           <Card key={title} className="border-border/80 bg-panel/95">
             <CardHeader className="space-y-4">
               <div className="flex size-11 items-center justify-center rounded-2xl bg-accent/12 text-accent">
@@ -98,6 +101,9 @@ export default function Home() {
               <p className="text-sm leading-7 text-muted-foreground">
                 {description}
               </p>
+              <Button asChild variant="outline" className="mt-5">
+                <Link href={href}>Open section</Link>
+              </Button>
             </CardContent>
           </Card>
         ))}
@@ -123,9 +129,9 @@ export default function Home() {
             Next milestones
           </p>
           <ol className="mt-4 space-y-3 text-sm leading-6 text-slate-100">
-            <li>Phase 2: mock India election data and core views</li>
-            <li>Phase 3: Gemini integration with safety schemas</li>
-            <li>Phase 4: real ECI and affidavit-backed source data</li>
+            <li>Mock India data is now the active delivery phase.</li>
+            <li>Gemini integration will enter in Phase 3 with `.env.example`.</li>
+            <li>Real ECI and affidavit-backed source data follow in Phase 4.</li>
           </ol>
         </div>
       </section>

@@ -21,8 +21,7 @@ describe("Home page", () => {
     ).toBeInTheDocument();
 
     expect(
-      screen.getByRole("heading", { name: /scenario simulator/i }),
+      screen.getByRole("heading", { name: /candidate explorer/i }),
     ).toBeInTheDocument();
   });
 });
-

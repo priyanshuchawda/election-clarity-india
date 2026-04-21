@@ -1,5 +1,9 @@
 import type { Metadata } from "next";
 import { Manrope, Newsreader } from "next/font/google";
+
+import { SiteFooter } from "@/components/site-footer";
+import { SiteHeader } from "@/components/site-header";
+
 import "./globals.css";
 
 const manrope = Manrope({
@@ -29,7 +33,11 @@ export default function RootLayout({
       lang="en"
       className={`${manrope.variable} ${newsreader.variable} h-full antialiased`}
     >
-      <body className="min-h-full flex flex-col">{children}</body>
+      <body className="min-h-full flex flex-col">
+        <SiteHeader />
+        {children}
+        <SiteFooter />
+      </body>
     </html>
   );
 }
