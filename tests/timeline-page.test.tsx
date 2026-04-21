@@ -3,7 +3,7 @@ import { render, screen } from "@testing-library/react";
 import TimelinePage from "@/app/timeline/page";
 
 describe("Timeline page", () => {
-  it("renders the current-stage timeline flow", () => {
+  it("renders official lifecycle stages instead of mock stage status", () => {
     render(<TimelinePage />);
 
     expect(
@@ -12,9 +12,10 @@ describe("Timeline page", () => {
       }),
     ).toBeInTheDocument();
 
-    expect(screen.getByText(/^current stage$/i)).toBeInTheDocument();
     expect(
-      screen.getByRole("heading", { name: /nominations and scrutiny/i }),
+      screen.getByRole("heading", { name: /candidate filing visibility/i }),
     ).toBeInTheDocument();
+    expect(screen.getByText(/last checked: 2026-04-21/i)).toBeInTheDocument();
   });
 });
+

@@ -18,7 +18,7 @@ export default function SimulatorPage() {
           response.
         </h1>
         <p className="mt-4 max-w-3xl text-lg leading-8 text-muted-foreground">
-          This phase uses safety classification, mock-data-backed response
+          This phase uses safety classification, official-source-backed response
           shaping, and optional Gemini enhancement when a real API key is
           configured locally.
         </p>
@@ -38,4 +38,3 @@ export default function SimulatorPage() {
     </main>
   );
 }
-

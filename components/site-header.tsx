@@ -17,7 +17,7 @@ export function SiteHeader() {
             Election Clarity India
           </p>
           <p className="truncate text-sm text-muted-foreground">
-            Phase-based build, mock data active
+            Cloud Run live, official sources active
           </p>
         </Link>
         <nav aria-label="Primary" className="flex flex-wrap items-center gap-4 text-sm">

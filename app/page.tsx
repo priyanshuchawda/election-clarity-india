@@ -29,14 +29,14 @@ const pillars = [
   {
     title: "Candidate Explorer",
     description:
-      "Show structured mock candidate records with neutral fields that will later map to affidavit-backed data.",
+      "Point directly to official candidate-record sources and the declared fields voters can inspect there.",
     icon: FileSearch,
     href: "/candidates",
   },
   {
     title: "Scenario Simulator",
     description:
-      "Ask common voter-process questions and get structured, safety-bounded answers backed by mock data.",
+      "Ask common voter-process questions and get structured, safety-bounded answers backed by official source records.",
     icon: Waypoints,
     href: "/simulator",
   },
@@ -50,7 +50,7 @@ export default function Home() {
           <div className="max-w-3xl space-y-6">
             <div className="inline-flex items-center gap-2 rounded-full border border-border bg-background/80 px-3 py-1 text-sm font-medium text-muted-foreground">
               <Sparkles className="size-4 text-accent" aria-hidden="true" />
-              Phase 1 foundation is in progress
+              Official source integration is active
             </div>
             <div className="space-y-4">
               <p className="text-sm font-semibold uppercase tracking-[0.24em] text-accent">
@@ -136,9 +136,9 @@ export default function Home() {
             milestones.
           </h2>
           <p className="max-w-2xl text-sm leading-7 text-slate-300">
-            The current phase focuses on a stable engineering base. Mock India
-            data, assistant flows, real source integration, and Firebase
-            production wiring are intentionally sequenced after this foundation.
+            The app now combines official India election source references,
+            safety-bounded assistant flows, and a verified Cloud Run deployment
+            path.
           </p>
         </div>
         <div className="rounded-[1.5rem] border border-white/10 bg-white/6 p-5">
@@ -146,9 +146,9 @@ export default function Home() {
             Next milestones
           </p>
           <ol className="mt-4 space-y-3 text-sm leading-6 text-slate-100">
-            <li>Mock India data is now the active delivery phase.</li>
-            <li>Gemini integration will enter in Phase 3 with `.env.example`.</li>
-            <li>Real ECI and affidavit-backed source data follow in Phase 4.</li>
+            <li>Official ECI source links are now part of the product flow.</li>
+            <li>Gemini responses keep the no-recommendation boundary.</li>
+            <li>Cloud Run is live as the verified deployment path.</li>
           </ol>
         </div>
       </section>

@@ -31,7 +31,7 @@ test("guide page renders first-time voter sections", async ({ page }) => {
     }),
   ).toBeVisible();
 
-  await expect(page.getByText(/polling-day checklist/i)).toBeVisible();
+  await expect(page.getByText(/official sources in this flow/i)).toBeVisible();
 });
 
 test("timeline page highlights the current stage", async ({ page }) => {
@@ -43,16 +43,20 @@ test("timeline page highlights the current stage", async ({ page }) => {
     }),
   ).toBeVisible();
 
-  await expect(page.getByText(/^Current stage$/)).toBeVisible();
+  await expect(
+    page.getByRole("heading", { name: /candidate filing visibility/i }),
+  ).toBeVisible();
 });
 
 test("candidate explorer keeps the table neutral and linked", async ({ page }) => {
   await page.goto("/candidates");
 
-  await expect(page.getByRole("table")).toBeVisible();
-  await expect(page.getByText(/Asha Menon/i)).toBeVisible();
   await expect(
-    page.getByRole("link", { name: /Affidavit portal/i }).first(),
+    page.getByRole("heading", { name: /candidate affidavit lookup/i }),
+  ).toBeVisible();
+  await expect(page.getByText(/declared criminal cases/i)).toBeVisible();
+  await expect(
+    page.getByRole("link", { name: /open candidate affidavit portal/i }).first(),
   ).toBeVisible();
 });
 

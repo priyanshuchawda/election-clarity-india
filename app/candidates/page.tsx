@@ -1,4 +1,7 @@
-import { mockElectionDataset } from "@/lib/election/mock-data";
+import {
+  getOfficialResourceById,
+  officialElectionDataset,
+} from "@/lib/election/official-sources";
 
 export default function CandidatesPage() {
   return (
@@ -11,59 +14,56 @@ export default function CandidatesPage() {
           Structured candidate information, kept neutral by design.
         </h1>
         <p className="mt-4 max-w-3xl text-lg leading-8 text-muted-foreground">
-          These are mock records for development only. The final experience will
-          replace them with source-backed India candidate filings and clear
-          affidavit links without ranking or recommendation.
+          This page now points directly to official candidate-record surfaces and
+          clearly lists the fields that should be inspected there.
+        </p>
+        <p className="mt-3 text-sm font-medium text-accent">
+          Last checked: {officialElectionDataset.lastCheckedAt}
         </p>
       </section>
 
-      <section className="overflow-hidden rounded-[2rem] border border-border/80 bg-panel/95">
-        <div className="overflow-x-auto">
-          <table className="min-w-full text-left">
-            <thead className="bg-background/70 text-sm uppercase tracking-[0.14em] text-muted-foreground">
-              <tr>
-                <th className="px-5 py-4">Candidate</th>
-                <th className="px-5 py-4">Party</th>
-                <th className="px-5 py-4">Constituency</th>
-                <th className="px-5 py-4">Education</th>
-                <th className="px-5 py-4">Declared cases</th>
-                <th className="px-5 py-4">Assets</th>
-                <th className="px-5 py-4">Reference</th>
-              </tr>
-            </thead>
-            <tbody>
-              {mockElectionDataset.candidates.map((candidate) => (
-                <tr key={candidate.id} className="border-t border-border/80 align-top">
-                  <td className="px-5 py-4">
-                    <p className="font-semibold">{candidate.name}</p>
-                    <p className="text-sm text-muted-foreground">
-                      {candidate.profession}
-                    </p>
-                  </td>
-                  <td className="px-5 py-4">{candidate.party}</td>
-                  <td className="px-5 py-4">{candidate.constituency}</td>
-                  <td className="px-5 py-4">{candidate.education}</td>
-                  <td className="px-5 py-4">
-                    {candidate.declaredCriminalCases}
-                  </td>
-                  <td className="px-5 py-4">{candidate.declaredAssets}</td>
-                  <td className="px-5 py-4">
-                    <a
-                      className="font-semibold text-accent underline-offset-4 hover:underline"
-                      href={candidate.affidavitUrl}
-                      target="_blank"
-                      rel="noreferrer"
-                    >
-                      Affidavit portal
-                    </a>
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
+      <section className="grid gap-5 lg:grid-cols-2">
+        {officialElectionDataset.candidateGuides.map((guide) => {
+          const resource = getOfficialResourceById(guide.sourceResourceId);
+
+          if (!resource) {
+            return null;
+          }
+
+          return (
+            <article
+              key={guide.title}
+              className="rounded-[2rem] border border-border/80 bg-panel/95 p-6 shadow-[0_14px_36px_-30px_rgba(10,35,66,0.45)]"
+            >
+              <h2 className="font-serif text-3xl">{guide.title}</h2>
+              <p className="mt-3 text-sm leading-7 text-muted-foreground">
+                {guide.description}
+              </p>
+              <ul className="mt-5 space-y-3">
+                {guide.availableFields.map((field) => (
+                  <li
+                    key={field}
+                    className="rounded-[1.25rem] bg-background/80 px-4 py-3 text-sm leading-7"
+                  >
+                    {field}
+                  </li>
+                ))}
+              </ul>
+              <a
+                className="mt-5 inline-flex rounded-full border border-border bg-background px-4 py-2 text-sm font-semibold text-accent underline-offset-4 hover:underline"
+                href={resource.url}
+                target="_blank"
+                rel="noreferrer"
+              >
+                Open {resource.title}
+              </a>
+              <p className="mt-3 text-xs uppercase tracking-[0.16em] text-muted-foreground">
+                Last checked {resource.lastCheckedAt}
+              </p>
+            </article>
+          );
+        })}
       </section>
     </main>
   );
 }
-

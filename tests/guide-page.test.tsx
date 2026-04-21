@@ -3,7 +3,7 @@ import { render, screen } from "@testing-library/react";
 import GuidePage from "@/app/guide/page";
 
 describe("Guide page", () => {
-  it("renders first-time voter sections and the polling checklist", () => {
+  it("renders official-source guidance and freshness metadata", () => {
     render(<GuidePage />);
 
     expect(
@@ -12,13 +12,9 @@ describe("Guide page", () => {
       }),
     ).toBeInTheDocument();
 
+    expect(screen.getByText(/last checked: 2026-04-21/i)).toBeInTheDocument();
     expect(
-      screen.getByRole("heading", { name: /guide sections/i }),
-    ).toBeInTheDocument();
-
-    expect(
-      screen.getByRole("heading", { name: /polling-day checklist/i }),
-    ).toBeInTheDocument();
+      screen.getAllByRole("link", { name: /voters' services portal/i }).length,
+    ).toBeGreaterThan(0);
   });
 });
-

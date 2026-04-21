@@ -41,3 +41,43 @@ export interface MockElectionDataset {
   candidates: CandidateRecord[];
 }
 
+export interface OfficialResource {
+  id: string;
+  title: string;
+  category: "voter_services" | "search" | "candidate" | "myth" | "eci";
+  url: string;
+  description: string;
+  sourceLabel: string;
+  lastCheckedAt: string;
+}
+
+export interface OfficialGuideSection {
+  title: string;
+  summary: string;
+  sourceResourceIds: string[];
+  items: string[];
+}
+
+export interface OfficialTimelineStage {
+  slug: string;
+  label: string;
+  details: string;
+  sourceResourceIds: string[];
+}
+
+export interface CandidateSourceGuide {
+  title: string;
+  description: string;
+  sourceResourceId: string;
+  availableFields: string[];
+}
+
+export interface OfficialElectionDataset {
+  label: string;
+  disclaimer: string;
+  lastCheckedAt: string;
+  resources: OfficialResource[];
+  guideSections: OfficialGuideSection[];
+  lifecycleStages: OfficialTimelineStage[];
+  candidateGuides: CandidateSourceGuide[];
+}
