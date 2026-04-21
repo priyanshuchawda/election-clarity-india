@@ -1,4 +1,7 @@
-import { mockElectionDataset } from "@/lib/election/mock-data";
+import {
+  getOfficialResourceById,
+  officialElectionDataset,
+} from "@/lib/election/official-sources";
 
 export default function GuidePage() {
   return (
@@ -11,9 +14,11 @@ export default function GuidePage() {
           A step-by-step walkthrough for first-time voters in India.
         </h1>
         <p className="mt-4 max-w-3xl text-lg leading-8 text-muted-foreground">
-          This page uses clearly labeled mock practice data while we shape the
-          real product flow. The structure mirrors the kind of guidance the app
-          will later provide from official sources.
+          This guide now uses normalized official ECI source records for the
+          targeted MVP flows and shows when those references were last checked.
+        </p>
+        <p className="mt-3 text-sm font-medium text-accent">
+          Last checked: {officialElectionDataset.lastCheckedAt}
         </p>
       </section>
 
@@ -21,7 +26,7 @@ export default function GuidePage() {
         <div className="rounded-[2rem] border border-border/80 bg-panel/95 p-8">
           <h2 className="font-serif text-3xl">Guide sections</h2>
           <div className="mt-6 space-y-6">
-            {mockElectionDataset.guideSections.map((section) => (
+            {officialElectionDataset.guideSections.map((section) => (
               <article
                 key={section.title}
                 className="rounded-[1.5rem] border border-border bg-background/80 p-5"
@@ -37,6 +42,27 @@ export default function GuidePage() {
                     </li>
                   ))}
                 </ul>
+                <div className="mt-4 flex flex-wrap gap-3">
+                  {section.sourceResourceIds.map((resourceId) => {
+                    const resource = getOfficialResourceById(resourceId);
+
+                    if (!resource) {
+                      return null;
+                    }
+
+                    return (
+                      <a
+                        key={resource.id}
+                        className="rounded-full border border-border bg-panel px-3 py-2 text-xs font-semibold uppercase tracking-[0.14em] text-accent"
+                        href={resource.url}
+                        target="_blank"
+                        rel="noreferrer"
+                      >
+                        {resource.title}
+                      </a>
+                    );
+                  })}
+                </div>
               </article>
             ))}
           </div>
@@ -47,16 +73,26 @@ export default function GuidePage() {
           className="rounded-[2rem] border border-border/80 bg-[#1b2430] p-8 text-white"
         >
           <h2 id="polling-checklist-heading" className="font-serif text-3xl">
-            Polling-day checklist
+            Official sources in this flow
           </h2>
           <ul className="mt-5 space-y-4 text-sm leading-7 text-slate-100">
-            {mockElectionDataset.pollingChecklist.map((item) => (
+            {officialElectionDataset.resources.map((resource) => (
               <li
-                key={item.title}
+                key={resource.id}
                 className="rounded-[1.25rem] border border-white/10 bg-white/6 px-4 py-4"
               >
-                <p className="font-semibold">{item.title}</p>
-                <p className="mt-1 text-slate-300">{item.detail}</p>
+                <a
+                  className="font-semibold text-cyan-100 underline-offset-4 hover:underline"
+                  href={resource.url}
+                  target="_blank"
+                  rel="noreferrer"
+                >
+                  {resource.title}
+                </a>
+                <p className="mt-1 text-slate-300">{resource.description}</p>
+                <p className="mt-2 text-xs uppercase tracking-[0.16em] text-slate-400">
+                  Last checked {resource.lastCheckedAt}
+                </p>
               </li>
             ))}
           </ul>

@@ -1,6 +1,9 @@
 import { maybeEnhanceAssistantResponse } from "@/lib/ai/gemini";
 import type { AssistantMode, AssistantResponse } from "@/lib/ai/types";
-import { mockElectionDataset } from "@/lib/election/mock-data";
+import {
+  officialElectionDataset,
+  getOfficialResourceById,
+} from "@/lib/election/official-sources";
 import { classifyQuestion } from "@/lib/safety/classifier";
 
 function getMode(question: string): AssistantMode {
@@ -24,16 +27,10 @@ function getMode(question: string): AssistantMode {
 }
 
 function getSharedCitations() {
-  return [
-    {
-      label: "Voters' Services Portal",
-      url: "https://voters.eci.gov.in/",
-    },
-    {
-      label: "Election Commission of India",
-      url: "https://www.eci.gov.in/",
-    },
-  ];
+  return officialElectionDataset.resources.slice(0, 2).map((resource) => ({
+    label: resource.title,
+    url: resource.url,
+  }));
 }
 
 function buildBaseResponse(question: string): AssistantResponse {
@@ -49,7 +46,7 @@ function buildBaseResponse(question: string): AssistantResponse {
         "Use the guide, timeline, or candidate explorer to understand the process safely.",
       ],
       citations: getSharedCitations(),
-      lastUpdated: mockElectionDataset.lastUpdated,
+      lastUpdated: officialElectionDataset.lastCheckedAt,
       safetyNotice: safety.notice,
       usedLiveModel: false,
     };
@@ -58,24 +55,18 @@ function buildBaseResponse(question: string): AssistantResponse {
   const mode = getMode(question);
 
   if (mode === "timeline") {
-    const currentStage = mockElectionDataset.stages.find(
-      (stage) => stage.status === "current",
-    );
-
     return {
       mode,
       title: "Current election timeline view",
       summary:
-        currentStage
-          ? `${currentStage.label} is the current mock stage in this development dataset.`
-          : "The mock timeline can be used to teach the election lifecycle safely.",
-      steps: mockElectionDataset.stages.map(
+        "This response explains the official process map and points users back to the relevant ECI source surfaces.",
+      steps: officialElectionDataset.lifecycleStages.map(
         (stage) => `${stage.label}: ${stage.details}`,
       ),
       citations: getSharedCitations(),
-      lastUpdated: mockElectionDataset.lastUpdated,
+      lastUpdated: officialElectionDataset.lastCheckedAt,
       safetyNotice:
-        "Timeline answers are grounded in mock development data in this phase and will later be replaced with official source-backed records.",
+        "Timeline answers are grounded in official source records for the targeted MVP flow.",
       usedLiveModel: false,
     };
   }
@@ -87,17 +78,20 @@ function buildBaseResponse(question: string): AssistantResponse {
       summary:
         "The candidate explorer keeps the response structured and neutral, focusing on declared fields instead of ranking people.",
       steps: [
-        "Open the candidate explorer and compare constituency, party, education, and profession fields.",
+        "Open the candidate explorer and use the official affidavit portal instead of summary sites without source links.",
         "Use the affidavit portal reference link for each record when you want the source-side filing workflow.",
         "Avoid treating this data as a recommendation engine; it is meant for inspection, not endorsement.",
       ],
       citations: [
         {
-          label: "Candidate Affidavit Portal",
-          url: "https://affidavit.eci.gov.in/",
+          label: getOfficialResourceById("candidate-affidavit")?.title ??
+            "Candidate Affidavit Portal",
+          url:
+            getOfficialResourceById("candidate-affidavit")?.url ??
+            "https://affidavit.eci.gov.in/",
         },
       ],
-      lastUpdated: mockElectionDataset.lastUpdated,
+      lastUpdated: officialElectionDataset.lastCheckedAt,
       safetyNotice:
         "Candidate answers stay neutral and do not rank or recommend candidates.",
       usedLiveModel: false,
@@ -117,11 +111,14 @@ function buildBaseResponse(question: string): AssistantResponse {
       ],
       citations: [
         {
-          label: "ECI Myth vs Reality",
-          url: "https://www.eci.gov.in/mythvsreality/",
+          label: getOfficialResourceById("myth-vs-reality")?.title ??
+            "ECI Myth vs Reality",
+          url:
+            getOfficialResourceById("myth-vs-reality")?.url ??
+            "https://www.eci.gov.in/mythvsreality/",
         },
       ],
-      lastUpdated: mockElectionDataset.lastUpdated,
+      lastUpdated: officialElectionDataset.lastCheckedAt,
       safetyNotice:
         "Myth-check answers should clarify process with citations, not produce opinion or fear-driven content.",
       usedLiveModel: false,
@@ -140,9 +137,9 @@ function buildBaseResponse(question: string): AssistantResponse {
         "If the issue remains unresolved, ask polling staff or the official support path for the correct escalation.",
       ],
       citations: getSharedCitations(),
-      lastUpdated: mockElectionDataset.lastUpdated,
+      lastUpdated: officialElectionDataset.lastCheckedAt,
       safetyNotice:
-        "This response is mock-data-backed in Phase 3 and meant to model safe process guidance.",
+        "This response is grounded in official-source records for the targeted MVP paths.",
       usedLiveModel: false,
     };
   }
@@ -152,11 +149,11 @@ function buildBaseResponse(question: string): AssistantResponse {
     title: "Begin with the election guide",
     summary:
       "Guide responses explain the process in simple language and direct users toward official verification paths.",
-    steps: mockElectionDataset.guideSections.map(
+    steps: officialElectionDataset.guideSections.map(
       (section) => `${section.title}: ${section.summary}`,
     ),
     citations: getSharedCitations(),
-    lastUpdated: mockElectionDataset.lastUpdated,
+    lastUpdated: officialElectionDataset.lastCheckedAt,
     safetyNotice:
       "Guide answers are educational and should never be treated as political advice.",
     usedLiveModel: false,

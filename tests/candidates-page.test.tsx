@@ -3,7 +3,7 @@ import { render, screen } from "@testing-library/react";
 import CandidatesPage from "@/app/candidates/page";
 
 describe("Candidates page", () => {
-  it("renders mock candidate records in a structured table", () => {
+  it("renders official source cards and direct source links", () => {
     render(<CandidatesPage />);
 
     expect(
@@ -12,10 +12,9 @@ describe("Candidates page", () => {
       }),
     ).toBeInTheDocument();
 
-    expect(screen.getByRole("table")).toBeInTheDocument();
-    expect(screen.getByText(/asha menon/i)).toBeInTheDocument();
     expect(
-      screen.getAllByRole("link", { name: /affidavit portal/i }).length,
-    ).toBeGreaterThan(0);
+      screen.getByRole("link", { name: /open candidate affidavit portal/i }),
+    ).toBeInTheDocument();
+    expect(screen.getByText(/declared criminal cases/i)).toBeInTheDocument();
   });
 });
