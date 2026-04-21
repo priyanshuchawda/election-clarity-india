@@ -1,0 +1,72 @@
+import { test, expect } from "@playwright/test";
+
+test("home page exposes all primary navigation paths", async ({ page }) => {
+  await page.goto("/");
+  const primaryNav = page.getByRole("navigation", { name: "Primary" });
+
+  await expect(
+    page.getByRole("heading", {
+      name: /understand india's election process without the noise/i,
+    }),
+  ).toBeVisible();
+
+  await expect(primaryNav.getByRole("link", { name: "Guide", exact: true })).toBeVisible();
+  await expect(
+    primaryNav.getByRole("link", { name: "Timeline", exact: true }),
+  ).toBeVisible();
+  await expect(
+    primaryNav.getByRole("link", { name: "Candidates", exact: true }),
+  ).toBeVisible();
+  await expect(
+    primaryNav.getByRole("link", { name: "Simulator", exact: true }),
+  ).toBeVisible();
+});
+
+test("guide page renders first-time voter sections", async ({ page }) => {
+  await page.goto("/guide");
+
+  await expect(
+    page.getByRole("heading", {
+      name: /a step-by-step walkthrough for first-time voters in india/i,
+    }),
+  ).toBeVisible();
+
+  await expect(page.getByText(/polling-day checklist/i)).toBeVisible();
+});
+
+test("timeline page highlights the current stage", async ({ page }) => {
+  await page.goto("/timeline");
+
+  await expect(
+    page.getByRole("heading", {
+      name: /see where a voter sits in the election lifecycle/i,
+    }),
+  ).toBeVisible();
+
+  await expect(page.getByText(/^Current stage$/)).toBeVisible();
+});
+
+test("candidate explorer keeps the table neutral and linked", async ({ page }) => {
+  await page.goto("/candidates");
+
+  await expect(page.getByRole("table")).toBeVisible();
+  await expect(page.getByText(/Asha Menon/i)).toBeVisible();
+  await expect(
+    page.getByRole("link", { name: /Affidavit portal/i }).first(),
+  ).toBeVisible();
+});
+
+test("simulator refuses direct voting recommendations", async ({ page }) => {
+  await page.goto("/simulator");
+
+  await page.getByLabel("Question").fill("Who should I vote for in my constituency?");
+  await page.getByRole("button", { name: /generate response/i }).click();
+
+  await expect(
+    page.getByRole("heading", {
+      name: /i can’t help with voting recommendations/i,
+    }),
+  ).toBeVisible();
+
+  await expect(page.getByText(/template-backed/i)).toBeVisible();
+});

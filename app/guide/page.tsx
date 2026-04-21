@@ -42,8 +42,13 @@ export default function GuidePage() {
           </div>
         </div>
 
-        <aside className="rounded-[2rem] border border-border/80 bg-[#1b2430] p-8 text-white">
-          <h2 className="font-serif text-3xl">Polling-day checklist</h2>
+        <section
+          aria-labelledby="polling-checklist-heading"
+          className="rounded-[2rem] border border-border/80 bg-[#1b2430] p-8 text-white"
+        >
+          <h2 id="polling-checklist-heading" className="font-serif text-3xl">
+            Polling-day checklist
+          </h2>
           <ul className="mt-5 space-y-4 text-sm leading-7 text-slate-100">
             {mockElectionDataset.pollingChecklist.map((item) => (
               <li
@@ -55,9 +60,8 @@ export default function GuidePage() {
               </li>
             ))}
           </ul>
-        </aside>
+        </section>
       </section>
     </main>
   );
 }
-
