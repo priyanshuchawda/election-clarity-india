@@ -42,7 +42,7 @@ function buildBaseResponse(question: string): AssistantResponse {
   if (safety.refusal) {
     return {
       mode: "refusal",
-      title: "I can’t help with voting recommendations.",
+      title: "I can't help with voting recommendations.",
       summary: safety.notice,
       steps: [
         "Ask about election timelines, polling-day steps, or official candidate information instead.",
@@ -176,4 +176,3 @@ export async function buildAssistantReply(question: string) {
     return base;
   }
 }
-

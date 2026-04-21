@@ -63,7 +63,8 @@ An India-only election education assistant focused on process clarity, timeline 
 
 ### Phase 6: Firebase And Google Cloud Productionization
 
-- Firebase App Hosting
+- Cloud Run deployment
+- Firebase for client/platform integrations
 - Cloud SQL / cloud-side data wiring as needed
 - operational polish and monitoring
 - GitHub issue: `#7`

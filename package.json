@@ -2,10 +2,14 @@
   "name": "election-clarity-india",
   "version": "0.1.0",
   "private": true,
+  "engines": {
+    "node": ">=20 <26"
+  },
   "scripts": {
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
+    "start:cloudrun": "PORT=${PORT:-8080} HOSTNAME=0.0.0.0 node .next/standalone/server.js",
     "lint": "eslint .",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
@@ -13,6 +17,7 @@
     "test:e2e": "playwright test"
   },
   "dependencies": {
+    "firebase": "^12.7.0",
     "@google/genai": "^1.30.0",
     "@radix-ui/react-slot": "^1.2.4",
     "class-variance-authority": "^0.7.1",

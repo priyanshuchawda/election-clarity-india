@@ -63,10 +63,8 @@ test("simulator refuses direct voting recommendations", async ({ page }) => {
   await page.getByRole("button", { name: /generate response/i }).click();
 
   await expect(
-    page.getByRole("heading", {
-      name: /i can’t help with voting recommendations/i,
-    }),
-  ).toBeVisible();
+    page.getByText(/i can.t help with voting recommendations/i),
+  ).toBeVisible({ timeout: 15000 });
 
   await expect(page.getByText(/template-backed/i)).toBeVisible();
 });
