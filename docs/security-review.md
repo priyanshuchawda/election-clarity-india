@@ -5,6 +5,7 @@
 The application currently has these important security boundaries:
 
 - Gemini API key is server-side only
+- optional `ALLOWED_ORIGINS` allowlist support exists for assistant API callers
 - refusal logic blocks recommendation and persuasion requests
 - official-source links remain visible in user-facing guidance
 - Cloud Run deployment uses Secret Manager-backed Gemini configuration
@@ -23,6 +24,7 @@ The application currently has these important security boundaries:
 - env validation fails fast for critical production misconfiguration
 - evals and behavior baselines cover high-risk assistant behaviors
 - assistant requests now enforce bounded JSON body size and a simple in-memory rate limiter
+- assistant responses are marked `no-store` and `nosniff`
 
 ## Recommended next security-focused follow-up
 
