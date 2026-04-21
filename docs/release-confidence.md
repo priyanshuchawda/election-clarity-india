@@ -19,7 +19,7 @@ These must pass before a release is considered healthy:
 5. `pnpm test:behavior`
 6. `pnpm build`
 7. `pnpm test:e2e`
-8. `CLOUD_RUN_URL="<url>" pnpm smoke:cloudrun` after deployment
+8. `CLOUD_RUN_URL="<url>" pnpm smoke:cloudrun` after deployment, including `/api/health`
 
 If any required gate fails, the release is a no-go.
 
@@ -28,9 +28,10 @@ If any required gate fails, the release is a no-go.
 Before promotion, confirm:
 
 1. The current Cloud Run URL is reachable.
-2. The refusal flow still blocks voting recommendations.
-3. The VVPAT / myth-check path still returns a source-backed answer.
-4. No unresolved blocker exists in:
+2. `/api/health` returns `status: ok`.
+3. The refusal flow still blocks voting recommendations.
+4. The VVPAT / myth-check path still returns a source-backed answer.
+5. No unresolved blocker exists in:
    - [docs/qa-report.md](./qa-report.md)
    - [docs/security-review.md](./security-review.md)
    - [docs/operations-runbook.md](./operations-runbook.md)
@@ -52,4 +53,3 @@ Release only when:
 3. rollback plan is ready
 
 Otherwise, mark no-go and fix the blocker first.
-
