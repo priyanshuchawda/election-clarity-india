@@ -1,10 +1,15 @@
 import {
+  getOfficialElectionDataset,
   getOfficialResourceById,
-  officialElectionDataset,
-} from "@/lib/election/official-sources";
+  getStaleOfficialResources,
+  normalizeOfficialResources,
+  updateFreshnessRegistry,
+} from "@/lib/election/source-service";
 
 describe("official election dataset", () => {
   it("stores normalized official resource records with freshness metadata", () => {
+    const officialElectionDataset = getOfficialElectionDataset();
+
     expect(officialElectionDataset.resources.length).toBeGreaterThan(3);
 
     for (const resource of officialElectionDataset.resources) {
@@ -21,5 +26,29 @@ describe("official election dataset", () => {
       "https://www.eci.gov.in/mythvsreality/",
     );
   });
-});
 
+  it("can update selected resource freshness without mutating others", () => {
+    const updatedRegistry = updateFreshnessRegistry(
+      ["eci-home"],
+      "2026-05-01",
+    );
+    const resources = normalizeOfficialResources(updatedRegistry);
+
+    expect(resources.find((resource) => resource.id === "eci-home")?.lastCheckedAt).toBe(
+      "2026-05-01",
+    );
+    expect(
+      resources.find((resource) => resource.id === "voters-portal")?.lastCheckedAt,
+    ).toBe("2026-04-21");
+  });
+
+  it("detects stale official resources", () => {
+    const stale = getStaleOfficialResources({
+      now: new Date("2026-06-30"),
+      staleAfterDays: 30,
+    });
+
+    expect(stale.length).toBeGreaterThan(0);
+    expect(stale.some((resource) => resource.id === "eci-home")).toBe(true);
+  });
+});
