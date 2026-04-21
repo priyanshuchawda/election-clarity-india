@@ -16,6 +16,8 @@ Clarity India deployment on Cloud Run.
 
 - homepage availability
 - `/api/assistant` latency and error rate
+- `429` spikes from assistant rate limiting
+- `413` spikes from assistant payload rejections
 - refusal-path correctness
 - myth-check path correctness
 - runtime source mix in assistant telemetry:
@@ -76,4 +78,3 @@ gcloud run revisions list --service election-clarity-india --region us-central1
 2. Move traffic back to the previous known-good revision.
 3. Re-run the smoke script.
 4. Confirm homepage, refusal flow, and myth-check flow all recover.
-
