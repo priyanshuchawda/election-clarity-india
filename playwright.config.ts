@@ -14,7 +14,7 @@ export default defineConfig({
     },
   ],
   webServer: {
-    command: "pnpm build && pnpm exec next start --port 3000",
+    command: "pnpm build && HOSTNAME=127.0.0.1 PORT=3000 pnpm start",
     url: "http://localhost:3000",
     reuseExistingServer: !process.env.CI,
     timeout: 180_000,
