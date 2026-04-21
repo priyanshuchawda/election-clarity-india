@@ -1,0 +1,75 @@
+@import "tailwindcss";
+
+:root {
+  --background: #f8f3e8;
+  --foreground: #1b2430;
+  --panel: #fffdf7;
+  --panel-foreground: #1b2430;
+  --muted: #e7dfcf;
+  --muted-foreground: #5b6470;
+  --border: rgba(27, 36, 48, 0.1);
+  --accent: #0e7490;
+  --accent-foreground: #f7fbfd;
+  --ring: rgba(14, 116, 144, 0.35);
+}
+
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-panel: var(--panel);
+  --color-panel-foreground: var(--panel-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-border: var(--border);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-ring: var(--ring);
+  --font-sans: var(--font-manrope);
+  --font-serif: var(--font-newsreader);
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --background: #0f1720;
+    --foreground: #eff5f8;
+    --panel: #13202c;
+    --panel-foreground: #eff5f8;
+    --muted: #1a2c38;
+    --muted-foreground: #aab6c2;
+    --border: rgba(239, 245, 248, 0.12);
+    --accent: #38bdf8;
+    --accent-foreground: #072232;
+    --ring: rgba(56, 189, 248, 0.3);
+  }
+}
+
+* {
+  border-color: var(--border);
+}
+
+html {
+  scroll-behavior: smooth;
+}
+
+body {
+  background: var(--background);
+  color: var(--foreground);
+  background-image:
+    radial-gradient(circle at top left, rgba(14, 116, 144, 0.1), transparent 26rem),
+    linear-gradient(180deg, rgba(255, 255, 255, 0.4), transparent 22rem);
+  font-family: var(--font-manrope), sans-serif;
+}
+
+a,
+button,
+[role="button"],
+input,
+textarea,
+select {
+  outline-color: var(--accent);
+}
+
+::selection {
+  background: color-mix(in srgb, var(--accent) 22%, white);
+  color: var(--foreground);
+}
