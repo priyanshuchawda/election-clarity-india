@@ -21,6 +21,7 @@ CLOUD_RUN_URL="https://<your-service-url>" pnpm smoke:cloudrun
 
 The smoke script checks:
 
+- `/api/health` responds with `status: ok`
 - homepage responds and includes the app title
 - refusal flow responds with `mode: refusal`
 - VVPAT prompt responds with `mode: myth_check`
@@ -45,6 +46,7 @@ logging raw prompt content.
 If a new revision breaks any of the following, roll back to the last healthy
 revision immediately:
 
+- `/api/health`
 - homepage availability
 - refusal route behavior
 - myth-check route behavior
