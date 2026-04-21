@@ -68,6 +68,7 @@ Architecture docs:
 - `pnpm test`
 - `pnpm test:evals`
 - `pnpm test:behavior`
+- `pnpm coverage`
 - `pnpm build`
 - `pnpm test:e2e`
 
@@ -77,6 +78,7 @@ Architecture docs:
 - [docs/cloud-run.md](./docs/cloud-run.md)
 - [docs/cloudrun-confidence.md](./docs/cloudrun-confidence.md)
 - [docs/assistant-evals.md](./docs/assistant-evals.md)
+- [docs/coverage.md](./docs/coverage.md)
 - [docs/release-confidence.md](./docs/release-confidence.md)
 - [docs/operations-runbook.md](./docs/operations-runbook.md)
 - [docs/security-review.md](./docs/security-review.md)

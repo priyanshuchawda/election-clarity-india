@@ -10,6 +10,7 @@
     "build": "next build",
     "start": "next start",
     "start:cloudrun": "PORT=${PORT:-8080} HOSTNAME=0.0.0.0 node .next/standalone/server.js",
+    "coverage": "vitest run --coverage",
     "lint": "eslint .",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
@@ -22,11 +23,11 @@
     "smoke:cloudrun": "node scripts/cloudrun-smoke.mjs"
   },
   "dependencies": {
-    "firebase": "^12.7.0",
     "@google/genai": "^1.30.0",
     "@radix-ui/react-slot": "^1.2.4",
     "class-variance-authority": "^0.7.1",
     "clsx": "^2.1.1",
+    "firebase": "^12.7.0",
     "lucide-react": "^0.542.0",
     "next": "16.2.4",
     "react": "19.2.4",
@@ -36,18 +37,19 @@
   "devDependencies": {
     "@axe-core/playwright": "^4.10.2",
     "@playwright/test": "^1.55.0",
+    "@tailwindcss/postcss": "^4",
     "@testing-library/jest-dom": "^6.9.1",
     "@testing-library/react": "^16.3.0",
     "@testing-library/user-event": "^14.6.1",
-    "@tailwindcss/postcss": "^4",
     "@types/node": "^20",
     "@types/react": "^19",
     "@types/react-dom": "^19",
+    "@vitest/coverage-v8": "^4.1.5",
     "eslint": "^9",
     "eslint-config-next": "16.2.4",
+    "jsdom": "^27.0.0",
     "tailwindcss": "^4",
     "typescript": "^5",
-    "jsdom": "^27.0.0",
     "vitest": "^4.0.7"
   }
 }
