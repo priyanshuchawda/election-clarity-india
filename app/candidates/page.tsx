@@ -1,9 +1,11 @@
 import {
   getOfficialResourceById,
-  officialElectionDataset,
-} from "@/lib/election/official-sources";
+  getOfficialElectionDataset,
+} from "@/lib/election/source-service";
 
 export default function CandidatesPage() {
+  const officialElectionDataset = getOfficialElectionDataset();
+
   return (
     <main className="mx-auto flex w-full max-w-6xl flex-1 flex-col gap-8 px-6 py-10 sm:px-10 lg:px-14">
       <section className="rounded-[2rem] border border-border/80 bg-panel/95 p-8 shadow-[0_20px_80px_-40px_rgba(10,35,66,0.45)]">

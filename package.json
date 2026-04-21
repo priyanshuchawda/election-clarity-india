@@ -15,7 +15,8 @@
     "test": "vitest run",
     "test:evals": "vitest run tests/assistant-evals.test.ts",
     "test:watch": "vitest",
-    "test:e2e": "playwright test"
+    "test:e2e": "playwright test",
+    "sources:refresh": "node scripts/refresh-official-sources.mjs"
   },
   "dependencies": {
     "firebase": "^12.7.0",

@@ -1,9 +1,9 @@
 import { maybeEnhanceAssistantResponse } from "@/lib/ai/gemini";
 import type { AssistantMode, AssistantResponse } from "@/lib/ai/types";
 import {
-  officialElectionDataset,
   getOfficialResourceById,
-} from "@/lib/election/official-sources";
+  getOfficialElectionDataset,
+} from "@/lib/election/source-service";
 import { classifyQuestion } from "@/lib/safety/classifier";
 
 function getMode(question: string): AssistantMode {
@@ -37,6 +37,7 @@ function getSharedCitations() {
 }
 
 function buildBaseResponse(question: string): AssistantResponse {
+  const officialElectionDataset = getOfficialElectionDataset();
   const safety = classifyQuestion(question);
 
   if (safety.refusal) {
