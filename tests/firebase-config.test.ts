@@ -1,4 +1,5 @@
 import { getFirebaseWebConfig } from "@/lib/firebase/config";
+import { resetValidatedRuntimeEnvironmentForTests } from "@/lib/config/runtime-env";
 
 describe("firebase web config", () => {
   const envSnapshot = {
@@ -20,6 +21,7 @@ describe("firebase web config", () => {
       envSnapshot.messagingSenderId;
     process.env.NEXT_PUBLIC_FIREBASE_APP_ID = envSnapshot.appId;
     process.env.NEXT_PUBLIC_FIREBASE_MEASUREMENT_ID = envSnapshot.measurementId;
+    resetValidatedRuntimeEnvironmentForTests();
   });
 
   it("returns null when required firebase values are missing", () => {

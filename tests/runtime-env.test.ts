@@ -1,0 +1,81 @@
+import {
+  getRuntimeEnvironment,
+  resetValidatedRuntimeEnvironmentForTests,
+  validateRuntimeEnvironment,
+} from "@/lib/config/runtime-env";
+
+describe("runtime environment validation", () => {
+  const envSnapshot = {
+    appEnv: process.env.NEXT_PUBLIC_APP_ENV,
+    geminiApiKey: process.env.GEMINI_API_KEY,
+    firebaseApiKey: process.env.NEXT_PUBLIC_FIREBASE_API_KEY,
+    firebaseAuthDomain: process.env.NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN,
+    firebaseProjectId: process.env.NEXT_PUBLIC_FIREBASE_PROJECT_ID,
+    firebaseStorageBucket: process.env.NEXT_PUBLIC_FIREBASE_STORAGE_BUCKET,
+    firebaseMessagingSenderId: process.env.NEXT_PUBLIC_FIREBASE_MESSAGING_SENDER_ID,
+    firebaseAppId: process.env.NEXT_PUBLIC_FIREBASE_APP_ID,
+    firebaseMeasurementId: process.env.NEXT_PUBLIC_FIREBASE_MEASUREMENT_ID,
+  };
+
+  afterEach(() => {
+    process.env.NEXT_PUBLIC_APP_ENV = envSnapshot.appEnv;
+    process.env.GEMINI_API_KEY = envSnapshot.geminiApiKey;
+    process.env.NEXT_PUBLIC_FIREBASE_API_KEY = envSnapshot.firebaseApiKey;
+    process.env.NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN = envSnapshot.firebaseAuthDomain;
+    process.env.NEXT_PUBLIC_FIREBASE_PROJECT_ID = envSnapshot.firebaseProjectId;
+    process.env.NEXT_PUBLIC_FIREBASE_STORAGE_BUCKET =
+      envSnapshot.firebaseStorageBucket;
+    process.env.NEXT_PUBLIC_FIREBASE_MESSAGING_SENDER_ID =
+      envSnapshot.firebaseMessagingSenderId;
+    process.env.NEXT_PUBLIC_FIREBASE_APP_ID = envSnapshot.firebaseAppId;
+    process.env.NEXT_PUBLIC_FIREBASE_MEASUREMENT_ID =
+      envSnapshot.firebaseMeasurementId;
+    resetValidatedRuntimeEnvironmentForTests();
+  });
+
+  it("defaults to development mode when the app env is unset", () => {
+    delete process.env.NEXT_PUBLIC_APP_ENV;
+
+    expect(getRuntimeEnvironment().appEnv).toBe("development");
+  });
+
+  it("rejects production without a Gemini key", () => {
+    process.env.NEXT_PUBLIC_APP_ENV = "production";
+    delete process.env.GEMINI_API_KEY;
+
+    expect(() => validateRuntimeEnvironment()).toThrow(
+      /GEMINI_API_KEY/i,
+    );
+  });
+
+  it("rejects production without the full firebase web config", () => {
+    process.env.NEXT_PUBLIC_APP_ENV = "production";
+    process.env.GEMINI_API_KEY = "test-key";
+    process.env.NEXT_PUBLIC_FIREBASE_API_KEY = "firebase-key";
+    delete process.env.NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN;
+
+    expect(() => validateRuntimeEnvironment()).toThrow(
+      /NEXT_PUBLIC_FIREBASE/i,
+    );
+  });
+
+  it("accepts a full production configuration", () => {
+    process.env.NEXT_PUBLIC_APP_ENV = "production";
+    process.env.GEMINI_API_KEY = "test-key";
+    process.env.NEXT_PUBLIC_FIREBASE_API_KEY = "firebase-key";
+    process.env.NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN = "example.firebaseapp.com";
+    process.env.NEXT_PUBLIC_FIREBASE_PROJECT_ID = "project-id";
+    process.env.NEXT_PUBLIC_FIREBASE_STORAGE_BUCKET = "bucket.firebasestorage.app";
+    process.env.NEXT_PUBLIC_FIREBASE_MESSAGING_SENDER_ID = "123";
+    process.env.NEXT_PUBLIC_FIREBASE_APP_ID = "1:123:web:abc";
+    process.env.NEXT_PUBLIC_FIREBASE_MEASUREMENT_ID = "G-TEST";
+
+    expect(validateRuntimeEnvironment()).toMatchObject({
+      appEnv: "production",
+      geminiApiKey: "test-key",
+      firebaseWebConfig: {
+        projectId: "project-id",
+      },
+    });
+  });
+});

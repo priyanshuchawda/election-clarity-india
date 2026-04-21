@@ -1,11 +1,13 @@
 import { NextResponse } from "next/server";
 
 import { buildAssistantReply } from "@/lib/ai/assistant";
+import { getValidatedRuntimeEnvironment } from "@/lib/config/runtime-env";
 import { buildAssistantTelemetryEvent, logAssistantTelemetry } from "@/lib/observability/assistant-telemetry";
 import { parseAssistantRequest } from "@/lib/ai/schemas";
 
 export async function POST(request: Request) {
   try {
+    getValidatedRuntimeEnvironment();
     const payload = parseAssistantRequest(await request.json());
     const response = await buildAssistantReply(payload.question);
     logAssistantTelemetry(buildAssistantTelemetryEvent(payload.question, response));

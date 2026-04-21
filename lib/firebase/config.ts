@@ -1,3 +1,5 @@
+import { getValidatedRuntimeEnvironment } from "@/lib/config/runtime-env";
+
 export interface FirebaseWebConfig {
   apiKey: string;
   authDomain: string;
@@ -9,16 +11,17 @@ export interface FirebaseWebConfig {
 }
 
 export function getFirebaseWebConfig(): FirebaseWebConfig | null {
+  const runtimeEnvironment = getValidatedRuntimeEnvironment();
+
   const config = {
-    apiKey: process.env.NEXT_PUBLIC_FIREBASE_API_KEY?.trim() ?? "",
-    authDomain: process.env.NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN?.trim() ?? "",
-    projectId: process.env.NEXT_PUBLIC_FIREBASE_PROJECT_ID?.trim() ?? "",
-    storageBucket: process.env.NEXT_PUBLIC_FIREBASE_STORAGE_BUCKET?.trim() ?? "",
+    apiKey: runtimeEnvironment.firebaseWebConfig.apiKey ?? "",
+    authDomain: runtimeEnvironment.firebaseWebConfig.authDomain ?? "",
+    projectId: runtimeEnvironment.firebaseWebConfig.projectId ?? "",
+    storageBucket: runtimeEnvironment.firebaseWebConfig.storageBucket ?? "",
     messagingSenderId:
-      process.env.NEXT_PUBLIC_FIREBASE_MESSAGING_SENDER_ID?.trim() ?? "",
-    appId: process.env.NEXT_PUBLIC_FIREBASE_APP_ID?.trim() ?? "",
-    measurementId:
-      process.env.NEXT_PUBLIC_FIREBASE_MEASUREMENT_ID?.trim() || undefined,
+      runtimeEnvironment.firebaseWebConfig.messagingSenderId ?? "",
+    appId: runtimeEnvironment.firebaseWebConfig.appId ?? "",
+    measurementId: runtimeEnvironment.firebaseWebConfig.measurementId || undefined,
   };
 
   const requiredValues = [
@@ -32,4 +35,3 @@ export function getFirebaseWebConfig(): FirebaseWebConfig | null {
 
   return requiredValues.every(Boolean) ? config : null;
 }
-

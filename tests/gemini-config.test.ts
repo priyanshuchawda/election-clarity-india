@@ -1,10 +1,12 @@
 import { getGeminiRuntimeConfig } from "@/lib/ai/runtime";
+import { resetValidatedRuntimeEnvironmentForTests } from "@/lib/config/runtime-env";
 
 describe("Gemini runtime config", () => {
   const previousApiKey = process.env.GEMINI_API_KEY;
 
   afterEach(() => {
     process.env.GEMINI_API_KEY = previousApiKey;
+    resetValidatedRuntimeEnvironmentForTests();
   });
 
   it("uses the configured API key and hardcoded model chain", () => {
