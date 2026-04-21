@@ -5,6 +5,7 @@ import {
   Landmark,
   Route,
   Sparkles,
+  Waypoints,
 } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
@@ -31,6 +32,13 @@ const pillars = [
       "Show structured mock candidate records with neutral fields that will later map to affidavit-backed data.",
     icon: FileSearch,
     href: "/candidates",
+  },
+  {
+    title: "Scenario Simulator",
+    description:
+      "Ask common voter-process questions and get structured, safety-bounded answers backed by mock data.",
+    icon: Waypoints,
+    href: "/simulator",
   },
 ];
 
@@ -86,7 +94,7 @@ export default function Home() {
 
       <section
         id="pillars"
-        className="grid gap-5 py-12 md:grid-cols-3"
+        className="grid gap-5 py-12 md:grid-cols-2 xl:grid-cols-4"
         aria-label="Product pillars"
       >
         {pillars.map(({ title, description, icon: Icon, href }) => (
