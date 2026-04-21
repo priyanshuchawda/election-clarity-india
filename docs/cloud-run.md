@@ -18,6 +18,8 @@ Cloud Run.
 - Next.js standalone output in `next.config.ts`
 - Firebase web SDK config support through `NEXT_PUBLIC_FIREBASE_*` env vars
 - runtime secret expectation for `GEMINI_API_KEY`
+- smoke-check script for deployed verification
+- assistant telemetry for runtime path visibility
 
 ## Deployment Options
 
@@ -85,14 +87,6 @@ It is **not** the primary hosting/runtime target for this app.
 
 ## Current Blocker
 
-Cloud Run deployment still requires authenticated Google Cloud tooling and a
-selected target project. Firebase CLI auth is also currently missing in this
-environment:
-
-```text
-pnpm dlx firebase-tools login:list
-No authorized accounts, run "firebase login"
-```
-
-That means repo prep is complete, but actual Cloud Run/Firebase project binding
-and deployment verification still need authenticated cloud access.
+Cloud Run is already live for this project, but future deployments should still
+follow the smoke-check and rollback guidance in
+[cloudrun-confidence.md](/home/priyanshuchawda/Desktop/pr/docs/cloudrun-confidence.md).
