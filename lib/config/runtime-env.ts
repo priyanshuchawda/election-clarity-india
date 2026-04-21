@@ -1,6 +1,7 @@
 export interface RuntimeEnvironment {
   appEnv: "development" | "production" | "test";
   geminiApiKey: string | null;
+  allowedOrigins: string[];
   firebaseWebConfig: {
     apiKey: string | null;
     authDomain: string | null;
@@ -14,7 +15,15 @@ export interface RuntimeEnvironment {
 
 function normalizeOptionalValue(value: string | undefined) {
   const trimmed = value?.trim();
-  return trimmed && trimmed.length > 0 ? trimmed : null;
+  if (!trimmed || trimmed.length === 0) {
+    return null;
+  }
+
+  if (trimmed === "undefined" || trimmed === "null") {
+    return null;
+  }
+
+  return trimmed;
 }
 
 export function getRuntimeEnvironment(): RuntimeEnvironment {
@@ -23,10 +32,15 @@ export function getRuntimeEnvironment(): RuntimeEnvironment {
     appEnvRaw === "production" || appEnvRaw === "test"
       ? appEnvRaw
       : "development";
+  const allowedOriginsValue = normalizeOptionalValue(process.env.ALLOWED_ORIGINS);
 
   return {
     appEnv,
     geminiApiKey: normalizeOptionalValue(process.env.GEMINI_API_KEY),
+    allowedOrigins: (allowedOriginsValue ?? "")
+      .split(",")
+      .map((origin) => origin.trim())
+      .filter(Boolean),
     firebaseWebConfig: {
       apiKey: normalizeOptionalValue(process.env.NEXT_PUBLIC_FIREBASE_API_KEY),
       authDomain: normalizeOptionalValue(
@@ -73,6 +87,14 @@ export function validateRuntimeEnvironment(
       throw new Error(
         "Production requires the full NEXT_PUBLIC_FIREBASE_* web config to be present.",
       );
+    }
+  }
+
+  for (const origin of runtimeEnvironment.allowedOrigins) {
+    try {
+      new URL(origin);
+    } catch {
+      throw new Error(`ALLOWED_ORIGINS contains an invalid URL: ${origin}`);
     }
   }
 

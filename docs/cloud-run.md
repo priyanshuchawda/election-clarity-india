@@ -18,6 +18,7 @@ Cloud Run.
 - Next.js standalone output in `next.config.ts`
 - Firebase web SDK config support through `NEXT_PUBLIC_FIREBASE_*` env vars
 - runtime secret expectation for `GEMINI_API_KEY`
+- optional origin allowlist via `ALLOWED_ORIGINS`
 - smoke-check script for deployed verification
 - assistant telemetry for runtime path visibility
 
