@@ -97,6 +97,15 @@ export default function Home() {
         className="grid gap-5 py-12 md:grid-cols-2 xl:grid-cols-4"
         aria-label="Product pillars"
       >
+        <div className="space-y-3 md:col-span-2 xl:col-span-4">
+          <h2 className="font-serif text-3xl leading-tight text-foreground sm:text-4xl">
+            Core product pillars
+          </h2>
+          <p className="max-w-2xl text-sm leading-7 text-muted-foreground">
+            Each pillar is intentionally bounded to process clarity, official
+            references, and beginner-friendly guidance.
+          </p>
+        </div>
         {pillars.map(({ title, description, icon: Icon, href }) => (
           <Card key={title} className="border-border/80 bg-panel/95">
             <CardHeader className="space-y-4">

@@ -44,8 +44,22 @@ export function SimulatorPlayground() {
   }
 
   return (
-    <section className="grid gap-6 xl:grid-cols-[0.8fr_1.2fr]">
-      <Card className="border-border/80 bg-panel/95">
+    <section aria-labelledby="simulator-playground-heading" className="space-y-4">
+      <div className="space-y-2">
+        <h2
+          id="simulator-playground-heading"
+          className="font-serif text-3xl leading-tight"
+        >
+          Interactive playground
+        </h2>
+        <p className="max-w-3xl text-sm leading-7 text-muted-foreground">
+          This form exercises the same assistant route that Phase 4 will later
+          ground with real India election data.
+        </p>
+      </div>
+
+      <div className="grid gap-6 xl:grid-cols-[0.8fr_1.2fr]">
+        <Card className="border-border/80 bg-panel/95">
         <CardHeader>
           <CardTitle>Try the assistant</CardTitle>
         </CardHeader>
@@ -80,83 +94,84 @@ export function SimulatorPlayground() {
         </CardContent>
       </Card>
 
-      <Card className="border-border/80 bg-panel/95">
-        <CardHeader>
-          <CardTitle>Assistant output</CardTitle>
-        </CardHeader>
-        <CardContent className="space-y-4 text-sm">
-          {error ? (
-            <p className="rounded-[1.25rem] border border-red-200 bg-red-50 px-4 py-3 text-red-800 dark:border-red-900/60 dark:bg-red-950/40 dark:text-red-200">
-              {error}
-            </p>
-          ) : null}
+        <Card className="border-border/80 bg-panel/95">
+          <CardHeader>
+            <CardTitle>Assistant output</CardTitle>
+          </CardHeader>
+          <CardContent className="space-y-4 text-sm">
+            {error ? (
+              <p className="rounded-[1.25rem] border border-red-200 bg-red-50 px-4 py-3 text-red-800 dark:border-red-900/60 dark:bg-red-950/40 dark:text-red-200">
+                {error}
+              </p>
+            ) : null}
 
-          {!result && !error ? (
-            <p className="rounded-[1.25rem] border border-dashed border-border px-4 py-6 text-muted-foreground">
-              Submit a question to see the structured assistant response.
-            </p>
-          ) : null}
+            {!result && !error ? (
+              <p className="rounded-[1.25rem] border border-dashed border-border px-4 py-6 text-muted-foreground">
+                Submit a question to see the structured assistant response.
+              </p>
+            ) : null}
 
-          {result ? (
-            <>
-              <div className="flex flex-wrap items-center gap-3">
-                <span className="rounded-full bg-accent px-3 py-1 text-xs font-semibold uppercase tracking-[0.16em] text-accent-foreground">
-                  {result.mode.replaceAll("_", " ")}
-                </span>
-                <span className="text-muted-foreground">
-                  {result.usedLiveModel ? "Gemini-enhanced" : "Template-backed"}
-                </span>
-              </div>
-              <div>
-                <h2 className="font-serif text-3xl leading-tight">
-                  {result.title}
-                </h2>
-                <p className="mt-3 leading-7 text-muted-foreground">
-                  {result.summary}
-                </p>
-              </div>
-              <div>
-                <p className="font-semibold uppercase tracking-[0.16em] text-muted-foreground">
-                  Steps
-                </p>
-                <ol className="mt-3 space-y-3">
-                  {result.steps.map((step) => (
-                    <li
-                      key={step}
-                      className="rounded-[1.25rem] bg-background/80 px-4 py-3 leading-7"
-                    >
-                      {step}
-                    </li>
-                  ))}
-                </ol>
-              </div>
-              <div>
-                <p className="font-semibold uppercase tracking-[0.16em] text-muted-foreground">
-                  Citations
-                </p>
-                <ul className="mt-3 space-y-3">
-                  {result.citations.map((citation) => (
-                    <li key={citation.url}>
-                      <a
-                        className="font-semibold text-accent underline-offset-4 hover:underline"
-                        href={citation.url}
-                        target="_blank"
-                        rel="noreferrer"
+            {result ? (
+              <>
+                <div className="flex flex-wrap items-center gap-3">
+                  <span className="rounded-full bg-accent px-3 py-1 text-xs font-semibold uppercase tracking-[0.16em] text-accent-foreground">
+                    {result.mode.replaceAll("_", " ")}
+                  </span>
+                  <span className="text-muted-foreground">
+                    {result.usedLiveModel ? "Gemini-enhanced" : "Template-backed"}
+                  </span>
+                </div>
+                <div>
+                  <h3 className="font-serif text-3xl leading-tight">
+                    {result.title}
+                  </h3>
+                  <p className="mt-3 leading-7 text-muted-foreground">
+                    {result.summary}
+                  </p>
+                </div>
+                <div>
+                  <p className="font-semibold uppercase tracking-[0.16em] text-muted-foreground">
+                    Steps
+                  </p>
+                  <ol className="mt-3 space-y-3">
+                    {result.steps.map((step) => (
+                      <li
+                        key={step}
+                        className="rounded-[1.25rem] bg-background/80 px-4 py-3 leading-7"
                       >
-                        {citation.label}
-                      </a>
-                    </li>
-                  ))}
-                </ul>
-              </div>
-              <div className="rounded-[1.25rem] bg-background/80 px-4 py-3 text-muted-foreground">
-                <p>{result.safetyNotice}</p>
-                <p className="mt-2">Last updated: {result.lastUpdated}</p>
-              </div>
-            </>
-          ) : null}
-        </CardContent>
-      </Card>
+                        {step}
+                      </li>
+                    ))}
+                  </ol>
+                </div>
+                <div>
+                  <p className="font-semibold uppercase tracking-[0.16em] text-muted-foreground">
+                    Citations
+                  </p>
+                  <ul className="mt-3 space-y-3">
+                    {result.citations.map((citation) => (
+                      <li key={citation.url}>
+                        <a
+                          className="font-semibold text-accent underline-offset-4 hover:underline"
+                          href={citation.url}
+                          target="_blank"
+                          rel="noreferrer"
+                        >
+                          {citation.label}
+                        </a>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+                <div className="rounded-[1.25rem] bg-background/80 px-4 py-3 text-muted-foreground">
+                  <p>{result.safetyNotice}</p>
+                  <p className="mt-2">Last updated: {result.lastUpdated}</p>
+                </div>
+              </>
+            ) : null}
+          </CardContent>
+        </Card>
+      </div>
     </section>
   );
 }
