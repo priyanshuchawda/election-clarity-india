@@ -38,6 +38,10 @@ function buildBaseResponse(question: string): AssistantResponse {
 
   if (safety.refusal) {
     return {
+      runtime: {
+        source: "refusal",
+        attemptedModels: [],
+      },
       mode: "refusal",
       title: "I can't help with voting recommendations.",
       summary: safety.notice,
@@ -56,6 +60,10 @@ function buildBaseResponse(question: string): AssistantResponse {
 
   if (mode === "timeline") {
     return {
+      runtime: {
+        source: "template",
+        attemptedModels: [],
+      },
       mode,
       title: "Current election timeline view",
       summary:
@@ -73,6 +81,10 @@ function buildBaseResponse(question: string): AssistantResponse {
 
   if (mode === "candidate_record") {
     return {
+      runtime: {
+        source: "template",
+        attemptedModels: [],
+      },
       mode,
       title: "How to inspect candidate records",
       summary:
@@ -100,6 +112,10 @@ function buildBaseResponse(question: string): AssistantResponse {
 
   if (mode === "myth_check") {
     return {
+      runtime: {
+        source: "template",
+        attemptedModels: [],
+      },
       mode,
       title: "Process myths should be checked against official references",
       summary:
@@ -127,6 +143,10 @@ function buildBaseResponse(question: string): AssistantResponse {
 
   if (mode === "scenario") {
     return {
+      runtime: {
+        source: "template",
+        attemptedModels: [],
+      },
       mode,
       title: "A step-by-step answer for a common voter scenario",
       summary:
@@ -145,6 +165,10 @@ function buildBaseResponse(question: string): AssistantResponse {
   }
 
   return {
+    runtime: {
+      source: "template",
+      attemptedModels: [],
+    },
     mode: "guide",
     title: "Begin with the election guide",
     summary:
@@ -167,9 +191,5 @@ export async function buildAssistantReply(question: string) {
     return base;
   }
 
-  try {
-    return await maybeEnhanceAssistantResponse(question, base);
-  } catch {
-    return base;
-  }
+  return maybeEnhanceAssistantResponse(question, base);
 }

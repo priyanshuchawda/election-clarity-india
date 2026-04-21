@@ -11,6 +11,28 @@ export interface AssistantCitation {
   url: string;
 }
 
+export type AssistantRuntimeSource =
+  | "refusal"
+  | "template"
+  | "primary"
+  | "fallback";
+
+export type AssistantRuntimeFailureReason =
+  | "missing_api_key"
+  | "capacity"
+  | "quota"
+  | "retryable"
+  | "invalid_config"
+  | "terminal"
+  | "unknown";
+
+export interface AssistantRuntimeMetadata {
+  source: AssistantRuntimeSource;
+  attemptedModels: string[];
+  model?: string;
+  failureReason?: AssistantRuntimeFailureReason;
+}
+
 export interface AssistantResponse {
   mode: AssistantMode;
   title: string;
@@ -20,9 +42,9 @@ export interface AssistantResponse {
   lastUpdated: string;
   safetyNotice: string;
   usedLiveModel: boolean;
+  runtime: AssistantRuntimeMetadata;
 }
 
 export interface AssistantRequest {
   question: string;
 }
-

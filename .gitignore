@@ -19,3 +19,4 @@ coverage
 .omx/
 playwright-report
 test-results
+gemini-cli/

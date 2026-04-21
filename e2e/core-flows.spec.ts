@@ -70,5 +70,5 @@ test("simulator refuses direct voting recommendations", async ({ page }) => {
     page.getByText(/i can.t help with voting recommendations/i),
   ).toBeVisible({ timeout: 15000 });
 
-  await expect(page.getByText(/template-backed/i)).toBeVisible();
+  await expect(page.getByText(/refusal mode/i)).toBeVisible();
 });

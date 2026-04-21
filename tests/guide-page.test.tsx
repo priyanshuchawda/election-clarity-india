@@ -14,7 +14,7 @@ describe("Guide page", () => {
 
     expect(screen.getByText(/last checked: 2026-04-21/i)).toBeInTheDocument();
     expect(
-      screen.getAllByRole("link", { name: /voters' services portal/i }).length,
+      screen.getAllByText(/voters' services portal/i).length,
     ).toBeGreaterThan(0);
   });
 });

@@ -7,13 +7,17 @@ import {
 
 import { buildAssistantPrompt } from "@/lib/ai/prompts";
 import {
-  assistantResponseSchema,
-  parseAssistantResponse,
+  assistantModelResponseSchema,
+  parseAssistantModelResponse,
 } from "@/lib/ai/schemas";
+import {
+  classifyGeminiFailure,
+  getGeminiRuntimeConfig,
+  shouldAttemptFallback,
+  withAssistantRuntime,
+  type GeminiRuntimeConfig,
+} from "@/lib/ai/runtime";
 import type { AssistantResponse } from "@/lib/ai/types";
-
-const DEFAULT_GEMINI_MODEL = "gemini-3-flash-preview";
-const FALLBACK_GEMINI_MODEL = "gemini-2.5-flash";
 
 const safetySettings: SafetySetting[] = [
   {
@@ -30,61 +34,108 @@ const safetySettings: SafetySetting[] = [
   },
 ];
 
-export function getGeminiRuntimeConfig() {
-  return {
-    apiKey: process.env.GEMINI_API_KEY?.trim() ?? "",
-    model: DEFAULT_GEMINI_MODEL,
-    fallbackModel: FALLBACK_GEMINI_MODEL,
-  };
-}
+export type GeminiGenerateText = (
+  model: string,
+  prompt: string,
+) => Promise<string>;
 
 export function isGeminiConfigured() {
   return getGeminiRuntimeConfig().apiKey.length > 0;
 }
 
-export async function maybeEnhanceAssistantResponse(
-  question: string,
-  draftResponse: AssistantResponse,
-) {
-  const config = getGeminiRuntimeConfig();
-
-  if (!config.apiKey) {
-    return draftResponse;
-  }
-
+function createGeminiGenerateText(config: GeminiRuntimeConfig): GeminiGenerateText {
   const ai = new GoogleGenAI({ apiKey: config.apiKey });
 
-  async function generate(model: string) {
-    return ai.models.generateContent({
+  return async (model, prompt) => {
+    const response = await ai.models.generateContent({
       model,
-      contents: buildAssistantPrompt(question, draftResponse),
+      contents: prompt,
       config: {
         temperature: 0.2,
         responseMimeType: "application/json",
-        responseJsonSchema: assistantResponseSchema,
+        responseJsonSchema: assistantModelResponseSchema,
         safetySettings,
       },
     });
-  }
 
-  let response;
-
-  try {
-    response = await generate(config.model);
-  } catch (error) {
-    if (config.model === config.fallbackModel) {
-      throw error;
+    if (!response.text) {
+      throw new Error("Gemini returned an empty response.");
     }
 
-    response = await generate(config.fallbackModel);
+    return response.text;
+  };
+}
+
+export async function maybeEnhanceAssistantResponse(
+  question: string,
+  draftResponse: AssistantResponse,
+  options?: {
+    config?: GeminiRuntimeConfig;
+    generateText?: GeminiGenerateText;
+  },
+) {
+  const config = options?.config ?? getGeminiRuntimeConfig();
+
+  if (!config.apiKey) {
+    return withAssistantRuntime(draftResponse, {
+      source: "template",
+      attemptedModels: [],
+      failureReason: "missing_api_key",
+    });
   }
 
-  if (!response.text) {
-    throw new Error("Gemini returned an empty response.");
+  const generateText = options?.generateText ?? createGeminiGenerateText(config);
+  const prompt = buildAssistantPrompt(question, draftResponse);
+  const attemptedModels: string[] = [];
+
+  try {
+    attemptedModels.push(config.primaryModel);
+    const primaryText = await generateText(config.primaryModel, prompt);
+
+    return withAssistantRuntime(
+      {
+        ...draftResponse,
+        ...parseAssistantModelResponse(JSON.parse(primaryText)),
+      },
+      {
+        source: "primary",
+        attemptedModels,
+        model: config.primaryModel,
+      },
+    );
+  } catch (error) {
+    const primaryFailure = classifyGeminiFailure(error);
+
+    if (!shouldAttemptFallback(primaryFailure)) {
+      return withAssistantRuntime(draftResponse, {
+        source: "template",
+        attemptedModels,
+        failureReason: primaryFailure,
+      });
+    }
+
+    try {
+      attemptedModels.push(config.fallbackModel);
+      const fallbackText = await generateText(config.fallbackModel, prompt);
+
+      return withAssistantRuntime(
+        {
+          ...draftResponse,
+          ...parseAssistantModelResponse(JSON.parse(fallbackText)),
+        },
+        {
+          source: "fallback",
+          attemptedModels,
+          model: config.fallbackModel,
+        },
+      );
+    } catch (fallbackError) {
+      return withAssistantRuntime(draftResponse, {
+        source: "template",
+        attemptedModels,
+        failureReason: classifyGeminiFailure(fallbackError),
+      });
+    }
   }
 
-  return parseAssistantResponse({
-    ...JSON.parse(response.text),
-    usedLiveModel: true,
-  });
 }

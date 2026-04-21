@@ -1,4 +1,4 @@
-import { getGeminiRuntimeConfig } from "@/lib/ai/gemini";
+import { getGeminiRuntimeConfig } from "@/lib/ai/runtime";
 
 describe("Gemini runtime config", () => {
   const previousApiKey = process.env.GEMINI_API_KEY;
@@ -12,8 +12,9 @@ describe("Gemini runtime config", () => {
 
     expect(getGeminiRuntimeConfig()).toEqual({
       apiKey: "test-key",
-      model: "gemini-3-flash-preview",
+      primaryModel: "gemini-3-flash-preview",
       fallbackModel: "gemini-2.5-flash",
+      modelChain: ["gemini-3-flash-preview", "gemini-2.5-flash"],
     });
   });
 
@@ -22,8 +23,9 @@ describe("Gemini runtime config", () => {
 
     expect(getGeminiRuntimeConfig()).toEqual({
       apiKey: "",
-      model: "gemini-3-flash-preview",
+      primaryModel: "gemini-3-flash-preview",
       fallbackModel: "gemini-2.5-flash",
+      modelChain: ["gemini-3-flash-preview", "gemini-2.5-flash"],
     });
   });
 });
