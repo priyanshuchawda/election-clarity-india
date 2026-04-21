@@ -7,6 +7,8 @@ import type {
 const PRIMARY_GEMINI_MODEL = "gemini-3-flash-preview";
 const FALLBACK_GEMINI_MODEL = "gemini-2.5-flash";
 
+import { getValidatedRuntimeEnvironment } from "@/lib/config/runtime-env";
+
 export interface GeminiRuntimeConfig {
   apiKey: string;
   primaryModel: string;
@@ -15,8 +17,10 @@ export interface GeminiRuntimeConfig {
 }
 
 export function getGeminiRuntimeConfig(): GeminiRuntimeConfig {
+  const runtimeEnvironment = getValidatedRuntimeEnvironment();
+
   return {
-    apiKey: process.env.GEMINI_API_KEY?.trim() ?? "",
+    apiKey: runtimeEnvironment.geminiApiKey ?? "",
     primaryModel: PRIMARY_GEMINI_MODEL,
     fallbackModel: FALLBACK_GEMINI_MODEL,
     modelChain: [PRIMARY_GEMINI_MODEL, FALLBACK_GEMINI_MODEL],
@@ -102,4 +106,3 @@ export function withAssistantRuntime(
     runtime,
   };
 }
-
