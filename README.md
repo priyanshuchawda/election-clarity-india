@@ -40,6 +40,10 @@ This project does not recommend who to vote for and does not generate persuasive
 - [docs/cloud-run.md](./docs/cloud-run.md)
 - [docs/cloudrun-confidence.md](./docs/cloudrun-confidence.md)
 - [docs/assistant-evals.md](./docs/assistant-evals.md)
+- [docs/release-confidence.md](./docs/release-confidence.md)
+- [docs/operations-runbook.md](./docs/operations-runbook.md)
+- [docs/security-review.md](./docs/security-review.md)
+- [docs/qa-report.md](./docs/qa-report.md)
 
 ## Delivery Workflow
 
