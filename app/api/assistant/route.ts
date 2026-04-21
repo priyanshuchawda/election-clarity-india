@@ -1,9 +1,9 @@
 import { NextResponse } from "next/server";
 
-import { buildAssistantReply } from "@/lib/ai/assistant";
+import { buildAssistantReply } from "@/lib/assistant/service";
 import { getValidatedRuntimeEnvironment } from "@/lib/config/runtime-env";
 import { buildAssistantTelemetryEvent, logAssistantTelemetry } from "@/lib/observability/assistant-telemetry";
-import { parseAssistantRequest } from "@/lib/ai/schemas";
+import { parseAssistantRequest } from "@/lib/assistant/contracts";
 
 export async function POST(request: Request) {
   try {
