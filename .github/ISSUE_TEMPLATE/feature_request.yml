@@ -1,0 +1,56 @@
+name: Feature request
+description: Propose a focused improvement with user value, scope, and validation notes.
+title: "[Feature]: "
+labels:
+  - enhancement
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Keep requests specific and scoped so they can map cleanly to an issue-linked PR.
+  - type: textarea
+    id: problem
+    attributes:
+      label: Problem to solve
+      description: What user or maintainer problem does this feature address?
+      placeholder: Describe the gap or pain point.
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Proposed change
+      description: What should the project do differently?
+      placeholder: Describe the proposed solution.
+    validations:
+      required: true
+  - type: textarea
+    id: scope
+    attributes:
+      label: Scope and constraints
+      description: Note boundaries, rollout constraints, or things this request should avoid.
+      placeholder: Keep the request bounded and explicit.
+    validations:
+      required: true
+  - type: dropdown
+    id: area
+    attributes:
+      label: Primary area
+      description: Which area of the project would this mostly affect?
+      options:
+        - Accessibility
+        - Assistant behavior
+        - Election content / sources
+        - CI / release workflow
+        - Developer experience
+        - Documentation
+    validations:
+      required: true
+  - type: textarea
+    id: validation
+    attributes:
+      label: Validation idea
+      description: How should we know this is done?
+      placeholder: List concrete tests, screenshots, or review checks.
+    validations:
+      required: true
