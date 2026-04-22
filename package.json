@@ -24,7 +24,9 @@
     "sources:refresh": "node scripts/refresh-official-sources.mjs",
     "smoke:cloudrun": "node scripts/cloudrun-smoke.mjs",
     "format": "prettier --write .",
-    "format:check": "prettier --check ."
+    "format:check": "prettier --check .",
+    "verify": "pnpm lint && pnpm typecheck && pnpm test && pnpm build",
+    "audit:prod": "pnpm audit --prod"
   },
   "dependencies": {
     "@google/genai": "^1.30.0",
