@@ -105,6 +105,44 @@ The app will be available at [http://localhost:3000](http://localhost:3000).
 - source layer: normalized official India election source service
 - deployment: Cloud Run + Secret Manager-backed Gemini key
 
+### System Diagram
+
+```mermaid
+graph TB
+    subgraph "Frontend"
+      A["Next.js App Router UI"]
+      B["Guide / Timeline / Candidates / Simulator"]
+      C["Firebase Web Bootstrap"]
+    end
+
+    subgraph "Server"
+      D["API Routes"]
+      E["Assistant Service"]
+      F["Gemini Runtime Policy"]
+      G["Official Source Service"]
+      H["Observability / Telemetry"]
+    end
+
+    subgraph "Google Services"
+      I["Gemini API"]
+      J["Cloud Run"]
+      K["Firebase Web Services"]
+      L["Secret Manager"]
+    end
+
+    A --> B
+    A --> C
+    B --> D
+    D --> E
+    E --> F
+    E --> G
+    E --> H
+    F --> I
+    D -. deployed on .-> J
+    C --> K
+    F --> L
+```
+
 Architecture docs:
 
 - [docs/architecture.md](./docs/architecture.md)
