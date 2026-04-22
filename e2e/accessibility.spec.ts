@@ -35,3 +35,40 @@ test("reduced-motion preference disables smooth scrolling", async ({ page }) => 
     )
     .toBe("auto");
 });
+
+test("simulator announces successful assistant output and moves focus to the output region", async ({
+  page,
+}) => {
+  await page.goto("/simulator");
+
+  await page.getByRole("button", { name: /how do i check candidate affidavits\?/i }).click();
+  await page.getByRole("button", { name: /generate response/i }).click();
+
+  await expect(page.getByRole("status")).toContainText("Assistant response ready.");
+  await expect(page.getByRole("heading", { name: "Assistant output" })).toBeFocused();
+  await expect(page.getByRole("region", { name: "Assistant output" })).toContainText(
+    /template-backed/i,
+  );
+});
+
+test("simulator keeps degraded request failures accessible", async ({ page }) => {
+  await page.goto("/simulator");
+
+  await page.route("**/api/assistant", async (route) => {
+    await route.fulfill({
+      status: 500,
+      contentType: "application/json",
+      body: JSON.stringify({
+        error: "Unable to process the request right now.",
+      }),
+    });
+  });
+
+  await page.getByRole("button", { name: /generate response/i }).click();
+
+  await expect(page.getByRole("status")).toContainText("Assistant request failed.");
+  await expect(page.getByRole("heading", { name: "Assistant output" })).toBeFocused();
+  await expect(page.locator("p[role='alert']")).toContainText(
+    "Unable to process the request right now.",
+  );
+});

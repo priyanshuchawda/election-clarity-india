@@ -187,6 +187,8 @@ The current app accessibility baseline is intentionally explicit and documented:
 - reduced-motion users do not get smooth scrolling when `prefers-reduced-motion: reduce` is active
 - every primary route is covered by Playwright + axe accessibility smoke tests
 - focused browser regressions verify keyboard focus movement and reduced-motion behavior
+- the simulator output exposes an accessible status region for loading, success, and failure updates
+- degraded assistant failures remain readable through alert/status semantics without trapping keyboard users
 
 When changing navigation, scrolling, or layout structure, keep these guarantees intact and add a regression if the behavior changes.
 
