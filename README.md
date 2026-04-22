@@ -7,6 +7,10 @@ An India-focused election education assistant built with strong safety boundarie
 ![Assistant](https://img.shields.io/badge/assistant-Gemini%20guardrailed-success)
 ![Verification](https://img.shields.io/badge/verify-lint%20%2B%20tests%20%2B%20e2e-brightgreen)
 
+<p align="center">
+  <img src="public/images/app-screenshot.png" alt="Election Clarity India — home page showing voter guide, election timeline, candidate explorer, and Gemini-powered assistant" width="800" />
+</p>
+
 ## Live App
 
 https://election-clarity-india-1051094454693.us-central1.run.app
