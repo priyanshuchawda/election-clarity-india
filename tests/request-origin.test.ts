@@ -41,6 +41,19 @@ describe("request origin checks", () => {
     expect(() => assertAllowedOrigin(request)).not.toThrow();
   });
 
+  it("allows forwarded same-origin requests behind a proxy", () => {
+    const request = new Request("http://internal-service/api/assistant", {
+      method: "POST",
+      headers: {
+        origin: "https://edge.example.com",
+        "x-forwarded-host": "edge.example.com",
+        "x-forwarded-proto": "https",
+      },
+    });
+
+    expect(() => assertAllowedOrigin(request)).not.toThrow();
+  });
+
   it("rejects unexpected origins", () => {
     process.env.ALLOWED_ORIGINS = "https://allowed.example";
 
@@ -51,8 +64,6 @@ describe("request origin checks", () => {
       },
     });
 
-    expect(() => assertAllowedOrigin(request)).toThrow(
-      /not allowed/i,
-    );
+    expect(() => assertAllowedOrigin(request)).toThrow(/not allowed/i);
   });
 });

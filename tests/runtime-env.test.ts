@@ -7,6 +7,9 @@ import {
 describe("runtime environment validation", () => {
   const envSnapshot = {
     appEnv: process.env.NEXT_PUBLIC_APP_ENV,
+    assistantMaxBodyBytes: process.env.ASSISTANT_MAX_BODY_BYTES,
+    assistantRateLimitWindowMs: process.env.ASSISTANT_RATE_LIMIT_WINDOW_MS,
+    assistantRateLimitMaxRequests: process.env.ASSISTANT_RATE_LIMIT_MAX_REQUESTS,
     geminiApiKey: process.env.GEMINI_API_KEY,
     firebaseApiKey: process.env.NEXT_PUBLIC_FIREBASE_API_KEY,
     firebaseAuthDomain: process.env.NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN,
@@ -19,17 +22,17 @@ describe("runtime environment validation", () => {
 
   afterEach(() => {
     process.env.NEXT_PUBLIC_APP_ENV = envSnapshot.appEnv;
+    process.env.ASSISTANT_MAX_BODY_BYTES = envSnapshot.assistantMaxBodyBytes;
+    process.env.ASSISTANT_RATE_LIMIT_WINDOW_MS = envSnapshot.assistantRateLimitWindowMs;
+    process.env.ASSISTANT_RATE_LIMIT_MAX_REQUESTS = envSnapshot.assistantRateLimitMaxRequests;
     process.env.GEMINI_API_KEY = envSnapshot.geminiApiKey;
     process.env.NEXT_PUBLIC_FIREBASE_API_KEY = envSnapshot.firebaseApiKey;
     process.env.NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN = envSnapshot.firebaseAuthDomain;
     process.env.NEXT_PUBLIC_FIREBASE_PROJECT_ID = envSnapshot.firebaseProjectId;
-    process.env.NEXT_PUBLIC_FIREBASE_STORAGE_BUCKET =
-      envSnapshot.firebaseStorageBucket;
-    process.env.NEXT_PUBLIC_FIREBASE_MESSAGING_SENDER_ID =
-      envSnapshot.firebaseMessagingSenderId;
+    process.env.NEXT_PUBLIC_FIREBASE_STORAGE_BUCKET = envSnapshot.firebaseStorageBucket;
+    process.env.NEXT_PUBLIC_FIREBASE_MESSAGING_SENDER_ID = envSnapshot.firebaseMessagingSenderId;
     process.env.NEXT_PUBLIC_FIREBASE_APP_ID = envSnapshot.firebaseAppId;
-    process.env.NEXT_PUBLIC_FIREBASE_MEASUREMENT_ID =
-      envSnapshot.firebaseMeasurementId;
+    process.env.NEXT_PUBLIC_FIREBASE_MEASUREMENT_ID = envSnapshot.firebaseMeasurementId;
     resetValidatedRuntimeEnvironmentForTests();
   });
 
@@ -39,13 +42,29 @@ describe("runtime environment validation", () => {
     expect(getRuntimeEnvironment().appEnv).toBe("development");
   });
 
+  it("uses the default assistant request policy when env overrides are unset", () => {
+    delete process.env.ASSISTANT_MAX_BODY_BYTES;
+    delete process.env.ASSISTANT_RATE_LIMIT_WINDOW_MS;
+    delete process.env.ASSISTANT_RATE_LIMIT_MAX_REQUESTS;
+
+    expect(getRuntimeEnvironment().assistantRequestPolicy).toEqual({
+      maxBodyBytes: 4096,
+      rateLimitWindowMs: 60000,
+      rateLimitMaxRequests: 30,
+    });
+  });
+
+  it("rejects invalid assistant request policy overrides", () => {
+    process.env.ASSISTANT_RATE_LIMIT_MAX_REQUESTS = "0";
+
+    expect(() => validateRuntimeEnvironment()).toThrow(/ASSISTANT_RATE_LIMIT_MAX_REQUESTS/i);
+  });
+
   it("rejects production without a Gemini key", () => {
     process.env.NEXT_PUBLIC_APP_ENV = "production";
     delete process.env.GEMINI_API_KEY;
 
-    expect(() => validateRuntimeEnvironment()).toThrow(
-      /GEMINI_API_KEY/i,
-    );
+    expect(() => validateRuntimeEnvironment()).toThrow(/GEMINI_API_KEY/i);
   });
 
   it("rejects production without the full firebase web config", () => {
@@ -54,9 +73,7 @@ describe("runtime environment validation", () => {
     process.env.NEXT_PUBLIC_FIREBASE_API_KEY = "firebase-key";
     delete process.env.NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN;
 
-    expect(() => validateRuntimeEnvironment()).toThrow(
-      /NEXT_PUBLIC_FIREBASE/i,
-    );
+    expect(() => validateRuntimeEnvironment()).toThrow(/NEXT_PUBLIC_FIREBASE/i);
   });
 
   it("accepts a full production configuration", () => {

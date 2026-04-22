@@ -1,6 +1,8 @@
 import { ZodError } from "zod";
 
-const MAX_ASSISTANT_BODY_BYTES = 4_096;
+import { getValidatedRuntimeEnvironment } from "@/lib/config/runtime-env";
+
+const textEncoder = new TextEncoder();
 
 export class AssistantRouteError extends Error {
   constructor(
@@ -45,14 +47,13 @@ export function sanitizeAssistantError(error: unknown) {
 }
 
 export async function readBoundedJsonBody(request: Request) {
+  const {
+    assistantRequestPolicy: { maxBodyBytes },
+  } = getValidatedRuntimeEnvironment();
   const contentLengthHeader = request.headers.get("content-length");
   const contentLength = contentLengthHeader ? Number.parseInt(contentLengthHeader, 10) : null;
 
-  if (
-    contentLength !== null &&
-    Number.isFinite(contentLength) &&
-    contentLength > MAX_ASSISTANT_BODY_BYTES
-  ) {
+  if (contentLength !== null && Number.isFinite(contentLength) && contentLength > maxBodyBytes) {
     throw new AssistantRouteError(
       413,
       "payload_too_large",
@@ -62,7 +63,7 @@ export async function readBoundedJsonBody(request: Request) {
 
   const rawBody = await request.text();
 
-  if (rawBody.length > MAX_ASSISTANT_BODY_BYTES) {
+  if (textEncoder.encode(rawBody).byteLength > maxBodyBytes) {
     throw new AssistantRouteError(
       413,
       "payload_too_large",
@@ -86,8 +87,6 @@ type RateLimitBucket = {
   resetAt: number;
 };
 
-const ASSISTANT_RATE_LIMIT_WINDOW_MS = 60_000;
-const ASSISTANT_RATE_LIMIT_MAX_REQUESTS = 30;
 const rateLimitBuckets = new Map<string, RateLimitBucket>();
 
 function cleanupExpiredBuckets(now: number) {
@@ -106,6 +105,9 @@ function getClientKey(request: Request) {
 }
 
 export function assertAssistantRateLimit(request: Request) {
+  const {
+    assistantRequestPolicy: { rateLimitMaxRequests, rateLimitWindowMs },
+  } = getValidatedRuntimeEnvironment();
   const now = Date.now();
   cleanupExpiredBuckets(now);
 
@@ -115,12 +117,12 @@ export function assertAssistantRateLimit(request: Request) {
   if (!bucket || bucket.resetAt <= now) {
     rateLimitBuckets.set(clientKey, {
       count: 1,
-      resetAt: now + ASSISTANT_RATE_LIMIT_WINDOW_MS,
+      resetAt: now + rateLimitWindowMs,
     });
     return;
   }
 
-  if (bucket.count >= ASSISTANT_RATE_LIMIT_MAX_REQUESTS) {
+  if (bucket.count >= rateLimitMaxRequests) {
     throw new AssistantRouteError(429, "rate_limited", "Assistant request rate limit exceeded.");
   }
 
