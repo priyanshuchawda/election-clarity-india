@@ -25,8 +25,7 @@ export function sanitizeAssistantError(error: unknown) {
     return {
       statusCode: 400,
       code: "invalid_request",
-      message:
-        error.issues?.[0]?.message || error.errors?.[0]?.message || "Invalid request payload.",
+      message: error.issues?.[0]?.message || "Invalid request payload.",
     };
   }
 
