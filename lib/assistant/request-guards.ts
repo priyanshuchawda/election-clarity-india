@@ -1,3 +1,5 @@
+import { ZodError } from "zod";
+
 const MAX_ASSISTANT_BODY_BYTES = 4_096;
 
 export class AssistantRouteError extends Error {
@@ -19,12 +21,16 @@ export function sanitizeAssistantError(error: unknown) {
     };
   }
 
-  if (
-    error instanceof Error &&
-    /Question is required|Request body must be an object|Request body must be valid JSON/i.test(
-      error.message,
-    )
-  ) {
+  if (error instanceof ZodError) {
+    return {
+      statusCode: 400,
+      code: "invalid_request",
+      message:
+        error.issues?.[0]?.message || error.errors?.[0]?.message || "Invalid request payload.",
+    };
+  }
+
+  if (error instanceof Error && /Request body must be valid JSON/i.test(error.message)) {
     return {
       statusCode: 400,
       code: "invalid_request",
@@ -41,9 +47,7 @@ export function sanitizeAssistantError(error: unknown) {
 
 export async function readBoundedJsonBody(request: Request) {
   const contentLengthHeader = request.headers.get("content-length");
-  const contentLength = contentLengthHeader
-    ? Number.parseInt(contentLengthHeader, 10)
-    : null;
+  const contentLength = contentLengthHeader ? Number.parseInt(contentLengthHeader, 10) : null;
 
   if (
     contentLength !== null &&
@@ -68,21 +72,13 @@ export async function readBoundedJsonBody(request: Request) {
   }
 
   if (rawBody.trim().length === 0) {
-    throw new AssistantRouteError(
-      400,
-      "invalid_request",
-      "Request body must be valid JSON.",
-    );
+    throw new AssistantRouteError(400, "invalid_request", "Request body must be valid JSON.");
   }
 
   try {
     return JSON.parse(rawBody);
   } catch {
-    throw new AssistantRouteError(
-      400,
-      "invalid_request",
-      "Request body must be valid JSON.",
-    );
+    throw new AssistantRouteError(400, "invalid_request", "Request body must be valid JSON.");
   }
 }
 
@@ -107,11 +103,7 @@ function getClientKey(request: Request) {
   const forwardedFor = request.headers.get("x-forwarded-for");
   const realIp = request.headers.get("x-real-ip");
 
-  return (
-    forwardedFor?.split(",")[0]?.trim() ??
-    realIp?.trim() ??
-    "unknown-client"
-  );
+  return forwardedFor?.split(",")[0]?.trim() ?? realIp?.trim() ?? "unknown-client";
 }
 
 export function assertAssistantRateLimit(request: Request) {
@@ -130,11 +122,7 @@ export function assertAssistantRateLimit(request: Request) {
   }
 
   if (bucket.count >= ASSISTANT_RATE_LIMIT_MAX_REQUESTS) {
-    throw new AssistantRouteError(
-      429,
-      "rate_limited",
-      "Assistant request rate limit exceeded.",
-    );
+    throw new AssistantRouteError(429, "rate_limited", "Assistant request rate limit exceeded.");
   }
 
   bucket.count += 1;

@@ -131,32 +131,33 @@ export interface AssistantModelResponse {
 }
 
 const assistantRequestSchema = z
-  .object({
-    question: z
-      .string({
-        error: () => "Question is required.",
-      })
-      .trim()
-      .min(1, "Question is required."),
-  })
+  .object(
+    {
+      question: z
+        .string({
+          required_error: "Question is required.",
+          invalid_type_error: "Question must be a string.",
+        })
+        .trim()
+        .min(1, "Question is required."),
+    },
+    {
+      invalid_type_error: "Request body must be an object.",
+    },
+  )
   .passthrough();
 
 export function parseAssistantRequest(value: unknown): AssistantRequest {
-  const parsed = assistantRequestSchema.safeParse(value);
-
-  if (!parsed.success) {
-    const rootIssue = parsed.error.issues.find((issue) => issue.path.length === 0);
-
-    if (rootIssue) {
-      throw new Error("Request body must be an object.");
-    }
-
-    throw new Error("Question is required.");
+  if (!value || typeof value !== "object") {
+    throw new z.ZodError([
+      {
+        code: z.ZodIssueCode.custom,
+        path: [],
+        message: "Request body must be an object.",
+      },
+    ]);
   }
-
-  return {
-    question: parsed.data.question,
-  };
+  return assistantRequestSchema.parse(value);
 }
 
 export function parseAssistantResponse(value: unknown): AssistantResponse {
