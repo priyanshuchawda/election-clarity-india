@@ -1,5 +1,6 @@
 import type { AssistantRequest, AssistantResponse } from "@/lib/ai/types";
 import type { AssistantMode } from "@/lib/ai/types";
+import { z } from "zod";
 
 const modes = new Set([
   "guide",
@@ -115,15 +116,7 @@ export const assistantModelResponseSchema = {
     lastUpdated: { type: "string" },
     safetyNotice: { type: "string" },
   },
-  required: [
-    "mode",
-    "title",
-    "summary",
-    "steps",
-    "citations",
-    "lastUpdated",
-    "safetyNotice",
-  ],
+  required: ["mode", "title", "summary", "steps", "citations", "lastUpdated", "safetyNotice"],
   additionalProperties: false,
 } as const;
 
@@ -137,19 +130,32 @@ export interface AssistantModelResponse {
   safetyNotice: string;
 }
 
+const assistantRequestSchema = z
+  .object({
+    question: z
+      .string({
+        error: () => "Question is required.",
+      })
+      .trim()
+      .min(1, "Question is required."),
+  })
+  .passthrough();
+
 export function parseAssistantRequest(value: unknown): AssistantRequest {
-  if (!value || typeof value !== "object") {
-    throw new Error("Request body must be an object.");
-  }
+  const parsed = assistantRequestSchema.safeParse(value);
 
-  const question = Reflect.get(value, "question");
+  if (!parsed.success) {
+    const rootIssue = parsed.error.issues.find((issue) => issue.path.length === 0);
 
-  if (typeof question !== "string" || question.trim().length === 0) {
+    if (rootIssue) {
+      throw new Error("Request body must be an object.");
+    }
+
     throw new Error("Question is required.");
   }
 
   return {
-    question: question.trim(),
+    question: parsed.data.question,
   };
 }
 
@@ -243,9 +249,7 @@ export function parseAssistantResponse(value: unknown): AssistantResponse {
   };
 }
 
-export function parseAssistantModelResponse(
-  value: unknown,
-): AssistantModelResponse {
+export function parseAssistantModelResponse(value: unknown): AssistantModelResponse {
   if (!value || typeof value !== "object") {
     throw new Error("Assistant model response must be an object.");
   }
