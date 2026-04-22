@@ -2,26 +2,21 @@ import { describe, it, expect } from "vitest";
 import { readFileSync } from "fs";
 import { resolve } from "path";
 
-describe("CodeQL security scanning", () => {
-  const ci = readFileSync(
-    resolve(__dirname, "../.github/workflows/ci.yml"),
-    "utf-8",
-  );
+describe("hosted CodeQL workflow policy", () => {
+  const ci = readFileSync(resolve(__dirname, "../.github/workflows/ci.yml"), "utf-8");
 
-  it("should have a codeql job", () => {
-    expect(ci).toContain("codeql:");
+  it("should not have a hosted codeql job", () => {
+    expect(ci).not.toContain("codeql:");
   });
 
-  it("should use CodeQL init and analyze actions", () => {
-    expect(ci).toContain("codeql-action/init@v3");
-    expect(ci).toContain("codeql-action/analyze@v3");
+  it("should not invoke CodeQL actions", () => {
+    expect(ci).not.toContain("codeql-action/init");
+    expect(ci).not.toContain("codeql-action/analyze");
   });
 
-  it("should scan javascript language", () => {
-    expect(ci).toContain("languages: javascript");
-  });
-
-  it("should have security-events write permission", () => {
-    expect(ci).toContain("security-events: write");
+  it("should keep the CI workflow focused on local-verifiable checks", () => {
+    expect(ci).toContain("Lint, Typecheck & Test");
+    expect(ci).toContain("Build");
+    expect(ci).toContain("E2E Tests");
   });
 });

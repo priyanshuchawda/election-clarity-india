@@ -21,9 +21,9 @@ describe("CI workflow configuration", () => {
     expect(content).toContain("validate:");
   });
 
-  it("should have separate coverage job depending on validate", () => {
-    expect(content).toContain("coverage:");
-    expect(content).toMatch(/coverage:[\s\S]*needs:\s*validate/);
+  it("should not run a hosted coverage job", () => {
+    expect(content).not.toContain("coverage:");
+    expect(content).not.toContain("coverage-report");
   });
 
   it("should have separate build job depending on validate", () => {
@@ -46,11 +46,6 @@ describe("CI workflow configuration", () => {
     expect(content).toContain('"docs/**"');
   });
 
-  it("should upload coverage artifact", () => {
-    expect(content).toContain("upload-artifact");
-    expect(content).toContain("coverage-report");
-  });
-
   it("should upload playwright report on failure", () => {
     expect(content).toContain("playwright-report");
     expect(content).toContain("if: failure()");
@@ -58,6 +53,10 @@ describe("CI workflow configuration", () => {
 
   it("should include dependency audit step", () => {
     expect(content).toContain("pnpm audit");
+  });
+
+  it("should keep coverage as a local-only command", () => {
+    expect(content).not.toContain("pnpm coverage");
   });
 
   // Issue #67: API smoke test in CI
