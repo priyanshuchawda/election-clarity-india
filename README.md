@@ -122,6 +122,17 @@ Architecture docs:
 - `pnpm build`
 - `pnpm test:e2e`
 
+## Accessibility Practices
+
+The current app accessibility baseline is intentionally explicit and documented:
+
+- a keyboard skip link jumps directly to the shared `#main-content` target before the sticky header
+- reduced-motion users do not get smooth scrolling when `prefers-reduced-motion: reduce` is active
+- every primary route is covered by Playwright + axe accessibility smoke tests
+- focused browser regressions verify keyboard focus movement and reduced-motion behavior
+
+When changing navigation, scrolling, or layout structure, keep these guarantees intact and add a regression if the behavior changes.
+
 ## Deployment Confidence
 
 - [docs/architecture.md](./docs/architecture.md)
