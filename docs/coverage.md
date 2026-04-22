@@ -8,6 +8,18 @@ Coverage is part of the production-readiness gate.
 pnpm coverage
 ```
 
+## Latest measured totals
+
+Latest recorded local `pnpm coverage` run on `2026-04-22`:
+
+- statements: `91.03%` (`193/212`)
+- branches: `84.61%` (`132/156`)
+- functions: `94.64%` (`53/56`)
+- lines: `90.95%` (`191/210`)
+
+These measured totals should be updated when the coverage lane is rerun as part
+of a meaningful verification pass.
+
 ## Scope
 
 The coverage lane currently measures app-owned logic in:
@@ -41,3 +53,17 @@ Current thresholds:
 These thresholds now reflect the stronger test base in the repository. Raise
 them only when the added tests improve meaningful behavior coverage rather than
 rewarding trivial assertions.
+
+## Interpreting the lane
+
+The current coverage lane is intentionally narrower than "all files in the
+repo." It measures app-owned logic with the highest current leverage and keeps
+the enforced threshold stable there.
+
+Use both of these when reviewing confidence:
+
+- enforced thresholds from `vitest.config.ts`
+- latest measured totals from the most recent `pnpm coverage` run
+
+For the broader release picture, pair this document with
+[docs/qa-report.md](./qa-report.md).
