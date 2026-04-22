@@ -20,7 +20,9 @@
     ],
     "types": ["vitest/globals", "vitest/jsdom"],
     "paths": {
-      "@/*": ["./*"]
+      "@/*": ["./*"],
+      "@shared": ["./packages/shared/src/index.ts"],
+      "@shared/*": ["./packages/shared/src/*"]
     }
   },
   "include": [
