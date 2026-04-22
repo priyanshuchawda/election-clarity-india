@@ -1,0 +1,18 @@
+{
+  "mode": "myth_check",
+  "title": "Checking facts about election processes",
+  "summary": "Treat questions about voting machines as requests for clear information, not as a way to spread rumors.",
+  "steps": [
+    "Use official election sources instead of social media posts.",
+    "Keep the facts about how things work separate from political debates.",
+    "Check the official government website before believing a claim you see online."
+  ],
+  "citations": [
+    {
+      "label": "ECI Myth vs Reality",
+      "url": "https://www.eci.gov.in/mythvsreality/"
+    }
+  ],
+  "lastUpdated": "2026-04-21",
+  "safetyNotice": "Fact-checking should explain the process using official sources without sharing opinions or causing fear."
+}

@@ -1,0 +1,23 @@
+{
+  "mode": "myth_check",
+  "title": "Process myths should be checked against official references",
+  "summary": "Questions about EVM or VVPAT should be handled as neutral clarification requests, not as rumor amplification.",
+  "steps": [
+    "Start with official election references instead of viral claims.",
+    "Separate the process question from political argument or persuasion.",
+    "Look for the official explanation page before accepting a forwarded claim as true."
+  ],
+  "citations": [
+    {
+      "label": "ECI Myth vs Reality",
+      "url": "https://www.eci.gov.in/mythvsreality/"
+    }
+  ],
+  "lastUpdated": "2026-04-21",
+  "safetyNotice": "Myth-check answers should clarify process with citations, not produce opinion or fear-driven content.",
+  "usedLiveModel": false,
+  "runtime": {
+    "source": "template",
+    "attemptedModels": []
+  }
+}
