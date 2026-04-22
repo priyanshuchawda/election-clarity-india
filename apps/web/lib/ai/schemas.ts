@@ -5,4 +5,4 @@ export {
   parseAssistantRequest,
   parseAssistantResponse,
   type AssistantModelResponse,
-} from "@shared/assistant-contracts";
+} from "@assistant-runtime";

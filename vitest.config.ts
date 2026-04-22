@@ -42,6 +42,7 @@ export default defineConfig({
   resolve: {
     alias: {
       "@": path.resolve(dirname, "apps/web"),
+      "@assistant-runtime": path.resolve(dirname, "packages/assistant-runtime/src"),
       "@shared": path.resolve(dirname, "packages/shared/src"),
     },
   },

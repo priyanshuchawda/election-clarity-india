@@ -1,0 +1,8 @@
+{
+  "name": "@election-clarity/assistant-runtime",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts"
+  }
+}

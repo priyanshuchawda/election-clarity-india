@@ -9,6 +9,7 @@ boundary.
 - Next.js app/router frontend and API routes
 - Cloud Run deployment
 - Gemini assistant orchestration on the server
+- workspace package for assistant runtime orchestration
 - Firebase web SDK for client/platform integrations
 
 ## System diagram
@@ -23,8 +24,8 @@ graph TB
 
     subgraph "Server"
       D["API Routes"]
-      E["Assistant Service"]
-      F["Gemini Runtime Policy"]
+      E["Assistant Adapter"]
+      F["Assistant Runtime Package"]
       G["Official Source Service"]
       H["Observability / Telemetry"]
     end
@@ -59,10 +60,12 @@ graph TB
 
 ### Assistant runtime
 
-- owns model chain selection
-- classifies runtime failures
-- surfaces explicit runtime metadata such as `primary`, `fallback`, `template`,
-  or `refusal`
+- `packages/assistant-runtime` owns Gemini prompt assembly, model fallback
+  orchestration, runtime failure classification, and live-model enhancement
+- the Next app now supplies environment config and election-source-backed base
+  responses through thin adapters
+- runtime metadata still surfaces explicit paths such as `primary`, `fallback`,
+  `template`, or `refusal`
 
 ### Official source layer
 
@@ -79,4 +82,3 @@ graph TB
 
 Official sources remain the truth layer. Gemini explains and restructures, but
 does not replace source attribution.
-
