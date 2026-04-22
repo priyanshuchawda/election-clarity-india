@@ -12,15 +12,15 @@ pnpm coverage
 
 The coverage lane currently measures app-owned logic in:
 
-- `app/api/**/*.ts`
-- `lib/ai/**/*.ts`
-- `lib/assistant/**/*.ts`
-- `lib/config/**/*.ts`
-- `lib/election/source-service.ts`
-- `lib/election/official-source-seeds.ts`
-- `lib/firebase/config.ts`
-- `lib/observability/**/*.ts`
-- `lib/safety/**/*.ts`
+- `apps/web/app/api/**/*.ts`
+- `apps/web/lib/ai/**/*.ts`
+- `apps/web/lib/assistant/**/*.ts`
+- `apps/web/lib/config/**/*.ts`
+- `apps/web/lib/election/source-service.ts`
+- `apps/web/lib/election/official-source-seeds.ts`
+- `apps/web/lib/firebase/config.ts`
+- `apps/web/lib/observability/**/*.ts`
+- `apps/web/lib/safety/**/*.ts`
 
 The lane intentionally excludes low-value or legacy/reference-heavy surfaces:
 

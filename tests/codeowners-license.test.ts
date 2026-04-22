@@ -16,8 +16,9 @@ describe("CODEOWNERS", () => {
 
   it("should cover key directories", () => {
     const content = readFileSync(path, "utf-8");
-    expect(content).toContain("/app/");
-    expect(content).toContain("/lib/");
+    expect(content).toContain("/apps/web/app/");
+    expect(content).toContain("/apps/web/lib/");
+    expect(content).toContain("/packages/shared/");
     expect(content).toContain("/.github/");
   });
 });

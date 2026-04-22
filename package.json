@@ -6,10 +6,10 @@
     "node": ">=20 <26"
   },
   "scripts": {
-    "dev": "next dev",
-    "build": "next build",
-    "start": "next start",
-    "start:cloudrun": "PORT=${PORT:-8080} HOSTNAME=0.0.0.0 node .next/standalone/server.js",
+    "dev": "next dev apps/web",
+    "build": "next build apps/web",
+    "start": "next start apps/web",
+    "start:cloudrun": "PORT=${PORT:-8080} HOSTNAME=0.0.0.0 node apps/web/.next/standalone/server.js",
     "coverage": "vitest run --coverage",
     "lint": "eslint .",
     "typecheck": "tsc --noEmit",
