@@ -161,6 +161,24 @@ Architecture docs:
 - `pnpm build`
 - `pnpm test:e2e`
 
+## Security Model
+
+The current product security posture is intentionally explicit:
+
+- the Gemini API key stays on the server side
+- Cloud Run production configuration uses Secret Manager-backed injection
+- the public assistant route applies bounded JSON parsing, request-size limits,
+  optional origin allowlisting, and rate limiting
+- assistant responses are marked `no-store` and `nosniff`
+- refusal behavior blocks recommendation and persuasion requests
+
+Security and support references:
+
+- [docs/security-review.md](./docs/security-review.md)
+- [docs/support-and-security.md](./docs/support-and-security.md)
+- [docs/production-secrets.md](./docs/production-secrets.md)
+- [SECURITY.md](./SECURITY.md)
+
 ## Accessibility Practices
 
 The current app accessibility baseline is intentionally explicit and documented:
@@ -171,6 +189,34 @@ The current app accessibility baseline is intentionally explicit and documented:
 - focused browser regressions verify keyboard focus movement and reduced-motion behavior
 
 When changing navigation, scrolling, or layout structure, keep these guarantees intact and add a regression if the behavior changes.
+
+## Testing Strategy
+
+This repository uses several distinct verification lanes rather than a single
+generic test bucket.
+
+### Core commands
+
+- `pnpm test`: unit and integration coverage across routes, content, config,
+  docs, and workflow rules
+- `pnpm test:behavior`: stable assistant behavior baselines
+- `pnpm test:evals`: eval-style assistant regression cases
+- `pnpm test:perf`: performance baselines for key server-side paths
+- `pnpm test:e2e`: Playwright flows against the running app
+- `pnpm build`: production build validation for the App Router surface
+
+### What to run when
+
+- docs-only changes: targeted doc tests for the touched area
+- route or component changes: targeted tests plus `pnpm build`
+- assistant behavior changes: targeted assistant tests plus behavior/eval lanes
+- release-ready PRs: the full local gate sequence before opening or merging
+
+### Baseline assets
+
+- assistant behavior snapshots live under [tests/behavior-baselines](./tests/behavior-baselines)
+- deterministic mock assistant responses live under [tests/mock-responses](./tests/mock-responses)
+- performance thresholds live in [tests/perf-baselines.json](./tests/perf-baselines.json)
 
 ## Deployment Confidence
 
@@ -195,6 +241,26 @@ For a release candidate, the intended sequence is:
 4. review release / QA / security / operations docs
 5. promote only if the release-confidence checklist is green
 
+## Contributing
+
+This project uses an issue-first workflow with small, reviewable PRs.
+
+### Contribution flow
+
+1. Start from a GitHub issue or create one before coding.
+2. Create an issue-linked branch such as `feat/issue-<number>-short-name`.
+3. Keep the scope tight and add tests or regression coverage where behavior changes.
+4. Run the right local verification for the change before opening the PR.
+5. Open a PR with linked issue, testing evidence, and deployment evidence when relevant.
+
+### Contributor references
+
+- [CONTRIBUTING.md](./CONTRIBUTING.md)
+- [ROADMAP.md](./ROADMAP.md)
+- [docs/roadmap.md](./docs/roadmap.md)
+- [docs/api.md](./docs/api.md)
+- [docs/security-review.md](./docs/security-review.md)
+
 ## Delivery Workflow
 
 1. Plan each phase before implementation.
@@ -210,3 +276,10 @@ For a release candidate, the intended sequence is:
 - [problem.md](./problem.md)
 - [docs/roadmap.md](./docs/roadmap.md)
 - [CONTRIBUTING.md](./CONTRIBUTING.md)
+
+## Legal And Trust
+
+- [Privacy Policy](/privacy)
+- [Terms of Use](/terms)
+- [SECURITY.md](./SECURITY.md)
+- [docs/support-and-security.md](./docs/support-and-security.md)
