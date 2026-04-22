@@ -6,4 +6,4 @@ export type {
   AssistantRuntimeFailureReason,
   AssistantRuntimeMetadata,
   AssistantRuntimeSource,
-} from "@shared/assistant-contracts";
+} from "@assistant-runtime";

@@ -1,12 +1,10 @@
-import { maybeEnhanceAssistantResponse } from "@/lib/ai/gemini";
+import { buildAssistantReply as buildRuntimeAssistantReply } from "@assistant-runtime";
+
 import { buildBaseAssistantResponse } from "@/lib/assistant/content";
+import { getGeminiRuntimeConfig } from "@/lib/ai/runtime";
 
 export async function buildAssistantReply(question: string) {
-  const base = buildBaseAssistantResponse(question);
-
-  if (base.mode === "refusal") {
-    return base;
-  }
-
-  return maybeEnhanceAssistantResponse(question, base);
+  return buildRuntimeAssistantReply(question, buildBaseAssistantResponse, {
+    config: getGeminiRuntimeConfig(),
+  });
 }

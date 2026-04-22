@@ -3,6 +3,8 @@
   "compilerOptions": {
     "paths": {
       "@/*": ["./*"],
+      "@assistant-runtime": ["../../packages/assistant-runtime/src/index.ts"],
+      "@assistant-runtime/*": ["../../packages/assistant-runtime/src/*"],
       "@shared": ["../../packages/shared/src/index.ts"],
       "@shared/*": ["../../packages/shared/src/*"]
     }
