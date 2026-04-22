@@ -59,4 +59,11 @@ describe("CI workflow configuration", () => {
   it("should include dependency audit step", () => {
     expect(content).toContain("pnpm audit");
   });
+
+  // Issue #67: API smoke test in CI
+  it("should include api health smoke test after build", () => {
+    expect(content).toContain("API health smoke test");
+    expect(content).toContain("pnpm start");
+    expect(content).toContain("/api/health");
+  });
 });

@@ -118,6 +118,31 @@ jobs:
       - name: Build
         run: pnpm build
 
+      - name: API health smoke test
+        env:
+          PORT: 3000
+        run: |
+          pnpm start >/tmp/eci-start.log 2>&1 &
+          APP_PID=$!
+          trap 'kill $APP_PID' EXIT
+
+          for i in {1..45}; do
+            if curl -fsS http://127.0.0.1:3000/api/health > /tmp/eci-health.json; then
+              break
+            fi
+
+            if ! kill -0 $APP_PID 2>/dev/null; then
+              echo "Server exited unexpectedly"
+              cat /tmp/eci-start.log
+              exit 1
+            fi
+
+            sleep 1
+          done
+
+          test -s /tmp/eci-health.json || (echo "Health endpoint did not become ready" && cat /tmp/eci-start.log && exit 1)
+          node -e "const fs=require('node:fs'); const payload=JSON.parse(fs.readFileSync('/tmp/eci-health.json','utf8')); if(payload.status!=='ok'){console.error('Unexpected /api/health response:', payload); process.exit(1);} console.log('API health smoke test passed');"
+
   e2e:
     name: E2E Tests
     runs-on: ubuntu-latest
