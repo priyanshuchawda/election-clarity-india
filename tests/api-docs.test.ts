@@ -1,0 +1,51 @@
+import { describe, expect, it } from "vitest";
+import { existsSync, readFileSync } from "node:fs";
+import { resolve } from "node:path";
+
+describe("API docs", () => {
+  const apiDocPath = resolve(__dirname, "../docs/api.md");
+  const readmePath = resolve(__dirname, "../README.md");
+
+  function readApiDoc() {
+    return readFileSync(apiDocPath, "utf-8");
+  }
+
+  function readReadme() {
+    return readFileSync(readmePath, "utf-8");
+  }
+
+  it("should exist under docs", () => {
+    expect(existsSync(apiDocPath)).toBe(true);
+  });
+
+  it("should document the public endpoints and assistant request contract", () => {
+    const apiDoc = readApiDoc();
+
+    expect(apiDoc).toContain("## `GET /api/health`");
+    expect(apiDoc).toContain("## `POST /api/assistant`");
+    expect(apiDoc).toContain('"question": "Explain VVPAT in simple words."');
+    expect(apiDoc).toContain("4096");
+    expect(apiDoc).toContain("30");
+    expect(apiDoc).toContain("60");
+  });
+
+  it("should document the current assistant error codes", () => {
+    const apiDoc = readApiDoc();
+
+    for (const errorCode of [
+      "invalid_request",
+      "origin_forbidden",
+      "payload_too_large",
+      "rate_limited",
+      "assistant_unavailable",
+    ]) {
+      expect(apiDoc).toContain(errorCode);
+    }
+  });
+
+  it("should be linked from the README docs section", () => {
+    const readme = readReadme();
+
+    expect(readme).toContain("[docs/api.md](./docs/api.md)");
+  });
+});

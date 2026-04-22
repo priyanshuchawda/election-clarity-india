@@ -108,6 +108,7 @@ The app will be available at [http://localhost:3000](http://localhost:3000).
 Architecture docs:
 
 - [docs/architecture.md](./docs/architecture.md)
+- [docs/api.md](./docs/api.md)
 - [docs/cloud-run.md](./docs/cloud-run.md)
 
 ## Quality Gates
