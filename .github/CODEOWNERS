@@ -1,0 +1,15 @@
+# Default owners for everything
+* @priyanshuchawda
+
+# Frontend
+/app/ @priyanshuchawda
+/components/ @priyanshuchawda
+
+# Backend / API
+/lib/ @priyanshuchawda
+
+# CI/CD
+/.github/ @priyanshuchawda
+
+# Documentation
+/docs/ @priyanshuchawda
