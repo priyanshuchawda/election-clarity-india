@@ -1,0 +1,160 @@
+name: Release Deploy
+
+on:
+  workflow_dispatch:
+    inputs:
+      release_tag:
+        description: Optional release tag to create after a successful deployment
+        required: false
+        type: string
+      create_release:
+        description: Create a GitHub release tag after deployment
+        required: true
+        default: true
+        type: boolean
+
+concurrency:
+  group: release-deploy
+  cancel-in-progress: false
+
+jobs:
+  deploy-cloud-run:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      id-token: write
+    env:
+      GCP_PROJECT_ID: ${{ vars.GCP_PROJECT_ID }}
+      GCP_REGION: ${{ vars.GCP_REGION }}
+      CLOUD_RUN_SERVICE: ${{ vars.CLOUD_RUN_SERVICE }}
+      NEXT_PUBLIC_FIREBASE_API_KEY: ${{ vars.NEXT_PUBLIC_FIREBASE_API_KEY }}
+      NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN: ${{ vars.NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN }}
+      NEXT_PUBLIC_FIREBASE_PROJECT_ID: ${{ vars.NEXT_PUBLIC_FIREBASE_PROJECT_ID }}
+      NEXT_PUBLIC_FIREBASE_STORAGE_BUCKET: ${{ vars.NEXT_PUBLIC_FIREBASE_STORAGE_BUCKET }}
+      NEXT_PUBLIC_FIREBASE_MESSAGING_SENDER_ID: ${{ vars.NEXT_PUBLIC_FIREBASE_MESSAGING_SENDER_ID }}
+      NEXT_PUBLIC_FIREBASE_APP_ID: ${{ vars.NEXT_PUBLIC_FIREBASE_APP_ID }}
+      NEXT_PUBLIC_FIREBASE_MEASUREMENT_ID: ${{ vars.NEXT_PUBLIC_FIREBASE_MEASUREMENT_ID }}
+    outputs:
+      service_url: ${{ steps.deploy.outputs.service_url }}
+      release_tag: ${{ steps.release_meta.outputs.tag }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version-file: ".nvmrc"
+
+      - id: auth
+        name: Authenticate to Google Cloud
+        uses: google-github-actions/auth@v3
+        with:
+          workload_identity_provider: ${{ secrets.GCP_WORKLOAD_IDENTITY_PROVIDER }}
+          service_account: ${{ secrets.GCP_SERVICE_ACCOUNT }}
+
+      - name: Set up gcloud
+        uses: google-github-actions/setup-gcloud@v3
+        with:
+          version: ">= 363.0.0"
+          project_id: ${{ vars.GCP_PROJECT_ID }}
+
+      - id: config
+        name: Validate deployment configuration
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          REGION="${GCP_REGION:-us-central1}"
+          SERVICE="${CLOUD_RUN_SERVICE:-election-clarity-india}"
+
+          missing=()
+          for name in \
+            GCP_PROJECT_ID \
+            NEXT_PUBLIC_FIREBASE_API_KEY \
+            NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN \
+            NEXT_PUBLIC_FIREBASE_PROJECT_ID \
+            NEXT_PUBLIC_FIREBASE_STORAGE_BUCKET \
+            NEXT_PUBLIC_FIREBASE_MESSAGING_SENDER_ID \
+            NEXT_PUBLIC_FIREBASE_APP_ID; do
+            if [[ -z "${!name:-}" ]]; then
+              missing+=("$name")
+            fi
+          done
+
+          if [[ -z "${{ secrets.GCP_WORKLOAD_IDENTITY_PROVIDER }}" ]]; then
+            missing+=("GCP_WORKLOAD_IDENTITY_PROVIDER")
+          fi
+
+          if [[ -z "${{ secrets.GCP_SERVICE_ACCOUNT }}" ]]; then
+            missing+=("GCP_SERVICE_ACCOUNT")
+          fi
+
+          if [[ ${#missing[@]} -gt 0 ]]; then
+            printf 'Missing required deployment configuration: %s\n' "${missing[*]}" >&2
+            exit 1
+          fi
+
+          echo "region=${REGION}" >> "$GITHUB_OUTPUT"
+          echo "service=${SERVICE}" >> "$GITHUB_OUTPUT"
+
+      - id: deploy
+        name: Deploy to Cloud Run from source
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          cat > deploy-env.yaml <<EOF
+          NEXT_PUBLIC_APP_ENV: "production"
+          NEXT_PUBLIC_FIREBASE_API_KEY: "${NEXT_PUBLIC_FIREBASE_API_KEY}"
+          NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN: "${NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN}"
+          NEXT_PUBLIC_FIREBASE_PROJECT_ID: "${NEXT_PUBLIC_FIREBASE_PROJECT_ID}"
+          NEXT_PUBLIC_FIREBASE_STORAGE_BUCKET: "${NEXT_PUBLIC_FIREBASE_STORAGE_BUCKET}"
+          NEXT_PUBLIC_FIREBASE_MESSAGING_SENDER_ID: "${NEXT_PUBLIC_FIREBASE_MESSAGING_SENDER_ID}"
+          NEXT_PUBLIC_FIREBASE_APP_ID: "${NEXT_PUBLIC_FIREBASE_APP_ID}"
+          NEXT_PUBLIC_FIREBASE_MEASUREMENT_ID: "${NEXT_PUBLIC_FIREBASE_MEASUREMENT_ID}"
+          EOF
+
+          gcloud run deploy "${{ steps.config.outputs.service }}" \
+            --source . \
+            --project "${GCP_PROJECT_ID}" \
+            --region "${{ steps.config.outputs.region }}" \
+            --quiet \
+            --env-vars-file deploy-env.yaml \
+            --update-secrets=GEMINI_API_KEY=GEMINI_API_KEY:latest
+
+          SERVICE_URL="$(gcloud run services describe "${{ steps.config.outputs.service }}" \
+            --project "${GCP_PROJECT_ID}" \
+            --region "${{ steps.config.outputs.region }}" \
+            --format='value(status.url)')"
+
+          echo "service_url=${SERVICE_URL}" >> "$GITHUB_OUTPUT"
+
+      - name: Smoke check deployed service
+        env:
+          CLOUD_RUN_URL: ${{ steps.deploy.outputs.service_url }}
+        run: node scripts/cloudrun-smoke.mjs
+
+      - id: release_meta
+        name: Resolve release tag
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          if [[ -n "${{ inputs.release_tag }}" ]]; then
+            TAG="${{ inputs.release_tag }}"
+          else
+            TAG="release-$(date -u +'%Y%m%d-%H%M%S')-${GITHUB_SHA::7}"
+          fi
+
+          echo "tag=${TAG}" >> "$GITHUB_OUTPUT"
+
+      - name: Create GitHub release
+        if: ${{ inputs.create_release }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "${{ steps.release_meta.outputs.tag }}" \
+            --target "${GITHUB_SHA}" \
+            --title "Release ${{ steps.release_meta.outputs.tag }}" \
+            --generate-notes
