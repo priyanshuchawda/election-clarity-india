@@ -82,3 +82,9 @@ graph TB
 
 Official sources remain the truth layer. Gemini explains and restructures, but
 does not replace source attribution.
+
+## Decision records
+
+- [ADR: Assistant Runtime Boundary](./adr-assistant-runtime.md)
+- [ADR: Gemini Fallback Policy](./adr-gemini-fallback-policy.md)
+- [ADR: Official Source Boundaries](./adr-official-source-boundaries.md)

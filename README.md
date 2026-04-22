@@ -146,6 +146,9 @@ graph TB
 Architecture docs:
 
 - [docs/architecture.md](./docs/architecture.md)
+- [docs/adr-assistant-runtime.md](./docs/adr-assistant-runtime.md)
+- [docs/adr-gemini-fallback-policy.md](./docs/adr-gemini-fallback-policy.md)
+- [docs/adr-official-source-boundaries.md](./docs/adr-official-source-boundaries.md)
 - [docs/api.md](./docs/api.md)
 - [docs/cloud-run.md](./docs/cloud-run.md)
 
@@ -223,6 +226,9 @@ generic test bucket.
 ## Deployment Confidence
 
 - [docs/architecture.md](./docs/architecture.md)
+- [docs/adr-assistant-runtime.md](./docs/adr-assistant-runtime.md)
+- [docs/adr-gemini-fallback-policy.md](./docs/adr-gemini-fallback-policy.md)
+- [docs/adr-official-source-boundaries.md](./docs/adr-official-source-boundaries.md)
 - [docs/cloud-run.md](./docs/cloud-run.md)
 - [docs/cloudrun-confidence.md](./docs/cloudrun-confidence.md)
 - [docs/assistant-evals.md](./docs/assistant-evals.md)
