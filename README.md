@@ -85,17 +85,17 @@ The app will be available at [http://localhost:3000](http://localhost:3000).
 
 ### Useful Commands
 
-| Command | Description |
-|---------|-------------|
-| `pnpm dev` | Start development server |
-| `pnpm build` | Production build |
-| `pnpm test` | Run unit tests |
-| `pnpm test:e2e` | Run end-to-end tests |
-| `pnpm lint` | Lint the codebase |
-| `pnpm typecheck` | TypeScript type checking |
-| `pnpm format` | Format code with Prettier |
-| `pnpm verify` | Run full validation pipeline (lint + typecheck + test + build) |
-| `pnpm coverage` | Run tests with coverage report |
+| Command          | Description                                                    |
+| ---------------- | -------------------------------------------------------------- |
+| `pnpm dev`       | Start development server                                       |
+| `pnpm build`     | Production build                                               |
+| `pnpm test`      | Run unit tests                                                 |
+| `pnpm test:e2e`  | Run end-to-end tests                                           |
+| `pnpm lint`      | Lint the codebase                                              |
+| `pnpm typecheck` | TypeScript type checking                                       |
+| `pnpm format`    | Format code with Prettier                                      |
+| `pnpm verify`    | Run full validation pipeline (lint + typecheck + test + build) |
+| `pnpm coverage`  | Run tests with coverage report                                 |
 
 ## Architecture
 
@@ -156,6 +156,7 @@ For a release candidate, the intended sequence is:
 
 ## Current Planning Docs
 
+- [ROADMAP.md](./ROADMAP.md)
 - [problem.md](./problem.md)
 - [docs/roadmap.md](./docs/roadmap.md)
 - [CONTRIBUTING.md](./CONTRIBUTING.md)
