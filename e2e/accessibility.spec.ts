@@ -24,3 +24,14 @@ test("skip link moves keyboard focus to the main content target", async ({ page 
   await page.keyboard.press("Enter");
   await expect(page.locator("#main-content")).toBeFocused();
 });
+
+test("reduced-motion preference disables smooth scrolling", async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.goto("/");
+
+  await expect
+    .poll(() =>
+      page.evaluate(() => window.getComputedStyle(document.documentElement).scrollBehavior),
+    )
+    .toBe("auto");
+});
