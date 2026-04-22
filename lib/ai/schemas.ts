@@ -1,5 +1,6 @@
 import type { AssistantRequest, AssistantResponse } from "@/lib/ai/types";
 import type { AssistantMode } from "@/lib/ai/types";
+import { z } from "zod";
 
 const modes = new Set([
   "guide",
@@ -115,15 +116,7 @@ export const assistantModelResponseSchema = {
     lastUpdated: { type: "string" },
     safetyNotice: { type: "string" },
   },
-  required: [
-    "mode",
-    "title",
-    "summary",
-    "steps",
-    "citations",
-    "lastUpdated",
-    "safetyNotice",
-  ],
+  required: ["mode", "title", "summary", "steps", "citations", "lastUpdated", "safetyNotice"],
   additionalProperties: false,
 } as const;
 
@@ -137,20 +130,34 @@ export interface AssistantModelResponse {
   safetyNotice: string;
 }
 
+const assistantRequestSchema = z
+  .object(
+    {
+      question: z
+        .string({
+          required_error: "Question is required.",
+          invalid_type_error: "Question must be a string.",
+        })
+        .trim()
+        .min(1, "Question is required."),
+    },
+    {
+      invalid_type_error: "Request body must be an object.",
+    },
+  )
+  .passthrough();
+
 export function parseAssistantRequest(value: unknown): AssistantRequest {
   if (!value || typeof value !== "object") {
-    throw new Error("Request body must be an object.");
+    throw new z.ZodError([
+      {
+        code: z.ZodIssueCode.custom,
+        path: [],
+        message: "Request body must be an object.",
+      },
+    ]);
   }
-
-  const question = Reflect.get(value, "question");
-
-  if (typeof question !== "string" || question.trim().length === 0) {
-    throw new Error("Question is required.");
-  }
-
-  return {
-    question: question.trim(),
-  };
+  return assistantRequestSchema.parse(value);
 }
 
 export function parseAssistantResponse(value: unknown): AssistantResponse {
@@ -243,9 +250,7 @@ export function parseAssistantResponse(value: unknown): AssistantResponse {
   };
 }
 
-export function parseAssistantModelResponse(
-  value: unknown,
-): AssistantModelResponse {
+export function parseAssistantModelResponse(value: unknown): AssistantModelResponse {
   if (!value || typeof value !== "object") {
     throw new Error("Assistant model response must be an object.");
   }

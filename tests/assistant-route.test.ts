@@ -35,4 +35,20 @@ describe("assistant route", () => {
 
     expect(response.status).toBe(400);
   });
+
+  it("rejects non-string questions", async () => {
+    const response = await POST(
+      new Request("http://localhost/api/assistant", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+          question: 42,
+        }),
+      }),
+    );
+
+    expect(response.status).toBe(400);
+  });
 });
