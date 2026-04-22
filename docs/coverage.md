@@ -33,11 +33,11 @@ The lane intentionally excludes low-value or legacy/reference-heavy surfaces:
 
 Current thresholds:
 
-- statements: `75`
-- branches: `65`
-- functions: `75`
-- lines: `75`
+- statements: `80`
+- branches: `80`
+- functions: `80`
+- lines: `80`
 
-These are intentionally modest first thresholds. Raise them only when the added
-tests improve meaningful behavior coverage rather than rewarding trivial
-assertions.
+These thresholds now reflect the stronger test base in the repository. Raise
+them only when the added tests improve meaningful behavior coverage rather than
+rewarding trivial assertions.

@@ -33,6 +33,33 @@ describe("assistant request guards", () => {
     });
   });
 
+  it("rejects oversized bodies from the content-length header before reading the body", async () => {
+    const request = new Request("http://localhost/api/assistant", {
+      method: "POST",
+      headers: {
+        "content-length": "5000",
+      },
+      body: "{}",
+    });
+
+    await expect(readBoundedJsonBody(request)).rejects.toMatchObject({
+      statusCode: 413,
+      code: "payload_too_large",
+    });
+  });
+
+  it("rejects empty request bodies", async () => {
+    const request = new Request("http://localhost/api/assistant", {
+      method: "POST",
+      body: "",
+    });
+
+    await expect(readBoundedJsonBody(request)).rejects.toMatchObject({
+      statusCode: 400,
+      code: "invalid_request",
+    });
+  });
+
   it("rate limits repeated calls from the same forwarded client", () => {
     const request = new Request("http://localhost/api/assistant", {
       method: "POST",
@@ -45,8 +72,6 @@ describe("assistant request guards", () => {
       expect(() => assertAssistantRateLimit(request)).not.toThrow();
     }
 
-    expect(() => assertAssistantRateLimit(request)).toThrow(
-      /rate limit exceeded/i,
-    );
+    expect(() => assertAssistantRateLimit(request)).toThrow(/rate limit exceeded/i);
   });
 });
