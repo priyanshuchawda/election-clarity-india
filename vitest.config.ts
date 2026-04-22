@@ -38,6 +38,7 @@ export default defineConfig({
   resolve: {
     alias: {
       "@": path.resolve(dirname, "."),
+      "@shared": path.resolve(dirname, "packages/shared/src"),
     },
   },
 });

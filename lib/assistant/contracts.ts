@@ -6,7 +6,7 @@ export type {
   AssistantRuntimeFailureReason,
   AssistantRuntimeMetadata,
   AssistantRuntimeSource,
-} from "@/lib/ai/types";
+} from "@shared/assistant-contracts";
 
 export {
   assistantModelResponseSchema,
@@ -14,5 +14,4 @@ export {
   parseAssistantModelResponse,
   parseAssistantRequest,
   parseAssistantResponse,
-} from "@/lib/ai/schemas";
-
+} from "@shared/assistant-contracts";
