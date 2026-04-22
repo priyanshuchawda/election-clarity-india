@@ -2,6 +2,9 @@
   "name": "@election-clarity/shared",
   "private": true,
   "type": "module",
+  "scripts": {
+    "typecheck": "tsc --noEmit -p tsconfig.json"
+  },
   "exports": {
     ".": "./src/index.ts",
     "./assistant-contracts": "./src/assistant-contracts.ts"
