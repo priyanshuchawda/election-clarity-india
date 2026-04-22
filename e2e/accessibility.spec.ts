@@ -13,3 +13,14 @@ for (const route of routes) {
   });
 }
 
+test("skip link moves keyboard focus to the main content target", async ({ page }) => {
+  await page.goto("/");
+
+  await page.keyboard.press("Tab");
+
+  const skipLink = page.getByRole("link", { name: /skip to main content/i });
+  await expect(skipLink).toBeFocused();
+
+  await page.keyboard.press("Enter");
+  await expect(page.locator("#main-content")).toBeFocused();
+});
