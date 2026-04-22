@@ -21,6 +21,7 @@ Cloud Run.
 - optional origin allowlist via `ALLOWED_ORIGINS`
 - smoke-check script for deployed verification
 - assistant telemetry for runtime path visibility
+- manual GitHub Actions release/deploy workflow in `.github/workflows/release-deploy.yml`
 
 ## Deployment Options
 
@@ -63,6 +64,15 @@ Cloud Run should receive:
 - `NEXT_PUBLIC_FIREBASE_MEASUREMENT_ID`
 - `NEXT_PUBLIC_APP_ENV=production`
 
+The GitHub release workflow also expects repository configuration for:
+
+- secret: `GCP_WORKLOAD_IDENTITY_PROVIDER`
+- secret: `GCP_SERVICE_ACCOUNT`
+- variable: `GCP_PROJECT_ID`
+- variable: `GCP_REGION` (defaults to `us-central1` in the workflow if omitted)
+- variable: `CLOUD_RUN_SERVICE` (defaults to `election-clarity-india` in the workflow if omitted)
+- variable: each `NEXT_PUBLIC_FIREBASE_*` value used by the app
+
 For Cloud Run secrets, Google recommends Secret Manager and environment-variable
 references during deployment.
 
@@ -91,3 +101,14 @@ It is **not** the primary hosting/runtime target for this app.
 Cloud Run is already live for this project, but future deployments should still
 follow the smoke-check and rollback guidance in
 [cloudrun-confidence.md](/home/priyanshuchawda/Desktop/pr/docs/cloudrun-confidence.md).
+
+## Release Workflow
+
+The repository now includes a manual GitHub Actions deployment lane:
+
+1. Open the `Release Deploy` workflow in GitHub Actions.
+2. Optionally supply a `release_tag`.
+3. Authenticate through Workload Identity Federation.
+4. Deploy with `gcloud run deploy --source .`.
+5. Run the smoke script against the resolved service URL.
+6. Create a GitHub release tag if the deployment succeeds.
