@@ -2,11 +2,12 @@
 * @priyanshuchawda
 
 # Frontend
-/app/ @priyanshuchawda
-/components/ @priyanshuchawda
+/apps/web/app/ @priyanshuchawda
+/apps/web/components/ @priyanshuchawda
 
 # Backend / API
-/lib/ @priyanshuchawda
+/apps/web/lib/ @priyanshuchawda
+/packages/shared/ @priyanshuchawda
 
 # CI/CD
 /.github/ @priyanshuchawda

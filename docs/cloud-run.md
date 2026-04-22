@@ -15,7 +15,7 @@ Cloud Run.
 
 - `Dockerfile` for deterministic container builds
 - `.dockerignore`
-- Next.js standalone output in `next.config.ts`
+- Next.js standalone output in `apps/web/next.config.ts`
 - Firebase web SDK config support through `NEXT_PUBLIC_FIREBASE_*` env vars
 - runtime secret expectation for `GEMINI_API_KEY`
 - optional origin allowlist via `ALLOWED_ORIGINS`

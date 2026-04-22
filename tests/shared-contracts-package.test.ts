@@ -7,7 +7,7 @@ describe("shared contracts package", () => {
   const rootTsconfig = readFileSync(resolve(__dirname, "../tsconfig.json"), "utf-8");
   const vitestConfig = readFileSync(resolve(__dirname, "../vitest.config.ts"), "utf-8");
   const contractsWrapper = readFileSync(
-    resolve(__dirname, "../lib/assistant/contracts.ts"),
+    resolve(__dirname, "../apps/web/lib/assistant/contracts.ts"),
     "utf-8",
   );
 

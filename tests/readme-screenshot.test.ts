@@ -5,8 +5,8 @@ import { resolve } from "path";
 describe("README screenshot", () => {
   const root = resolve(__dirname, "..");
 
-  it("screenshot image should exist at public/images/app-screenshot.png", () => {
-    expect(existsSync(resolve(root, "public/images/app-screenshot.png"))).toBe(true);
+  it("screenshot image should exist at apps/web/public/images/app-screenshot.png", () => {
+    expect(existsSync(resolve(root, "apps/web/public/images/app-screenshot.png"))).toBe(true);
   });
 
   it("README.md should reference the screenshot with alt text", () => {
