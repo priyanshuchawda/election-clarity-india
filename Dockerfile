@@ -25,4 +25,7 @@ COPY --from=builder /app/.next/static ./.next/static
 
 EXPOSE 8080
 
+# Run as the pre-created non-root user provided by the official Node image.
+USER node
+
 CMD ["node", "server.js"]
