@@ -18,6 +18,21 @@ The application currently relies on these core boundaries:
   recommendation or persuasion
 - official-source links remain part of the user-visible answer path
 
+## Firebase trust-boundary decision
+
+Current decision:
+
+- App Check is deferred until the product introduces a protected Firebase-backed
+  client flow that justifies it
+- Firebase Auth is deferred until the product introduces privileged/operator
+  actions that require authenticated access control
+- Firestore Security Rules are deferred until the product stores mutable
+  production state in Firestore
+
+This is an explicit product-scope decision, not an omission. See
+[docs/firebase-trust-boundaries.md](./firebase-trust-boundaries.md) for the
+trigger conditions and rollout path.
+
 ## Implemented fixes
 
 ### Secret and runtime configuration controls
@@ -99,6 +114,8 @@ The current security posture is supported by local and CI-visible checks:
 - assistant route tests verify structured success and failure behavior
   plus consistent response headers and preflight handling
 - API documentation now records the public error contract for `/api/assistant`
+- Firebase trust-boundary docs now record why App Check/Auth/Firestore rules are
+  deferred and what future product changes would trigger them
 - release confidence and Cloud Run smoke docs define the production follow-up
   checks after deployment
 
