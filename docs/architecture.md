@@ -88,3 +88,4 @@ does not replace source attribution.
 - [ADR: Assistant Runtime Boundary](./adr-assistant-runtime.md)
 - [ADR: Gemini Fallback Policy](./adr-gemini-fallback-policy.md)
 - [ADR: Official Source Boundaries](./adr-official-source-boundaries.md)
+- [Google Services Scope](./google-services-scope.md)
