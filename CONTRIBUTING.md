@@ -34,6 +34,7 @@ Use issue-link keywords such as:
 
 ## Quality expectations
 
+- `pnpm lint:boundaries` for package/app import-boundary enforcement
 - `pnpm lint`
 - `pnpm typecheck`
 - `pnpm test`
@@ -41,9 +42,15 @@ Use issue-link keywords such as:
 - `pnpm build`
 - `pnpm test:e2e`
 
+## Workspace boundaries
+
+- package code under `packages/` must not import app-local modules from `apps/web`
+- `@election-clarity/shared` must remain lower-level than
+  `@election-clarity/assistant-runtime`
+- use `pnpm lint:boundaries` when changing workspace structure or import paths
+
 ## Safety expectations
 
 - Do not add recommendation logic for candidates or parties.
 - Preserve refusal behavior for persuasion requests.
 - Keep official-source references visible and freshness metadata intact.
-
