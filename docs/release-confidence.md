@@ -23,6 +23,18 @@ These must pass before a release is considered healthy:
 
 If any required gate fails, the release is a no-go.
 
+## Evidence sources
+
+Use these documents as the evidence source of truth when deciding whether the
+release is actually healthy:
+
+- [docs/qa-report.md](./qa-report.md) for the latest measured branch-local
+  verification evidence
+- [docs/coverage.md](./coverage.md) for current coverage scope, thresholds, and
+  latest measured totals
+- [docs/security-review.md](./security-review.md) for the current security
+  posture and residual risks
+
 ## Manual verification
 
 Before promotion, confirm:
@@ -33,6 +45,7 @@ Before promotion, confirm:
 4. The VVPAT / myth-check path still returns a source-backed answer.
 5. No unresolved blocker exists in:
    - [docs/qa-report.md](./qa-report.md)
+   - [docs/coverage.md](./coverage.md)
    - [docs/security-review.md](./security-review.md)
    - [docs/operations-runbook.md](./operations-runbook.md)
 
