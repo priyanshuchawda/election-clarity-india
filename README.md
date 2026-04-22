@@ -52,6 +52,51 @@ This project does not recommend who to vote for and does not generate persuasive
 - Cloud Run for deployment
 - Playwright + axe + Vitest for verification
 
+## Getting Started
+
+### Prerequisites
+
+- [Node.js 22+](https://nodejs.org/) (pinned via `.nvmrc`)
+- [pnpm](https://pnpm.io/) package manager
+- A [Gemini API key](https://aistudio.google.com/apikey) for the assistant feature
+
+### Setup
+
+```bash
+# Clone the repository
+git clone https://github.com/priyanshuchawda/election-clarity-india.git
+cd election-clarity-india
+
+# Use the pinned Node version (if using nvm)
+nvm use
+
+# Install dependencies
+pnpm install
+
+# Copy the environment template and fill in your keys
+cp .env.example .env
+# Edit .env with your GEMINI_API_KEY and Firebase config
+
+# Start the development server
+pnpm dev
+```
+
+The app will be available at [http://localhost:3000](http://localhost:3000).
+
+### Useful Commands
+
+| Command | Description |
+|---------|-------------|
+| `pnpm dev` | Start development server |
+| `pnpm build` | Production build |
+| `pnpm test` | Run unit tests |
+| `pnpm test:e2e` | Run end-to-end tests |
+| `pnpm lint` | Lint the codebase |
+| `pnpm typecheck` | TypeScript type checking |
+| `pnpm format` | Format code with Prettier |
+| `pnpm verify` | Run full validation pipeline (lint + typecheck + test + build) |
+| `pnpm coverage` | Run tests with coverage report |
+
 ## Architecture
 
 - frontend: Next.js App Router
