@@ -1,33 +1,107 @@
 # Security Review
 
+## Scope
+
+This review covers the currently deployed web application and its public
+assistant API surface. It focuses on the security controls that are already in
+place, the production risks that remain, and the specific fixes that have been
+landed in the repository.
+
 ## Current posture
 
-The application currently has these important security boundaries:
+The application currently relies on these core boundaries:
 
-- Gemini API key is server-side only
-- optional `ALLOWED_ORIGINS` allowlist support exists for assistant API callers
+- Gemini API access stays server-side
+- Cloud Run production configuration uses Secret Manager-backed injection
+- Firebase is used as a client integration surface, not the server trust anchor
+- the assistant is intentionally restricted to election-process guidance, not
+  recommendation or persuasion
+- official-source links remain part of the user-visible answer path
+
+## Implemented fixes
+
+### Secret and runtime configuration controls
+
+- production configuration is expected to come from Cloud Run environment
+  injection rather than checked-in secrets
+- runtime validation fails fast when required server configuration is missing or
+  malformed
+- `ALLOWED_ORIGINS` values are parsed and validated as URLs before runtime use
+
+Security effect:
+
+- reduces the chance of silent production startup with broken or unsafe config
+- keeps the Gemini credential in the server runtime boundary
+- prevents malformed origin configuration from quietly weakening request checks
+
+### Assistant request hardening
+
+- the assistant route enforces bounded JSON parsing
+- request bodies above `4096` bytes are rejected with `413`
+- invalid JSON and invalid request shapes return `400`
+- optional cross-origin callers must match the request origin or a configured
+  allowlist entry
+- a lightweight in-memory rate limiter blocks repeated calls from the same
+  client bucket with `429`
+
+Security effect:
+
+- reduces trivial abuse and oversized-request pressure on the public endpoint
+- narrows the accepted request surface to the expected assistant payload
+- prevents unexpected browser origins from calling the endpoint when
+  allowlisting is configured
+
+### Response and telemetry controls
+
+- assistant responses are marked `Cache-Control: no-store`
+- assistant responses are marked `X-Content-Type-Options: nosniff`
+- telemetry records runtime path and failure reason without logging secrets
+
+Security effect:
+
+- reduces the chance of sensitive or misleading cached assistant output
+- hardens browser handling of JSON responses
+- improves incident debugging without expanding secret exposure
+
+### Behavior and content safety controls
+
 - refusal logic blocks recommendation and persuasion requests
-- official-source links remain visible in user-facing guidance
-- Cloud Run deployment uses Secret Manager-backed Gemini configuration
-- Firebase is client-integrated, but not the server runtime surface
+- behavior baselines and eval-style tests cover refusal and myth-check flows
+- smoke checks verify the public homepage and assistant health path
 
-## Current risks
+Security effect:
 
-- the assistant is still a public endpoint, so rate limiting and abuse pressure remain relevant
-- production behavior depends on correct env/secret injection
-- the current source layer uses curated official records, not full live ingestion, so freshness still depends on explicit refresh discipline
+- constrains the application away from political persuasion behavior
+- catches regressions in the highest-risk assistant response modes
+- keeps the release path tied to repeatable verification evidence
 
-## Current mitigations
+## Verification evidence
 
-- assistant telemetry exposes runtime path and failure reason without logging secrets
-- smoke checks cover homepage, refusal, and myth-check paths
-- env validation fails fast for critical production misconfiguration
-- evals and behavior baselines cover high-risk assistant behaviors
-- assistant requests now enforce bounded JSON body size and a simple in-memory rate limiter
-- assistant responses are marked `no-store` and `nosniff`
+The current security posture is supported by local and CI-visible checks:
+
+- request-origin tests verify same-origin, configured-origin, and forbidden
+  origin handling
+- assistant request guard tests verify invalid JSON handling, payload size
+  enforcement, and rate limiting
+- assistant route tests verify structured success and failure behavior
+- API documentation now records the public error contract for `/api/assistant`
+- release confidence and Cloud Run smoke docs define the production follow-up
+  checks after deployment
+
+## Current residual risks
+
+- the assistant route is still public and uses an in-memory limiter, so abuse
+  protection is adequate for current scale but not durable for high traffic
+- curated official-source freshness still depends on explicit refresh discipline
+- safety behavior is bounded, but adversarial prompt coverage can still grow
+- production safety still depends on correct Cloud Run secret/config management
 
 ## Recommended next security-focused follow-up
 
-- strengthen abuse/rate-limit posture if traffic grows
-- add more explicit deploy-time secret/config verification
-- expand adversarial eval prompts over time
+- replace the in-memory limiter with a shared production-grade rate-limit layer
+  if traffic grows
+- expand adversarial eval prompts around refusal bypass attempts and malformed
+  assistant inputs
+- add more explicit deploy-time verification for secret/config presence after
+  each Cloud Run release
+- continue documenting source freshness handling as real-source ingestion grows
