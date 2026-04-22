@@ -21,3 +21,5 @@ playwright-report
 test-results
 gemini-cli/
 scn/
+.agent/
+

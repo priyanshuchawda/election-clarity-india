@@ -135,14 +135,13 @@ const assistantRequestSchema = z
     {
       question: z
         .string({
-          required_error: "Question is required.",
-          invalid_type_error: "Question must be a string.",
+          message: "Question must be a string.",
         })
         .trim()
         .min(1, "Question is required."),
     },
     {
-      invalid_type_error: "Request body must be an object.",
+      message: "Request body must be an object.",
     },
   )
   .passthrough();
