@@ -35,6 +35,8 @@ describe("SimulatorPlayground", () => {
 
     render(<SimulatorPlayground />);
 
+    expect(screen.getByRole("status")).toHaveTextContent(/ready for the next question/i);
+
     fireEvent.click(
       screen.getByRole("button", {
         name: /how do i check candidate affidavits\?/i,
@@ -50,6 +52,12 @@ describe("SimulatorPlayground", () => {
         method: "POST",
       }),
     );
+    await waitFor(() => {
+      expect(screen.getByRole("status")).toHaveTextContent(/assistant response ready/i);
+    });
+    await waitFor(() => {
+      expect(screen.getByRole("heading", { name: /assistant output/i })).toHaveFocus();
+    });
     expect(screen.getByText(/voters' services portal/i)).toBeInTheDocument();
     expect(screen.getByText(/template-backed/i)).toBeInTheDocument();
   });
@@ -72,7 +80,16 @@ describe("SimulatorPlayground", () => {
     fireEvent.click(screen.getByRole("button", { name: /generate response/i }));
 
     await waitFor(() => {
-      expect(screen.getByText(/unable to process the request right now/i)).toBeInTheDocument();
+      expect(screen.getByRole("alert")).toHaveTextContent(
+        /unable to process the request right now/i,
+      );
+    });
+
+    await waitFor(() => {
+      expect(screen.getByRole("status")).toHaveTextContent(/assistant request failed/i);
+    });
+    await waitFor(() => {
+      expect(screen.getByRole("heading", { name: /assistant output/i })).toHaveFocus();
     });
   });
 });

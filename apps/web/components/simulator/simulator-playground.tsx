@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useTransition } from "react";
+import { useEffect, useId, useRef, useState, useTransition } from "react";
 
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -13,10 +13,27 @@ const sampleQuestions = [
 ];
 
 export function SimulatorPlayground() {
+  const outputTitleId = useId();
+  const outputStatusId = useId();
+  const outputHeadingRef = useRef<HTMLHeadingElement | null>(null);
   const [question, setQuestion] = useState(sampleQuestions[0]);
   const [result, setResult] = useState<AssistantResponse | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [isPending, startTransition] = useTransition();
+
+  useEffect(() => {
+    if (result || error) {
+      outputHeadingRef.current?.focus();
+    }
+  }, [error, result]);
+
+  const outputStatusMessage = isPending
+    ? "Generating assistant response."
+    : error
+      ? "Assistant request failed."
+      : result
+        ? "Assistant response ready."
+        : "Ready for the next question.";
 
   function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -93,11 +110,30 @@ export function SimulatorPlayground() {
 
         <Card className="border-border/80 bg-panel/95">
           <CardHeader>
-            <CardTitle>Assistant output</CardTitle>
+            <CardTitle id={outputTitleId} ref={outputHeadingRef} tabIndex={-1}>
+              Assistant output
+            </CardTitle>
           </CardHeader>
-          <CardContent className="space-y-4 text-sm">
+          <CardContent
+            aria-busy={isPending}
+            aria-describedby={outputStatusId}
+            aria-labelledby={outputTitleId}
+            className="space-y-4 text-sm"
+            role="region"
+          >
+            <p
+              id={outputStatusId}
+              aria-atomic="true"
+              className="rounded-[1.25rem] bg-background/80 px-4 py-3 font-medium text-muted-foreground"
+              role="status"
+            >
+              {outputStatusMessage}
+            </p>
             {error ? (
-              <p className="rounded-[1.25rem] border border-red-200 bg-red-50 px-4 py-3 text-red-800 dark:border-red-900/60 dark:bg-red-950/40 dark:text-red-200">
+              <p
+                className="rounded-[1.25rem] border border-red-200 bg-red-50 px-4 py-3 text-red-800 dark:border-red-900/60 dark:bg-red-950/40 dark:text-red-200"
+                role="alert"
+              >
                 {error}
               </p>
             ) : null}
