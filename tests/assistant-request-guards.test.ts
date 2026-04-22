@@ -3,10 +3,19 @@ import {
   readBoundedJsonBody,
   resetAssistantRateLimiterForTests,
 } from "@/lib/assistant/request-guards";
+import { resetValidatedRuntimeEnvironmentForTests } from "@/lib/config/runtime-env";
 
 describe("assistant request guards", () => {
+  const envSnapshot = {
+    maxBodyBytes: process.env.ASSISTANT_MAX_BODY_BYTES,
+    rateLimitMaxRequests: process.env.ASSISTANT_RATE_LIMIT_MAX_REQUESTS,
+  };
+
   afterEach(() => {
+    process.env.ASSISTANT_MAX_BODY_BYTES = envSnapshot.maxBodyBytes;
+    process.env.ASSISTANT_RATE_LIMIT_MAX_REQUESTS = envSnapshot.rateLimitMaxRequests;
     resetAssistantRateLimiterForTests();
+    resetValidatedRuntimeEnvironmentForTests();
   });
 
   it("rejects invalid JSON bodies", async () => {
@@ -48,6 +57,23 @@ describe("assistant request guards", () => {
     });
   });
 
+  it("uses the configured body-size limit from env", async () => {
+    process.env.ASSISTANT_MAX_BODY_BYTES = "32";
+    resetValidatedRuntimeEnvironmentForTests();
+
+    const request = new Request("http://localhost/api/assistant", {
+      method: "POST",
+      body: JSON.stringify({
+        question: "x".repeat(64),
+      }),
+    });
+
+    await expect(readBoundedJsonBody(request)).rejects.toMatchObject({
+      statusCode: 413,
+      code: "payload_too_large",
+    });
+  });
+
   it("rejects empty request bodies", async () => {
     const request = new Request("http://localhost/api/assistant", {
       method: "POST",
@@ -72,6 +98,22 @@ describe("assistant request guards", () => {
       expect(() => assertAssistantRateLimit(request)).not.toThrow();
     }
 
+    expect(() => assertAssistantRateLimit(request)).toThrow(/rate limit exceeded/i);
+  });
+
+  it("uses the configured rate-limit max from env", () => {
+    process.env.ASSISTANT_RATE_LIMIT_MAX_REQUESTS = "2";
+    resetValidatedRuntimeEnvironmentForTests();
+
+    const request = new Request("http://localhost/api/assistant", {
+      method: "POST",
+      headers: {
+        "x-forwarded-for": "10.0.0.1",
+      },
+    });
+
+    expect(() => assertAssistantRateLimit(request)).not.toThrow();
+    expect(() => assertAssistantRateLimit(request)).not.toThrow();
     expect(() => assertAssistantRateLimit(request)).toThrow(/rate limit exceeded/i);
   });
 });

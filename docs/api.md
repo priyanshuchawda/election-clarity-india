@@ -43,7 +43,8 @@ Status: `200 OK`
 
 Returns a structured assistant response for India election-process questions.
 The endpoint is intentionally bounded: it refuses unsafe political requests,
-applies body-size limits, rate limiting, and optional cross-origin allowlisting.
+applies body-size limits, rate limiting, optional cross-origin allowlisting,
+and shared response security headers.
 
 ### Request headers
 
@@ -51,6 +52,28 @@ applies body-size limits, rate limiting, and optional cross-origin allowlisting.
 - optional `Origin`
   If present, the origin must match the request origin or be included in
   `ALLOWED_ORIGINS`.
+- proxy-aware same-origin checks honor `x-forwarded-host` and
+  `x-forwarded-proto` when present
+
+### Response headers
+
+Success, error, and preflight responses all share the same API hardening
+baseline:
+
+- `Cache-Control: no-store`
+- `X-Content-Type-Options: nosniff`
+- `X-Frame-Options: DENY`
+- `Referrer-Policy: strict-origin-when-cross-origin`
+- `Permissions-Policy: camera=(), microphone=(), geolocation=()`
+- `Content-Security-Policy: default-src 'none'; base-uri 'none'; frame-ancestors 'none'; form-action 'none'`
+- `Strict-Transport-Security: max-age=31536000; includeSubDomains`
+
+Allowed cross-origin callers also receive:
+
+- `Access-Control-Allow-Origin`
+- `Access-Control-Allow-Headers: content-type`
+- `Access-Control-Allow-Methods: OPTIONS, POST`
+- `Vary: Origin`
 
 ### Request body
 
@@ -65,8 +88,11 @@ applies body-size limits, rate limiting, and optional cross-origin allowlisting.
 - the body must be valid JSON
 - the top-level body must be an object
 - `question` is required and must be a non-empty string
-- request payloads larger than `4096` bytes are rejected
-- rate limiting currently allows up to `30` requests per client per `60` seconds
+- request payloads larger than `ASSISTANT_MAX_BODY_BYTES` are rejected
+  (default: `4096` bytes)
+- rate limiting currently allows up to `ASSISTANT_RATE_LIMIT_MAX_REQUESTS`
+  requests per client per `ASSISTANT_RATE_LIMIT_WINDOW_MS`
+  (defaults: `30` requests per `60000` ms)
 
 ### Success response
 
@@ -123,7 +149,7 @@ Status: `200 OK`
 | ------ | ----------------------- | ----------------------------------------------------------------------- |
 | `400`  | `invalid_request`       | invalid JSON, non-object body, missing question, or wrong question type |
 | `403`  | `origin_forbidden`      | request `Origin` is not allowed                                         |
-| `413`  | `payload_too_large`     | request body exceeds the `4096` byte limit                              |
+| `413`  | `payload_too_large`     | request body exceeds the configured assistant body-size limit           |
 | `429`  | `rate_limited`          | client exceeds the current rate-limit window                            |
 | `500`  | `assistant_unavailable` | unexpected server-side failure                                          |
 
@@ -141,6 +167,8 @@ Example error payload:
 - local health check: `curl -fsS http://localhost:3000/api/health`
 - local assistant check:
   `curl -fsS -X POST http://localhost:3000/api/assistant -H 'Content-Type: application/json' -d '{"question":"Explain VVPAT in simple words."}'`
+- local preflight check:
+  `curl -i -X OPTIONS http://localhost:3000/api/assistant -H 'Origin: https://allowed.example' -H 'Access-Control-Request-Method: POST'`
 
 ## Related Docs
 

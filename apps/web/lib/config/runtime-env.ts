@@ -2,6 +2,11 @@ export interface RuntimeEnvironment {
   appEnv: "development" | "production" | "test";
   geminiApiKey: string | null;
   allowedOrigins: string[];
+  assistantRequestPolicy: {
+    maxBodyBytes: number;
+    rateLimitWindowMs: number;
+    rateLimitMaxRequests: number;
+  };
   firebaseWebConfig: {
     apiKey: string | null;
     authDomain: string | null;
@@ -26,6 +31,26 @@ function normalizeOptionalValue(value: string | undefined) {
   return trimmed;
 }
 
+function parsePositiveIntegerEnvValue(
+  value: string | undefined,
+  fallbackValue: number,
+  envName: string,
+) {
+  const normalizedValue = normalizeOptionalValue(value);
+
+  if (!normalizedValue) {
+    return fallbackValue;
+  }
+
+  const parsedValue = Number.parseInt(normalizedValue, 10);
+
+  if (!Number.isFinite(parsedValue) || parsedValue <= 0) {
+    throw new Error(`${envName} must be a positive integer when provided.`);
+  }
+
+  return parsedValue;
+}
+
 export function getRuntimeEnvironment(): RuntimeEnvironment {
   const appEnvRaw = process.env.NEXT_PUBLIC_APP_ENV?.trim();
   const appEnv = appEnvRaw === "production" || appEnvRaw === "test" ? appEnvRaw : "development";
@@ -38,6 +63,23 @@ export function getRuntimeEnvironment(): RuntimeEnvironment {
       .split(",")
       .map((origin) => origin.trim())
       .filter(Boolean),
+    assistantRequestPolicy: {
+      maxBodyBytes: parsePositiveIntegerEnvValue(
+        process.env.ASSISTANT_MAX_BODY_BYTES,
+        4_096,
+        "ASSISTANT_MAX_BODY_BYTES",
+      ),
+      rateLimitWindowMs: parsePositiveIntegerEnvValue(
+        process.env.ASSISTANT_RATE_LIMIT_WINDOW_MS,
+        60_000,
+        "ASSISTANT_RATE_LIMIT_WINDOW_MS",
+      ),
+      rateLimitMaxRequests: parsePositiveIntegerEnvValue(
+        process.env.ASSISTANT_RATE_LIMIT_MAX_REQUESTS,
+        30,
+        "ASSISTANT_RATE_LIMIT_MAX_REQUESTS",
+      ),
+    },
     firebaseWebConfig: {
       apiKey: normalizeOptionalValue(process.env.NEXT_PUBLIC_FIREBASE_API_KEY),
       authDomain: normalizeOptionalValue(process.env.NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN),

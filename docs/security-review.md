@@ -27,6 +27,8 @@ The application currently relies on these core boundaries:
 - runtime validation fails fast when required server configuration is missing or
   malformed
 - `ALLOWED_ORIGINS` values are parsed and validated as URLs before runtime use
+- assistant body-size and rate-limit settings are validated as positive integers
+  before runtime use
 
 Security effect:
 
@@ -37,12 +39,17 @@ Security effect:
 ### Assistant request hardening
 
 - the assistant route enforces bounded JSON parsing
-- request bodies above `4096` bytes are rejected with `413`
+- request bodies above the configured assistant body-size limit
+  (default `4096` bytes) are rejected with `413`
 - invalid JSON and invalid request shapes return `400`
 - optional cross-origin callers must match the request origin or a configured
   allowlist entry
+- same-origin checks are proxy-aware and honor forwarded host/protocol headers
 - a lightweight in-memory rate limiter blocks repeated calls from the same
   client bucket with `429`
+- body-size and rate-limit values are configurable through
+  `ASSISTANT_MAX_BODY_BYTES`, `ASSISTANT_RATE_LIMIT_WINDOW_MS`, and
+  `ASSISTANT_RATE_LIMIT_MAX_REQUESTS`
 
 Security effect:
 
@@ -55,12 +62,18 @@ Security effect:
 
 - assistant responses are marked `Cache-Control: no-store`
 - assistant responses are marked `X-Content-Type-Options: nosniff`
+- API responses also set `X-Frame-Options`, `Referrer-Policy`,
+  `Permissions-Policy`, `Content-Security-Policy`, and
+  `Strict-Transport-Security`
+- allowed cross-origin callers receive explicit CORS response headers and
+  preflight support
 - telemetry records runtime path and failure reason without logging secrets
 
 Security effect:
 
 - reduces the chance of sensitive or misleading cached assistant output
 - hardens browser handling of JSON responses
+- makes the route-level browser security posture explicit and reusable
 - improves incident debugging without expanding secret exposure
 
 ### Behavior and content safety controls
@@ -80,10 +93,11 @@ Security effect:
 The current security posture is supported by local and CI-visible checks:
 
 - request-origin tests verify same-origin, configured-origin, and forbidden
-  origin handling
+  origin handling, including proxy-aware same-origin checks
 - assistant request guard tests verify invalid JSON handling, payload size
-  enforcement, and rate limiting
+  enforcement, configurable guard settings, and rate limiting
 - assistant route tests verify structured success and failure behavior
+  plus consistent response headers and preflight handling
 - API documentation now records the public error contract for `/api/assistant`
 - release confidence and Cloud Run smoke docs define the production follow-up
   checks after deployment
