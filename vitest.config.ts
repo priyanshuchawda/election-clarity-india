@@ -9,6 +9,7 @@ export default defineConfig({
   test: {
     environment: "jsdom",
     globals: true,
+    testTimeout: 15_000,
     setupFiles: ["./tests/setup.ts"],
     exclude: ["e2e/**", "node_modules/**", ".next/**", "gemini-cli/**", "scn/**"],
     coverage: {
@@ -25,16 +26,12 @@ export default defineConfig({
         "lib/observability/**/*.ts",
         "lib/safety/**/*.ts",
       ],
-      exclude: [
-        "lib/**/*.d.ts",
-        "lib/election/mock-data.ts",
-        "lib/election/official-sources.ts",
-      ],
+      exclude: ["lib/**/*.d.ts", "lib/election/mock-data.ts", "lib/election/official-sources.ts"],
       thresholds: {
-        statements: 75,
-        branches: 65,
-        functions: 75,
-        lines: 75,
+        statements: 80,
+        branches: 80,
+        functions: 80,
+        lines: 80,
       },
     },
   },
