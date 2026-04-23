@@ -13,8 +13,11 @@ describe("Guide page", () => {
     ).toBeInTheDocument();
 
     expect(screen.getByText(/last checked: 2026-04-21/i)).toBeInTheDocument();
+    expect(screen.getAllByText(/voters' services portal/i).length).toBeGreaterThan(0);
     expect(
-      screen.getAllByText(/voters' services portal/i).length,
-    ).toBeGreaterThan(0);
+      screen.getByRole("heading", {
+        name: /use google maps only after an official polling station or election office is confirmed/i,
+      }),
+    ).toBeInTheDocument();
   });
 });

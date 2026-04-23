@@ -1,7 +1,10 @@
 import { getOfficialResourceById, getOfficialElectionDataset } from "@/lib/election/source-service";
+import { PollingLocationHelper } from "@/components/guide/polling-location-helper";
 
 export default function GuidePage() {
   const officialElectionDataset = getOfficialElectionDataset();
+  const votersPortal = getOfficialResourceById("voters-portal");
+  const electoralSearch = getOfficialResourceById("electoral-search");
 
   return (
     <main className="mx-auto flex w-full max-w-6xl flex-1 flex-col gap-8 px-6 py-10 sm:px-10 lg:px-14">
@@ -95,6 +98,11 @@ export default function GuidePage() {
           </ul>
         </section>
       </section>
+
+      <PollingLocationHelper
+        electoralSearchUrl={electoralSearch?.url ?? "https://electoralsearch.eci.gov.in/"}
+        votersPortalUrl={votersPortal?.url ?? "https://voters.eci.gov.in/"}
+      />
     </main>
   );
 }
