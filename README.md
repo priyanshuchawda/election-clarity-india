@@ -40,6 +40,7 @@ This project does not recommend who to vote for and does not generate persuasive
 - election lifecycle/timeline view for targeted MVP process stages
 - candidate-record explorer that points directly to official source surfaces
 - simulator for common voter-process questions
+- polling-location helper that generates a Google Maps navigation link only after the user confirms the official destination in ECI tools
 - Gemini-assisted explanation layer with explicit runtime metadata
 - refusal path for recommendation and persuasion requests
 - Cloud Run deployment with smoke-check and observability support
@@ -51,6 +52,10 @@ This project does not recommend who to vote for and does not generate persuasive
 - Firebase Web SDK for client/platform integrations
 - Cloud Run for deployment
 - Playwright + axe + Vitest for verification
+
+Google-services limit for the current prototype:
+
+- Google Maps is used only as a navigation helper after the user already has an official polling-station or election-office destination from ECI sources
 
 ## Getting Started
 
