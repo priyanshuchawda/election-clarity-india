@@ -3,18 +3,14 @@
   "title": "How to check facts about election processes",
   "summary": "When you have questions about EVMs or VVPATs, look for neutral facts instead of spreading rumors.",
   "steps": [
-    "Use official election sources rather than social media posts.",
-    "Keep the focus on how the system works, not on political debates.",
-    "Check the official website for explanations before believing unverified claims."
+    "Start with official election references instead of viral claims.",
+    "Separate the process question from political argument or persuasion.",
+    "Look for the official explanation page before accepting a forwarded claim as true."
   ],
   "runtime": {
     "source": "primary",
-    "attemptedModels": [
-      "gemini-3-flash-preview"
-    ],
+    "attemptedModels": ["gemini-3-flash-preview"],
     "model": "gemini-3-flash-preview"
   },
-  "citations": [
-    "ECI Myth vs Reality"
-  ]
+  "citations": ["ECI Myth vs Reality"]
 }
