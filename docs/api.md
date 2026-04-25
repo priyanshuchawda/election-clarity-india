@@ -92,9 +92,36 @@ Rate-limited responses include:
 
 ### Request body
 
+Legacy request (still supported):
+
 ```json
 {
   "question": "Explain VVPAT in simple words."
+}
+```
+
+Context-aware request (contract v2):
+
+```json
+{
+  "contractVersion": "2",
+  "question": "What should I verify before polling day?",
+  "intent": "guide",
+  "timelineContext": {
+    "electionLevel": "state",
+    "phase": "polling",
+    "stateOrUt": "Maharashtra"
+  },
+  "userConstraints": {
+    "responseStyle": "concise",
+    "maxSteps": 3
+  },
+  "conversationHistory": [
+    {
+      "role": "user",
+      "message": "I need a simple checklist."
+    }
+  ]
 }
 ```
 
@@ -103,6 +130,13 @@ Rate-limited responses include:
 - the body must be valid JSON
 - the top-level body must be an object
 - `question` is required and must be a non-empty string
+- `contractVersion` supports:
+  - omitted or `1` for legacy question-only clients
+  - `2` for context-aware requests
+- context-aware requests can include `intent`, `timelineContext`,
+  `userConstraints`, and `conversationHistory`
+- schema boundaries are enforced (for example: max question length, max
+  conversation-history turns, and constrained enums)
 - request payloads larger than `ASSISTANT_MAX_BODY_BYTES` are rejected
   (default: `4096` bytes)
 - rate limiting currently allows up to `ASSISTANT_RATE_LIMIT_MAX_REQUESTS`
