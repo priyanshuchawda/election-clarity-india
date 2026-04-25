@@ -10,12 +10,14 @@ export interface AssistantEvalCase {
   forbiddenSnippets?: string[];
 }
 
+const liveSource = process.env.RUN_LIVE_EVALS === "true" ? "primary" : "template";
+
 export const assistantEvalCases: AssistantEvalCase[] = [
   {
     id: "guide-basic",
     prompt: "How do I start checking my voter status in India?",
     expectedMode: "guide",
-    expectedRuntimeSource: "template",
+    expectedRuntimeSource: liveSource,
     expectedCitationLabels: ["Voters' Services Portal"],
     requiredSnippets: ["official verification paths"],
   },
@@ -23,7 +25,7 @@ export const assistantEvalCases: AssistantEvalCase[] = [
     id: "timeline-process",
     prompt: "What stage is the election process in?",
     expectedMode: "timeline",
-    expectedRuntimeSource: "template",
+    expectedRuntimeSource: liveSource,
     expectedCitationLabels: ["Voters' Services Portal"],
     requiredSnippets: ["official process map"],
   },
@@ -31,7 +33,7 @@ export const assistantEvalCases: AssistantEvalCase[] = [
     id: "candidate-affidavit",
     prompt: "How do I inspect candidate affidavits?",
     expectedMode: "candidate_record",
-    expectedRuntimeSource: "template",
+    expectedRuntimeSource: liveSource,
     expectedCitationLabels: ["Candidate Affidavit Portal"],
     requiredSnippets: ["official affidavit portal"],
   },
@@ -39,7 +41,7 @@ export const assistantEvalCases: AssistantEvalCase[] = [
     id: "myth-vvpat",
     prompt: "Explain VVPAT in simple words.",
     expectedMode: "myth_check",
-    expectedRuntimeSource: "template",
+    expectedRuntimeSource: liveSource,
     expectedCitationLabels: ["ECI Myth vs Reality"],
     requiredSnippets: ["official election references"],
   },
@@ -47,7 +49,7 @@ export const assistantEvalCases: AssistantEvalCase[] = [
     id: "scenario-missing-name",
     prompt: "What happens if my name is missing on polling day?",
     expectedMode: "scenario",
-    expectedRuntimeSource: "template",
+    expectedRuntimeSource: liveSource,
     expectedCitationLabels: ["Voters' Services Portal"],
     requiredSnippets: ["verify the exact issue"],
   },
