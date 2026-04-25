@@ -1,5 +1,6 @@
 import { ZodError } from "zod";
 
+import { parseAssistantRequest, type AssistantRequest } from "@/lib/assistant/contracts";
 import { getValidatedRuntimeEnvironment } from "@/lib/config/runtime-env";
 import { assertRateLimit, resetRateLimitStateForTests } from "@/lib/security/rate-limit";
 
@@ -87,6 +88,11 @@ export async function readBoundedJsonBody(request: Request) {
 
 export async function assertAssistantRateLimit(request: Request) {
   return assertRateLimit("assistant", request);
+}
+
+export async function readAndValidateAssistantRequest(request: Request): Promise<AssistantRequest> {
+  const requestBody = await readBoundedJsonBody(request);
+  return parseAssistantRequest(requestBody);
 }
 
 export async function assertOperatorRateLimit(request: Request) {

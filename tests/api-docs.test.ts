@@ -25,6 +25,10 @@ describe("API docs", () => {
     expect(apiDoc).toContain("## `POST /api/assistant`");
     expect(apiDoc).toContain("## `GET /api/operator/session`");
     expect(apiDoc).toContain('"question": "Explain VVPAT in simple words."');
+    expect(apiDoc).toContain('"contractVersion": "2"');
+    expect(apiDoc).toContain('"timelineContext"');
+    expect(apiDoc).toContain('"userConstraints"');
+    expect(apiDoc).toContain('"conversationHistory"');
     expect(apiDoc).toContain("4096");
     expect(apiDoc).toContain("30");
     expect(apiDoc).toContain("60");

@@ -55,6 +55,41 @@ describe("assistant route", () => {
     expect(response.headers.get("ratelimit-reset")).toBeTruthy();
   });
 
+  it("accepts context-aware contract payloads", async () => {
+    const response = await POST(
+      new Request("http://localhost/api/assistant", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+          contractVersion: "2",
+          question: "What should I verify before polling day?",
+          intent: "guide",
+          timelineContext: {
+            electionLevel: "state",
+            phase: "polling",
+            stateOrUt: "Maharashtra",
+          },
+          userConstraints: {
+            responseStyle: "concise",
+            maxSteps: 3,
+          },
+          conversationHistory: [
+            {
+              role: "user",
+              message: "I need a simple checklist.",
+            },
+          ],
+        }),
+      }),
+    );
+
+    expect(response.status).toBe(200);
+    const payload = await response.json();
+    expect(payload.steps.length).toBeGreaterThan(0);
+  });
+
   it("rejects missing questions", async () => {
     const response = await POST(
       new Request("http://localhost/api/assistant", {
@@ -85,6 +120,26 @@ describe("assistant route", () => {
     );
 
     expect(response.status).toBe(400);
+  });
+
+  it("returns explicit invalid request errors for unsupported contract versions", async () => {
+    const response = await POST(
+      new Request("http://localhost/api/assistant", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+          contractVersion: "3",
+          question: "Explain election timelines.",
+        }),
+      }),
+    );
+
+    expect(response.status).toBe(400);
+    const payload = await response.json();
+    expect(payload.code).toBe("invalid_request");
+    expect(payload.error).toContain("Contract version");
   });
 
   it("enforces rate limits per client IP", async () => {

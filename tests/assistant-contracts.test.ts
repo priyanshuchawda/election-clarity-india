@@ -1,0 +1,98 @@
+import { parseAssistantRequest } from "@shared/assistant-contracts";
+
+describe("assistant request contracts", () => {
+  it("parses a legacy question-only request", () => {
+    expect(
+      parseAssistantRequest({
+        question: " Explain VVPAT in simple words. ",
+      }),
+    ).toEqual({
+      contractVersion: "1",
+      question: "Explain VVPAT in simple words.",
+    });
+  });
+
+  it("parses a context-aware v2 request", () => {
+    expect(
+      parseAssistantRequest({
+        contractVersion: "2",
+        question: "What is happening in polling phase?",
+        intent: "timeline",
+        timelineContext: {
+          electionLevel: "state",
+          phase: "polling",
+          stateOrUt: "Maharashtra",
+        },
+        userConstraints: {
+          language: "en",
+          responseStyle: "concise",
+          maxSteps: 4,
+        },
+        conversationHistory: [
+          {
+            role: "user",
+            message: "I need a quick summary.",
+          },
+        ],
+      }),
+    ).toMatchObject({
+      contractVersion: "2",
+      question: "What is happening in polling phase?",
+      intent: "timeline",
+      timelineContext: {
+        electionLevel: "state",
+        phase: "polling",
+        stateOrUt: "Maharashtra",
+      },
+      userConstraints: {
+        language: "en",
+        responseStyle: "concise",
+        maxSteps: 4,
+      },
+    });
+  });
+
+  it("treats requests with context fields as v2 when version is omitted", () => {
+    expect(
+      parseAssistantRequest({
+        question: "Show me the timeline context.",
+        intent: "timeline",
+      }),
+    ).toMatchObject({
+      contractVersion: "2",
+      question: "Show me the timeline context.",
+      intent: "timeline",
+    });
+  });
+
+  it("rejects unsupported contract versions with an explicit message", () => {
+    expect(() =>
+      parseAssistantRequest({
+        contractVersion: "3",
+        question: "Explain VVPAT",
+      }),
+    ).toThrow(/Contract version must be/i);
+  });
+
+  it("rejects schema boundary violations for conversation history", () => {
+    expect(() =>
+      parseAssistantRequest({
+        contractVersion: "2",
+        question: "Explain polling day steps.",
+        conversationHistory: Array.from({ length: 9 }, () => ({
+          role: "user" as const,
+          message: "x",
+        })),
+      }),
+    ).toThrow(/conversationHistory can contain at most 8 turns/i);
+  });
+
+  it("rejects unknown fields for legacy requests", () => {
+    expect(() =>
+      parseAssistantRequest({
+        question: "Explain VVPAT",
+        unknownField: true,
+      }),
+    ).toThrow(/unrecognized_keys/i);
+  });
+});
