@@ -11,6 +11,9 @@ describe("runtime environment validation", () => {
     assistantRateLimitWindowMs: process.env.ASSISTANT_RATE_LIMIT_WINDOW_MS,
     assistantRateLimitMaxRequests: process.env.ASSISTANT_RATE_LIMIT_MAX_REQUESTS,
     geminiApiKey: process.env.GEMINI_API_KEY,
+    firebaseAuthRequired: process.env.FIREBASE_AUTH_REQUIRED,
+    firebaseProjectIdServer: process.env.FIREBASE_PROJECT_ID,
+    operatorRoleCollection: process.env.OPERATOR_ROLE_COLLECTION,
     appCheckRequired: process.env.APP_CHECK_REQUIRED,
     appCheckAllowedAppIds: process.env.APP_CHECK_ALLOWED_APP_IDS,
     firebaseProjectNumber: process.env.FIREBASE_PROJECT_NUMBER,
@@ -31,6 +34,9 @@ describe("runtime environment validation", () => {
     process.env.ASSISTANT_RATE_LIMIT_WINDOW_MS = envSnapshot.assistantRateLimitWindowMs;
     process.env.ASSISTANT_RATE_LIMIT_MAX_REQUESTS = envSnapshot.assistantRateLimitMaxRequests;
     process.env.GEMINI_API_KEY = envSnapshot.geminiApiKey;
+    process.env.FIREBASE_AUTH_REQUIRED = envSnapshot.firebaseAuthRequired;
+    process.env.FIREBASE_PROJECT_ID = envSnapshot.firebaseProjectIdServer;
+    process.env.OPERATOR_ROLE_COLLECTION = envSnapshot.operatorRoleCollection;
     process.env.APP_CHECK_REQUIRED = envSnapshot.appCheckRequired;
     process.env.APP_CHECK_ALLOWED_APP_IDS = envSnapshot.appCheckAllowedAppIds;
     process.env.FIREBASE_PROJECT_NUMBER = envSnapshot.firebaseProjectNumber;
@@ -95,6 +101,13 @@ describe("runtime environment validation", () => {
     expect(() => validateRuntimeEnvironment()).toThrow(/FIREBASE_PROJECT_NUMBER/i);
   });
 
+  it("rejects operator-auth-required mode without FIREBASE_PROJECT_ID", () => {
+    process.env.FIREBASE_AUTH_REQUIRED = "true";
+    delete process.env.FIREBASE_PROJECT_ID;
+
+    expect(() => validateRuntimeEnvironment()).toThrow(/FIREBASE_PROJECT_ID/i);
+  });
+
   it("rejects production app-check-required mode without site key", () => {
     process.env.NEXT_PUBLIC_APP_ENV = "production";
     process.env.GEMINI_API_KEY = "test-key";
@@ -113,6 +126,9 @@ describe("runtime environment validation", () => {
   it("accepts a full production configuration", () => {
     process.env.NEXT_PUBLIC_APP_ENV = "production";
     process.env.GEMINI_API_KEY = "test-key";
+    process.env.FIREBASE_AUTH_REQUIRED = "true";
+    process.env.FIREBASE_PROJECT_ID = "project-id";
+    process.env.OPERATOR_ROLE_COLLECTION = "operator-roles";
     process.env.FIREBASE_PROJECT_NUMBER = "1234567890";
     process.env.NEXT_PUBLIC_FIREBASE_APPCHECK_SITE_KEY = "site-key";
     process.env.NEXT_PUBLIC_FIREBASE_API_KEY = "firebase-key";
@@ -128,6 +144,11 @@ describe("runtime environment validation", () => {
       geminiApiKey: "test-key",
       appCheck: {
         required: true,
+      },
+      operatorAuth: {
+        required: true,
+        firebaseProjectId: "project-id",
+        roleCollection: "operator-roles",
       },
       firebaseWebConfig: {
         projectId: "project-id",

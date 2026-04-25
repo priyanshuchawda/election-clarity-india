@@ -10,10 +10,11 @@ Clarity India.
 
 ## Endpoint Summary
 
-| Method | Path             | Purpose                                             |
-| ------ | ---------------- | --------------------------------------------------- |
-| `GET`  | `/api/health`    | Lightweight readiness and runtime-config visibility |
-| `POST` | `/api/assistant` | Guardrailed election-process assistant response     |
+| Method | Path                    | Purpose                                             |
+| ------ | ----------------------- | --------------------------------------------------- |
+| `GET`  | `/api/health`           | Lightweight readiness and runtime-config visibility |
+| `POST` | `/api/assistant`        | Guardrailed election-process assistant response     |
+| `GET`  | `/api/operator/session` | Privileged operator identity + role session check   |
 
 ## `GET /api/health`
 
@@ -71,7 +72,7 @@ baseline:
 Allowed cross-origin callers also receive:
 
 - `Access-Control-Allow-Origin`
-- `Access-Control-Allow-Headers: content-type`
+- `Access-Control-Allow-Headers: content-type,x-firebase-appcheck`
 - `Access-Control-Allow-Methods: OPTIONS, POST`
 - `Vary: Origin`
 
@@ -161,6 +162,44 @@ Example error payload:
   "error": "Question is required."
 }
 ```
+
+## `GET /api/operator/session`
+
+Returns the authenticated operator identity for privileged workflows.
+
+This endpoint is separated from the public assistant channel and requires:
+
+- `Authorization: Bearer <firebase-id-token>`
+- `FIREBASE_AUTH_REQUIRED=true`
+- `FIREBASE_PROJECT_ID` configured on the server
+- a matching role document in Firestore with `active=true` and role `operator` or `admin`
+
+### Success response
+
+Status: `200 OK`
+
+```json
+{
+  "status": "ok",
+  "operator": {
+    "actor": "admin@example.com",
+    "email": "admin@example.com",
+    "role": "admin",
+    "uid": "uid-operator"
+  }
+}
+```
+
+### Authorization errors
+
+| Status | Code                           | When it happens                                               |
+| ------ | ------------------------------ | ------------------------------------------------------------- |
+| `401`  | `operator_auth_required`       | missing or non-bearer `Authorization` header                  |
+| `401`  | `invalid_operator_token`       | malformed, invalid, expired, or signature-mismatched JWT      |
+| `403`  | `operator_forbidden`           | authenticated identity has no active `operator`/`admin` role  |
+| `500`  | `operator_auth_not_configured` | auth required but `FIREBASE_PROJECT_ID` is missing            |
+| `502`  | `operator_auth_unavailable`    | Firebase keys or Firestore role lookup could not be completed |
+| `503`  | `operator_auth_disabled`       | privileged channel disabled by runtime config                 |
 
 ## Verification
 

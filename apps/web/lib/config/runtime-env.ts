@@ -2,6 +2,11 @@ export interface RuntimeEnvironment {
   appEnv: "development" | "production" | "test";
   geminiApiKey: string | null;
   allowedOrigins: string[];
+  operatorAuth: {
+    required: boolean;
+    firebaseProjectId: string | null;
+    roleCollection: string;
+  };
   appCheck: {
     required: boolean;
     firebaseProjectNumber: string | null;
@@ -80,6 +85,11 @@ export function getRuntimeEnvironment(): RuntimeEnvironment {
   const appEnvRaw = process.env.NEXT_PUBLIC_APP_ENV?.trim();
   const appEnv = appEnvRaw === "production" || appEnvRaw === "test" ? appEnvRaw : "development";
   const allowedOriginsValue = normalizeOptionalValue(process.env.ALLOWED_ORIGINS);
+  const operatorAuthRequired = parseBooleanEnvValue(
+    process.env.FIREBASE_AUTH_REQUIRED,
+    false,
+    "FIREBASE_AUTH_REQUIRED",
+  );
   const appCheckRequired = parseBooleanEnvValue(
     process.env.APP_CHECK_REQUIRED,
     appEnv === "production",
@@ -104,6 +114,12 @@ export function getRuntimeEnvironment(): RuntimeEnvironment {
       .split(",")
       .map((origin) => origin.trim())
       .filter(Boolean),
+    operatorAuth: {
+      required: operatorAuthRequired,
+      firebaseProjectId: normalizeOptionalValue(process.env.FIREBASE_PROJECT_ID),
+      roleCollection:
+        normalizeOptionalValue(process.env.OPERATOR_ROLE_COLLECTION) ?? "operator-roles",
+    },
     appCheck: {
       required: appCheckRequired,
       firebaseProjectNumber: normalizeOptionalValue(process.env.FIREBASE_PROJECT_NUMBER),
@@ -171,6 +187,15 @@ export function validateRuntimeEnvironment(
   if (runtimeEnvironment.appCheck.required && !runtimeEnvironment.appCheck.firebaseProjectNumber) {
     throw new Error(
       "App Check verification requires FIREBASE_PROJECT_NUMBER to be provided when APP_CHECK_REQUIRED is enabled.",
+    );
+  }
+
+  if (
+    runtimeEnvironment.operatorAuth.required &&
+    !runtimeEnvironment.operatorAuth.firebaseProjectId
+  ) {
+    throw new Error(
+      "Operator auth requires FIREBASE_PROJECT_ID to be provided when FIREBASE_AUTH_REQUIRED is enabled.",
     );
   }
 
