@@ -5,10 +5,14 @@ import { resetValidatedRuntimeEnvironmentForTests } from "@/lib/config/runtime-e
 describe("assistant route", () => {
   const envSnapshot = {
     allowedOrigins: process.env.ALLOWED_ORIGINS,
+    appCheckRequired: process.env.APP_CHECK_REQUIRED,
+    firebaseProjectNumber: process.env.FIREBASE_PROJECT_NUMBER,
   };
 
   afterEach(() => {
     process.env.ALLOWED_ORIGINS = envSnapshot.allowedOrigins;
+    process.env.APP_CHECK_REQUIRED = envSnapshot.appCheckRequired;
+    process.env.FIREBASE_PROJECT_NUMBER = envSnapshot.firebaseProjectNumber;
     resetAssistantRateLimiterForTests();
     resetValidatedRuntimeEnvironmentForTests();
   });
@@ -101,6 +105,27 @@ describe("assistant route", () => {
     expect(payload.code).toBe("rate_limited");
   });
 
+  it("requires app-check tokens when APP_CHECK_REQUIRED is enabled", async () => {
+    process.env.APP_CHECK_REQUIRED = "true";
+    process.env.FIREBASE_PROJECT_NUMBER = "1234567890";
+    resetValidatedRuntimeEnvironmentForTests();
+
+    const response = await POST(
+      new Request("http://localhost/api/assistant", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({ question: "Explain election timelines." }),
+      }),
+    );
+
+    expect(response.status).toBe(401);
+
+    const payload = await response.json();
+    expect(payload.code).toBe("app_check_required");
+  });
+
   it("responds to allowed preflight requests with centralized CORS and security headers", async () => {
     process.env.ALLOWED_ORIGINS = "https://allowed.example";
     resetValidatedRuntimeEnvironmentForTests();
@@ -117,7 +142,9 @@ describe("assistant route", () => {
     expect(response.status).toBe(204);
     expect(response.headers.get("access-control-allow-origin")).toBe("https://allowed.example");
     expect(response.headers.get("access-control-allow-methods")).toBe("OPTIONS, POST");
-    expect(response.headers.get("access-control-allow-headers")).toBe("content-type");
+    expect(response.headers.get("access-control-allow-headers")).toBe(
+      "content-type,x-firebase-appcheck",
+    );
     expect(response.headers.get("vary")).toContain("Origin");
     expect(response.headers.get("x-frame-options")).toBe("DENY");
   });

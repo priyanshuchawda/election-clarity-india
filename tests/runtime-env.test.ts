@@ -11,6 +11,11 @@ describe("runtime environment validation", () => {
     assistantRateLimitWindowMs: process.env.ASSISTANT_RATE_LIMIT_WINDOW_MS,
     assistantRateLimitMaxRequests: process.env.ASSISTANT_RATE_LIMIT_MAX_REQUESTS,
     geminiApiKey: process.env.GEMINI_API_KEY,
+    appCheckRequired: process.env.APP_CHECK_REQUIRED,
+    appCheckAllowedAppIds: process.env.APP_CHECK_ALLOWED_APP_IDS,
+    firebaseProjectNumber: process.env.FIREBASE_PROJECT_NUMBER,
+    firebaseAppCheckSiteKey: process.env.NEXT_PUBLIC_FIREBASE_APPCHECK_SITE_KEY,
+    firebaseAppCheckDebugToken: process.env.NEXT_PUBLIC_FIREBASE_APPCHECK_DEBUG_TOKEN,
     firebaseApiKey: process.env.NEXT_PUBLIC_FIREBASE_API_KEY,
     firebaseAuthDomain: process.env.NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN,
     firebaseProjectId: process.env.NEXT_PUBLIC_FIREBASE_PROJECT_ID,
@@ -26,6 +31,11 @@ describe("runtime environment validation", () => {
     process.env.ASSISTANT_RATE_LIMIT_WINDOW_MS = envSnapshot.assistantRateLimitWindowMs;
     process.env.ASSISTANT_RATE_LIMIT_MAX_REQUESTS = envSnapshot.assistantRateLimitMaxRequests;
     process.env.GEMINI_API_KEY = envSnapshot.geminiApiKey;
+    process.env.APP_CHECK_REQUIRED = envSnapshot.appCheckRequired;
+    process.env.APP_CHECK_ALLOWED_APP_IDS = envSnapshot.appCheckAllowedAppIds;
+    process.env.FIREBASE_PROJECT_NUMBER = envSnapshot.firebaseProjectNumber;
+    process.env.NEXT_PUBLIC_FIREBASE_APPCHECK_SITE_KEY = envSnapshot.firebaseAppCheckSiteKey;
+    process.env.NEXT_PUBLIC_FIREBASE_APPCHECK_DEBUG_TOKEN = envSnapshot.firebaseAppCheckDebugToken;
     process.env.NEXT_PUBLIC_FIREBASE_API_KEY = envSnapshot.firebaseApiKey;
     process.env.NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN = envSnapshot.firebaseAuthDomain;
     process.env.NEXT_PUBLIC_FIREBASE_PROJECT_ID = envSnapshot.firebaseProjectId;
@@ -70,15 +80,41 @@ describe("runtime environment validation", () => {
   it("rejects production without the full firebase web config", () => {
     process.env.NEXT_PUBLIC_APP_ENV = "production";
     process.env.GEMINI_API_KEY = "test-key";
+    process.env.FIREBASE_PROJECT_NUMBER = "1234567890";
+    process.env.NEXT_PUBLIC_FIREBASE_APPCHECK_SITE_KEY = "site-key";
     process.env.NEXT_PUBLIC_FIREBASE_API_KEY = "firebase-key";
     delete process.env.NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN;
 
     expect(() => validateRuntimeEnvironment()).toThrow(/NEXT_PUBLIC_FIREBASE/i);
   });
 
+  it("rejects app-check-required mode without project number", () => {
+    process.env.APP_CHECK_REQUIRED = "true";
+    delete process.env.FIREBASE_PROJECT_NUMBER;
+
+    expect(() => validateRuntimeEnvironment()).toThrow(/FIREBASE_PROJECT_NUMBER/i);
+  });
+
+  it("rejects production app-check-required mode without site key", () => {
+    process.env.NEXT_PUBLIC_APP_ENV = "production";
+    process.env.GEMINI_API_KEY = "test-key";
+    process.env.FIREBASE_PROJECT_NUMBER = "1234567890";
+    process.env.NEXT_PUBLIC_FIREBASE_API_KEY = "firebase-key";
+    process.env.NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN = "example.firebaseapp.com";
+    process.env.NEXT_PUBLIC_FIREBASE_PROJECT_ID = "project-id";
+    process.env.NEXT_PUBLIC_FIREBASE_STORAGE_BUCKET = "bucket.firebasestorage.app";
+    process.env.NEXT_PUBLIC_FIREBASE_MESSAGING_SENDER_ID = "123";
+    process.env.NEXT_PUBLIC_FIREBASE_APP_ID = "1:123:web:abc";
+    delete process.env.NEXT_PUBLIC_FIREBASE_APPCHECK_SITE_KEY;
+
+    expect(() => validateRuntimeEnvironment()).toThrow(/NEXT_PUBLIC_FIREBASE_APPCHECK_SITE_KEY/i);
+  });
+
   it("accepts a full production configuration", () => {
     process.env.NEXT_PUBLIC_APP_ENV = "production";
     process.env.GEMINI_API_KEY = "test-key";
+    process.env.FIREBASE_PROJECT_NUMBER = "1234567890";
+    process.env.NEXT_PUBLIC_FIREBASE_APPCHECK_SITE_KEY = "site-key";
     process.env.NEXT_PUBLIC_FIREBASE_API_KEY = "firebase-key";
     process.env.NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN = "example.firebaseapp.com";
     process.env.NEXT_PUBLIC_FIREBASE_PROJECT_ID = "project-id";
@@ -90,6 +126,9 @@ describe("runtime environment validation", () => {
     expect(validateRuntimeEnvironment()).toMatchObject({
       appEnv: "production",
       geminiApiKey: "test-key",
+      appCheck: {
+        required: true,
+      },
       firebaseWebConfig: {
         projectId: "project-id",
       },

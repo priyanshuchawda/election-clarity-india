@@ -13,6 +13,7 @@ import { useVirtualizer } from "@tanstack/react-virtual";
 
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { getFirebaseAppCheckToken } from "@/lib/firebase/app-check";
 import {
   addSimulatorSession,
   appendHistoryEntryToCurrentSession,
@@ -97,11 +98,18 @@ export function SimulatorPlayground() {
     setError(null);
 
     startTransition(async () => {
+      const appCheckToken = await getFirebaseAppCheckToken();
+      const headers: Record<string, string> = {
+        "Content-Type": "application/json",
+      };
+
+      if (appCheckToken) {
+        headers["x-firebase-appcheck"] = appCheckToken;
+      }
+
       const response = await fetch("/api/assistant", {
         method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-        },
+        headers,
         body: JSON.stringify({ question: submittedQuestion }),
       });
 

@@ -1,0 +1,269 @@
+import {
+  type JsonWebKey as CryptoJsonWebKey,
+  createPublicKey,
+  verify as verifySignature,
+} from "node:crypto";
+
+import { AssistantRouteError } from "@/lib/assistant/request-guards";
+import { getValidatedRuntimeEnvironment } from "@/lib/config/runtime-env";
+
+const APP_CHECK_JWKS_URL = "https://firebaseappcheck.googleapis.com/v1/jwks";
+const DEFAULT_JWKS_CACHE_TTL_MS = 21_600_000;
+
+type JsonWebKeyWithKid = CryptoJsonWebKey & {
+  kid?: string;
+};
+
+type AppCheckTokenPayload = {
+  aud?: string | string[];
+  exp?: number;
+  iss?: string;
+  sub?: string;
+};
+
+type AppCheckVerificationDependencies = {
+  fetchImpl?: typeof fetch;
+  now?: () => number;
+};
+
+type VerifiedAppCheckToken = {
+  appId: string | null;
+};
+
+type JwksCache = {
+  expiresAt: number;
+  keysById: Map<string, JsonWebKeyWithKid>;
+};
+
+let jwksCache: JwksCache | null = null;
+
+function decodeBase64Url(input: string) {
+  const normalized = input.replace(/-/g, "+").replace(/_/g, "/");
+  const padding = normalized.length % 4 === 0 ? "" : "=".repeat(4 - (normalized.length % 4));
+
+  return Buffer.from(`${normalized}${padding}`, "base64");
+}
+
+function parseJwtSegment<TValue>(segment: string, tokenType: "header" | "payload") {
+  try {
+    return JSON.parse(decodeBase64Url(segment).toString("utf8")) as TValue;
+  } catch {
+    throw new AssistantRouteError(
+      401,
+      "invalid_app_check",
+      `Malformed App Check token ${tokenType}.`,
+    );
+  }
+}
+
+function parseCacheMaxAge(cacheControl: string | null) {
+  if (!cacheControl) {
+    return DEFAULT_JWKS_CACHE_TTL_MS;
+  }
+
+  const match = cacheControl.match(/max-age=(\d+)/i);
+  const maxAgeSeconds = match
+    ? Number.parseInt(match[1] ?? "0", 10)
+    : DEFAULT_JWKS_CACHE_TTL_MS / 1000;
+
+  return Number.isFinite(maxAgeSeconds) && maxAgeSeconds > 0
+    ? maxAgeSeconds * 1000
+    : DEFAULT_JWKS_CACHE_TTL_MS;
+}
+
+function verifyJwtSignature(token: string, jwk: CryptoJsonWebKey) {
+  const [headerSegment, payloadSegment, signatureSegment] = token.split(".");
+
+  if (!headerSegment || !payloadSegment || !signatureSegment) {
+    return false;
+  }
+
+  const verifierInput = Buffer.from(`${headerSegment}.${payloadSegment}`);
+  const signature = decodeBase64Url(signatureSegment);
+  const publicKey = createPublicKey({
+    format: "jwk",
+    key: jwk,
+  });
+
+  return verifySignature("RSA-SHA256", verifierInput, publicKey, signature);
+}
+
+function normalizeAudience(aud: string | string[] | undefined) {
+  if (typeof aud === "string") {
+    return [aud];
+  }
+
+  return Array.isArray(aud) ? aud : [];
+}
+
+async function getJwks({
+  fetchImpl = fetch,
+  now = () => Date.now(),
+}: AppCheckVerificationDependencies) {
+  if (jwksCache && jwksCache.expiresAt > now()) {
+    return jwksCache.keysById;
+  }
+
+  let response: Response;
+
+  try {
+    response = await fetchImpl(APP_CHECK_JWKS_URL);
+  } catch {
+    throw new AssistantRouteError(
+      502,
+      "app_check_unavailable",
+      "Unable to fetch App Check signing keys.",
+    );
+  }
+
+  if (!response.ok) {
+    throw new AssistantRouteError(
+      502,
+      "app_check_unavailable",
+      "Unable to fetch App Check signing keys.",
+    );
+  }
+
+  let payload: { keys?: JsonWebKeyWithKid[] };
+
+  try {
+    payload = (await response.json()) as { keys?: JsonWebKeyWithKid[] };
+  } catch {
+    throw new AssistantRouteError(
+      502,
+      "app_check_unavailable",
+      "App Check signing keys payload was invalid.",
+    );
+  }
+
+  const keysById = new Map<string, JsonWebKeyWithKid>();
+
+  for (const key of payload.keys ?? []) {
+    if (key.kid) {
+      keysById.set(key.kid, key);
+    }
+  }
+
+  if (keysById.size === 0) {
+    throw new AssistantRouteError(
+      502,
+      "app_check_unavailable",
+      "App Check signing keys payload was empty.",
+    );
+  }
+
+  jwksCache = {
+    expiresAt: now() + parseCacheMaxAge(response.headers.get("cache-control")),
+    keysById,
+  };
+
+  return keysById;
+}
+
+function readAppCheckToken(request: Request) {
+  const token = request.headers.get("x-firebase-appcheck");
+  return token?.trim() || null;
+}
+
+function assertAppCheckClaims(payload: AppCheckTokenPayload, projectNumber: string, now: number) {
+  const issuer = `https://firebaseappcheck.googleapis.com/${projectNumber}`;
+  const expiry = typeof payload.exp === "number" ? payload.exp * 1000 : 0;
+  const audience = normalizeAudience(payload.aud);
+
+  if (payload.iss !== issuer) {
+    throw new AssistantRouteError(401, "invalid_app_check", "App Check token issuer mismatch.");
+  }
+
+  if (expiry <= now) {
+    throw new AssistantRouteError(401, "invalid_app_check", "App Check token has expired.");
+  }
+
+  if (!audience.includes(`projects/${projectNumber}`)) {
+    throw new AssistantRouteError(401, "invalid_app_check", "App Check token audience mismatch.");
+  }
+}
+
+export async function assertValidAppCheckToken(
+  request: Request,
+  dependencies: AppCheckVerificationDependencies = {},
+): Promise<VerifiedAppCheckToken | null> {
+  const {
+    appCheck: { required, firebaseProjectNumber, allowedAppIds },
+  } = getValidatedRuntimeEnvironment();
+
+  if (!required) {
+    return null;
+  }
+
+  const token = readAppCheckToken(request);
+
+  if (!token) {
+    throw new AssistantRouteError(401, "app_check_required", "App Check token is required.");
+  }
+
+  if (!firebaseProjectNumber) {
+    throw new AssistantRouteError(
+      500,
+      "app_check_not_configured",
+      "FIREBASE_PROJECT_NUMBER is required for App Check verification.",
+    );
+  }
+
+  const [headerSegment, payloadSegment, signatureSegment] = token.split(".");
+
+  if (!headerSegment || !payloadSegment || !signatureSegment) {
+    throw new AssistantRouteError(401, "invalid_app_check", "Malformed App Check token.");
+  }
+
+  const header = parseJwtSegment<{
+    alg?: string;
+    kid?: string;
+    typ?: string;
+  }>(headerSegment, "header");
+
+  if (header.alg !== "RS256") {
+    throw new AssistantRouteError(
+      401,
+      "invalid_app_check",
+      "Unexpected App Check token algorithm.",
+    );
+  }
+
+  if (header.typ !== "JWT") {
+    throw new AssistantRouteError(401, "invalid_app_check", "Unexpected App Check token type.");
+  }
+
+  if (!header.kid) {
+    throw new AssistantRouteError(401, "invalid_app_check", "App Check token key id missing.");
+  }
+
+  const keysById = await getJwks(dependencies);
+  const key = keysById.get(header.kid);
+
+  if (!key || !verifyJwtSignature(token, key)) {
+    throw new AssistantRouteError(
+      401,
+      "invalid_app_check",
+      "App Check token signature is invalid.",
+    );
+  }
+
+  const payload = parseJwtSegment<AppCheckTokenPayload>(payloadSegment, "payload");
+  assertAppCheckClaims(payload, firebaseProjectNumber, (dependencies.now ?? (() => Date.now()))());
+
+  if (allowedAppIds.length > 0 && payload.sub && !allowedAppIds.includes(payload.sub)) {
+    throw new AssistantRouteError(
+      403,
+      "app_check_forbidden",
+      "App Check token app id is not allowlisted.",
+    );
+  }
+
+  return {
+    appId: payload.sub ?? null,
+  };
+}
+
+export function resetAppCheckJwksCacheForTests() {
+  jwksCache = null;
+}

@@ -12,6 +12,7 @@ import {
   logAssistantTelemetry,
 } from "@/lib/observability/assistant-telemetry";
 import { parseAssistantRequest } from "@/lib/assistant/contracts";
+import { assertValidAppCheckToken } from "@/lib/security/app-check";
 import { assertAllowedOrigin } from "@/lib/security/request-origin";
 import { buildApiPreflightHeaders, buildApiResponseHeaders } from "@/lib/security/response-headers";
 
@@ -34,6 +35,7 @@ export async function POST(request: Request) {
   try {
     getValidatedRuntimeEnvironment();
     assertAllowedOrigin(request);
+    await assertValidAppCheckToken(request);
     assertAssistantRateLimit(request);
     const payload = parseAssistantRequest(await readBoundedJsonBody(request));
     const response = await buildAssistantReply(payload.question);
