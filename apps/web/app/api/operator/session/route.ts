@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 
-import { sanitizeAssistantError } from "@/lib/assistant/request-guards";
+import { assertOperatorRateLimit, sanitizeAssistantError } from "@/lib/assistant/request-guards";
 import { getValidatedRuntimeEnvironment } from "@/lib/config/runtime-env";
 import { assertAllowedOrigin } from "@/lib/security/request-origin";
 import { buildApiResponseHeaders } from "@/lib/security/response-headers";
@@ -16,7 +16,7 @@ function buildErrorResponse(request: Request, error: unknown) {
     },
     {
       status: publicError.statusCode,
-      headers: buildApiResponseHeaders(request),
+      headers: buildApiResponseHeaders(request, publicError.headers),
     },
   );
 }
@@ -34,6 +34,7 @@ export async function GET(request: Request) {
   try {
     getValidatedRuntimeEnvironment();
     assertAllowedOrigin(request);
+    const rateLimitHeaders = await assertOperatorRateLimit(request);
     const operator = await requireAuthorizedOperator(request, {
       allowedRoles: ["operator", "admin"],
     });
@@ -44,7 +45,7 @@ export async function GET(request: Request) {
         operator,
       },
       {
-        headers: buildApiResponseHeaders(request),
+        headers: buildApiResponseHeaders(request, rateLimitHeaders),
       },
     );
   } catch (error) {

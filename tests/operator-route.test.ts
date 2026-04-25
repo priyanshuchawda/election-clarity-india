@@ -40,6 +40,8 @@ describe("operator session route", () => {
     firebaseAuthRequired: process.env.FIREBASE_AUTH_REQUIRED,
     firebaseProjectId: process.env.FIREBASE_PROJECT_ID,
     operatorRoleCollection: process.env.OPERATOR_ROLE_COLLECTION,
+    operatorRateLimitMaxRequests: process.env.OPERATOR_RATE_LIMIT_MAX_REQUESTS,
+    operatorRateLimitWindowMs: process.env.OPERATOR_RATE_LIMIT_WINDOW_MS,
   };
 
   afterEach(() => {
@@ -47,6 +49,8 @@ describe("operator session route", () => {
     process.env.FIREBASE_AUTH_REQUIRED = envSnapshot.firebaseAuthRequired;
     process.env.FIREBASE_PROJECT_ID = envSnapshot.firebaseProjectId;
     process.env.OPERATOR_ROLE_COLLECTION = envSnapshot.operatorRoleCollection;
+    process.env.OPERATOR_RATE_LIMIT_MAX_REQUESTS = envSnapshot.operatorRateLimitMaxRequests;
+    process.env.OPERATOR_RATE_LIMIT_WINDOW_MS = envSnapshot.operatorRateLimitWindowMs;
     resetOperatorAuthJwksCacheForTests();
     resetValidatedRuntimeEnvironmentForTests();
     vi.restoreAllMocks();
@@ -195,6 +199,8 @@ describe("operator session route", () => {
     );
 
     expect(response.status).toBe(200);
+    expect(response.headers.get("ratelimit-limit")).toBeTruthy();
+    expect(response.headers.get("ratelimit-remaining")).toBeTruthy();
 
     const payload = await response.json();
     expect(payload).toEqual({
@@ -227,5 +233,84 @@ describe("operator session route", () => {
     expect(response.headers.get("access-control-allow-origin")).toBe("https://ops.example");
     expect(response.headers.get("access-control-allow-methods")).toBe("OPTIONS, GET");
     expect(response.headers.get("access-control-allow-headers")).toBe("authorization,content-type");
+  });
+
+  it("applies independent operator rate limits", async () => {
+    process.env.FIREBASE_AUTH_REQUIRED = "true";
+    process.env.FIREBASE_PROJECT_ID = "demo-project";
+    process.env.OPERATOR_RATE_LIMIT_MAX_REQUESTS = "2";
+    process.env.OPERATOR_RATE_LIMIT_WINDOW_MS = "60000";
+    resetValidatedRuntimeEnvironmentForTests();
+
+    const { privateKey, publicKey } = generateKeyPairSync("rsa", { modulusLength: 2048 });
+    const now = Date.now();
+    const nowSeconds = Math.floor(now / 1000);
+    const kid = "route-operator-key-3";
+    const token = createJwt({
+      kid,
+      payload: {
+        aud: "demo-project",
+        exp: nowSeconds + 3600,
+        iat: nowSeconds - 60,
+        auth_time: nowSeconds - 120,
+        iss: "https://securetoken.google.com/demo-project",
+        sub: "uid-operator",
+      },
+      privateKey,
+    });
+
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (input: RequestInfo | URL) => {
+        const url = String(input);
+
+        if (url.includes("securetoken@system.gserviceaccount.com")) {
+          return new Response(
+            JSON.stringify({
+              keys: [{ ...(publicKey.export({ format: "jwk" }) as JsonWebKey), kid }],
+            }),
+            {
+              headers: {
+                "cache-control": "public, max-age=3600",
+              },
+              status: 200,
+            },
+          );
+        }
+
+        return new Response(
+          JSON.stringify({
+            fields: {
+              role: { stringValue: "operator" },
+              active: { booleanValue: true },
+            },
+          }),
+          { status: 200 },
+        );
+      }),
+    );
+
+    const makeRequest = () =>
+      GET(
+        new Request("http://localhost/api/operator/session", {
+          method: "GET",
+          headers: {
+            authorization: `Bearer ${token}`,
+            "x-forwarded-for": "203.0.113.10",
+          },
+        }),
+      );
+
+    const first = await makeRequest();
+    expect(first.status).toBe(200);
+    const second = await makeRequest();
+    expect(second.status).toBe(200);
+
+    const third = await makeRequest();
+    expect(third.status).toBe(429);
+
+    const payload = await third.json();
+    expect(payload.code).toBe("operator_rate_limited");
+    expect(third.headers.get("retry-after")).toBeTruthy();
   });
 });

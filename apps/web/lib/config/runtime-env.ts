@@ -2,6 +2,11 @@ export interface RuntimeEnvironment {
   appEnv: "development" | "production" | "test";
   geminiApiKey: string | null;
   allowedOrigins: string[];
+  rateLimit: {
+    redisRestUrl: string | null;
+    redisRestToken: string | null;
+    redisRequired: boolean;
+  };
   operatorAuth: {
     required: boolean;
     firebaseProjectId: string | null;
@@ -16,6 +21,10 @@ export interface RuntimeEnvironment {
   };
   assistantRequestPolicy: {
     maxBodyBytes: number;
+    rateLimitWindowMs: number;
+    rateLimitMaxRequests: number;
+  };
+  operatorRequestPolicy: {
     rateLimitWindowMs: number;
     rateLimitMaxRequests: number;
   };
@@ -85,6 +94,11 @@ export function getRuntimeEnvironment(): RuntimeEnvironment {
   const appEnvRaw = process.env.NEXT_PUBLIC_APP_ENV?.trim();
   const appEnv = appEnvRaw === "production" || appEnvRaw === "test" ? appEnvRaw : "development";
   const allowedOriginsValue = normalizeOptionalValue(process.env.ALLOWED_ORIGINS);
+  const redisRequired = parseBooleanEnvValue(
+    process.env.REDIS_RATE_LIMIT_REQUIRED,
+    false,
+    "REDIS_RATE_LIMIT_REQUIRED",
+  );
   const operatorAuthRequired = parseBooleanEnvValue(
     process.env.FIREBASE_AUTH_REQUIRED,
     false,
@@ -114,6 +128,11 @@ export function getRuntimeEnvironment(): RuntimeEnvironment {
       .split(",")
       .map((origin) => origin.trim())
       .filter(Boolean),
+    rateLimit: {
+      redisRestUrl: normalizeOptionalValue(process.env.REDIS_REST_URL),
+      redisRestToken: normalizeOptionalValue(process.env.REDIS_REST_TOKEN),
+      redisRequired,
+    },
     operatorAuth: {
       required: operatorAuthRequired,
       firebaseProjectId: normalizeOptionalValue(process.env.FIREBASE_PROJECT_ID),
@@ -142,6 +161,18 @@ export function getRuntimeEnvironment(): RuntimeEnvironment {
         process.env.ASSISTANT_RATE_LIMIT_MAX_REQUESTS,
         30,
         "ASSISTANT_RATE_LIMIT_MAX_REQUESTS",
+      ),
+    },
+    operatorRequestPolicy: {
+      rateLimitWindowMs: parsePositiveIntegerEnvValue(
+        process.env.OPERATOR_RATE_LIMIT_WINDOW_MS,
+        60_000,
+        "OPERATOR_RATE_LIMIT_WINDOW_MS",
+      ),
+      rateLimitMaxRequests: parsePositiveIntegerEnvValue(
+        process.env.OPERATOR_RATE_LIMIT_MAX_REQUESTS,
+        60,
+        "OPERATOR_RATE_LIMIT_MAX_REQUESTS",
       ),
     },
     firebaseWebConfig: {
@@ -187,6 +218,15 @@ export function validateRuntimeEnvironment(
   if (runtimeEnvironment.appCheck.required && !runtimeEnvironment.appCheck.firebaseProjectNumber) {
     throw new Error(
       "App Check verification requires FIREBASE_PROJECT_NUMBER to be provided when APP_CHECK_REQUIRED is enabled.",
+    );
+  }
+
+  if (
+    runtimeEnvironment.rateLimit.redisRequired &&
+    (!runtimeEnvironment.rateLimit.redisRestUrl || !runtimeEnvironment.rateLimit.redisRestToken)
+  ) {
+    throw new Error(
+      "REDIS_RATE_LIMIT_REQUIRED requires both REDIS_REST_URL and REDIS_REST_TOKEN to be provided.",
     );
   }
 

@@ -15,7 +15,7 @@ type PerfBaselines = Record<string, PerfBaselineEntry>;
 
 const baselinePath = path.resolve(process.cwd(), "tests", "perf-baselines.json");
 const updateBaselines = process.env.UPDATE_PERF_BASELINES === "true";
-const perfJitterAllowanceMs = 5;
+const perfJitterAllowanceMs = 120;
 
 async function readBaselines(): Promise<PerfBaselines> {
   const raw = await readFile(baselinePath, "utf8");

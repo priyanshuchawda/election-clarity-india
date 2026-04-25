@@ -47,6 +47,13 @@ The endpoint is intentionally bounded: it refuses unsafe political requests,
 applies body-size limits, rate limiting, optional cross-origin allowlisting,
 and shared response security headers.
 
+Rate limiting supports two backends:
+
+- Redis REST backend (`REDIS_REST_URL` + `REDIS_REST_TOKEN`) for multi-instance consistency
+- in-memory fallback for local/dev use when Redis is optional
+
+Redis can be required by setting `REDIS_RATE_LIMIT_REQUIRED=true`.
+
 ### Request headers
 
 - `Content-Type: application/json`
@@ -75,6 +82,13 @@ Allowed cross-origin callers also receive:
 - `Access-Control-Allow-Headers: content-type,x-firebase-appcheck`
 - `Access-Control-Allow-Methods: OPTIONS, POST`
 - `Vary: Origin`
+
+Rate-limited responses include:
+
+- `RateLimit-Limit`
+- `RateLimit-Remaining`
+- `RateLimit-Reset`
+- `Retry-After` (when blocked)
 
 ### Request body
 
@@ -146,13 +160,14 @@ Status: `200 OK`
 
 ### Error responses
 
-| Status | Code                    | When it happens                                                         |
-| ------ | ----------------------- | ----------------------------------------------------------------------- |
-| `400`  | `invalid_request`       | invalid JSON, non-object body, missing question, or wrong question type |
-| `403`  | `origin_forbidden`      | request `Origin` is not allowed                                         |
-| `413`  | `payload_too_large`     | request body exceeds the configured assistant body-size limit           |
-| `429`  | `rate_limited`          | client exceeds the current rate-limit window                            |
-| `500`  | `assistant_unavailable` | unexpected server-side failure                                          |
+| Status | Code                     | When it happens                                                         |
+| ------ | ------------------------ | ----------------------------------------------------------------------- |
+| `400`  | `invalid_request`        | invalid JSON, non-object body, missing question, or wrong question type |
+| `403`  | `origin_forbidden`       | request `Origin` is not allowed                                         |
+| `413`  | `payload_too_large`      | request body exceeds the configured assistant body-size limit           |
+| `429`  | `rate_limited`           | client exceeds the current rate-limit window                            |
+| `503`  | `rate_limit_unavailable` | redis-backed rate limit is required but backend is unavailable          |
+| `500`  | `assistant_unavailable`  | unexpected server-side failure                                          |
 
 Example error payload:
 
@@ -174,6 +189,11 @@ This endpoint is separated from the public assistant channel and requires:
 - `FIREBASE_PROJECT_ID` configured on the server
 - a matching role document in Firestore with `active=true` and role `operator` or `admin`
 
+Operator traffic is independently rate limited using:
+
+- `OPERATOR_RATE_LIMIT_MAX_REQUESTS` (default `60`)
+- `OPERATOR_RATE_LIMIT_WINDOW_MS` (default `60000`)
+
 ### Success response
 
 Status: `200 OK`
@@ -192,14 +212,16 @@ Status: `200 OK`
 
 ### Authorization errors
 
-| Status | Code                           | When it happens                                               |
-| ------ | ------------------------------ | ------------------------------------------------------------- |
-| `401`  | `operator_auth_required`       | missing or non-bearer `Authorization` header                  |
-| `401`  | `invalid_operator_token`       | malformed, invalid, expired, or signature-mismatched JWT      |
-| `403`  | `operator_forbidden`           | authenticated identity has no active `operator`/`admin` role  |
-| `500`  | `operator_auth_not_configured` | auth required but `FIREBASE_PROJECT_ID` is missing            |
-| `502`  | `operator_auth_unavailable`    | Firebase keys or Firestore role lookup could not be completed |
-| `503`  | `operator_auth_disabled`       | privileged channel disabled by runtime config                 |
+| Status | Code                           | When it happens                                                |
+| ------ | ------------------------------ | -------------------------------------------------------------- |
+| `401`  | `operator_auth_required`       | missing or non-bearer `Authorization` header                   |
+| `401`  | `invalid_operator_token`       | malformed, invalid, expired, or signature-mismatched JWT       |
+| `403`  | `operator_forbidden`           | authenticated identity has no active `operator`/`admin` role   |
+| `429`  | `operator_rate_limited`        | operator bucket exceeds configured rate-limit window           |
+| `500`  | `operator_auth_not_configured` | auth required but `FIREBASE_PROJECT_ID` is missing             |
+| `502`  | `operator_auth_unavailable`    | Firebase keys or Firestore role lookup could not be completed  |
+| `503`  | `operator_auth_disabled`       | privileged channel disabled by runtime config                  |
+| `503`  | `rate_limit_unavailable`       | redis-backed rate limit is required but backend is unavailable |
 
 ## Verification
 
