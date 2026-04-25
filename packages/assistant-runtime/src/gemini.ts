@@ -44,7 +44,7 @@ function createGeminiGenerateText(config: GeminiRuntimeConfig): GeminiGenerateTe
   const ai = new GoogleGenAI({ apiKey: config.apiKey });
 
   return async (model, prompt) => {
-    const result = await ai.models.generateContent({
+    const response = await ai.models.generateContent({
       model,
       contents: prompt,
       config: {
@@ -55,19 +55,19 @@ function createGeminiGenerateText(config: GeminiRuntimeConfig): GeminiGenerateTe
       },
     });
 
-    const response = result.response;
-
-    if (!response.text()) {
+    if (!response.text) {
       throw new Error("Gemini returned an empty response.");
     }
 
     return {
-      text: response.text(),
-      usage: response.usageMetadata ? {
-        promptTokenCount: response.usageMetadata.promptTokenCount,
-        candidatesTokenCount: response.usageMetadata.candidatesTokenCount,
-        totalTokenCount: response.usageMetadata.totalTokenCount,
-      } : undefined
+      text: response.text,
+      usage: response.usageMetadata
+        ? {
+            promptTokenCount: response.usageMetadata.promptTokenCount ?? 0,
+            candidatesTokenCount: response.usageMetadata.candidatesTokenCount ?? 0,
+            totalTokenCount: response.usageMetadata.totalTokenCount ?? 0,
+          }
+        : undefined,
     };
   };
 }
@@ -101,7 +101,7 @@ export async function maybeEnhanceAssistantResponse(
   const prompt = buildAssistantPrompt(question, draftResponse);
   const attemptedModels: string[] = [];
   const modelChain = config.modelChain;
-  
+
   let resultText: string | null = null;
   let finalModel: string | null = null;
   let failureReason: ReturnType<typeof classifyGeminiFailure> | undefined;
@@ -112,25 +112,20 @@ export async function maybeEnhanceAssistantResponse(
     });
 
     if (!modelToTry) {
-      const health = modelChain.map(m => ({ model: m, health: globalAvailabilityService.getModelHealth(m) }));
-      // console.log("No model available. Health state:", JSON.stringify(health));
       break;
     }
 
     attemptedModels.push(modelToTry);
 
     try {
-      const result = await retryGeminiCall(
-        () => generateText(modelToTry, prompt),
-        {
-          maxAttempts: 3,
-        }
-      );
-      
+      const result = await retryGeminiCall(() => generateText(modelToTry, prompt), {
+        maxAttempts: 3,
+      });
+
       if (result.usage) {
         globalCostTracker.recordUsage(modelToTry, {
           inputTokens: result.usage.promptTokenCount,
-          outputTokens: result.usage.candidatesTokenCount
+          outputTokens: result.usage.candidatesTokenCount,
         });
       }
 

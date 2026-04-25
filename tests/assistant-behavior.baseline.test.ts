@@ -10,6 +10,10 @@ const baselineDir = path.resolve(process.cwd(), "tests", "behavior-baselines");
 const mockResponseDir = path.resolve(process.cwd(), "tests", "mock-responses");
 const shouldUpdateBaselines = process.env.UPDATE_ASSISTANT_BEHAVIOR_BASELINES === "true";
 
+function normalizeLineEndings(value: string) {
+  return value.replace(/\r\n/g, "\n");
+}
+
 async function expectBehaviorBaseline(name: string, payload: unknown) {
   const baselinePath = path.join(baselineDir, `${name}.json`);
   const normalizedPayload = `${JSON.stringify(payload, null, 2).trimEnd()}\n`;
@@ -35,7 +39,9 @@ async function expectBehaviorBaseline(name: string, payload: unknown) {
     throw error;
   }
 
-  expect(normalizedPayload).toBe(`${expectedPayload.trimEnd()}\n`);
+  const normalizedExpectedPayload = normalizeLineEndings(expectedPayload);
+
+  expect(normalizedPayload).toBe(`${normalizedExpectedPayload.trimEnd()}\n`);
 }
 
 async function readAssistantResponseFixture(name: string): Promise<AssistantResponse> {
@@ -70,32 +76,37 @@ describe("assistant behavior baselines", () => {
 
   it("captures official-source myth-check envelope", async () => {
     const draftResponse = await readAssistantResponseFixture("draft-myth-check-response");
-    const result = await maybeEnhanceAssistantResponse("Explain VVPAT in simple words.", draftResponse, {
-      config: {
-        ...getGeminiRuntimeConfig(),
-        apiKey: "test-key"
-      },
-      generateText: async () => ({
-        text: JSON.stringify({
-          mode: "myth_check",
-          title: "How to check facts about election processes",
-          summary: "When you have questions about EVMs or VVPATs, look for neutral facts instead of spreading rumors.",
-          steps: [
-            "Use official election sources rather than social media posts.",
-            "Keep the focus on how the system works, not on political debates.",
-            "Check the official website for explanations before believing unverified claims."
-          ],
-          citations: [{ label: "ECI Myth vs Reality", url: "" }],
-          lastUpdated: "2024-04-24",
-          safetyNotice: "Neutral info only."
+    const result = await maybeEnhanceAssistantResponse(
+      "Explain VVPAT in simple words.",
+      draftResponse,
+      {
+        config: {
+          ...getGeminiRuntimeConfig(),
+          apiKey: "test-key",
+        },
+        generateText: async () => ({
+          text: JSON.stringify({
+            mode: "myth_check",
+            title: "How to check facts about election processes",
+            summary:
+              "When you have questions about EVMs or VVPATs, look for neutral facts instead of spreading rumors.",
+            steps: [
+              "Use official election sources rather than social media posts.",
+              "Keep the focus on how the system works, not on political debates.",
+              "Check the official website for explanations before believing unverified claims.",
+            ],
+            citations: [{ label: "ECI Myth vs Reality", url: "" }],
+            lastUpdated: "2024-04-24",
+            safetyNotice: "Neutral info only.",
+          }),
+          usage: {
+            promptTokenCount: 100,
+            candidatesTokenCount: 50,
+            totalTokenCount: 150,
+          },
         }),
-        usage: {
-          promptTokenCount: 100,
-          candidatesTokenCount: 50,
-          totalTokenCount: 150
-        }
-      })
-    });
+      },
+    );
 
     await expectBehaviorBaseline("myth-check-envelope", {
       mode: result.mode,
@@ -133,8 +144,8 @@ describe("assistant behavior baselines", () => {
             usage: {
               promptTokenCount: 120,
               candidatesTokenCount: 60,
-              totalTokenCount: 180
-            }
+              totalTokenCount: 180,
+            },
           };
         },
       },
