@@ -22,8 +22,8 @@ The application currently relies on these core boundaries:
 
 Current decision:
 
-- App Check is deferred until the product introduces a protected Firebase-backed
-  client flow that justifies it
+- App Check is active for `/api/assistant` and enforced in production by default
+  (or explicitly via `APP_CHECK_REQUIRED=true`)
 - Firebase Auth is deferred until the product introduces privileged/operator
   actions that require authenticated access control
 - Firestore Security Rules are deferred until the product stores mutable
@@ -57,6 +57,8 @@ Security effect:
 - request bodies above the configured assistant body-size limit
   (default `4096` bytes) are rejected with `413`
 - invalid JSON and invalid request shapes return `400`
+- App Check token verification can be required with signed-token validation
+  (`x-firebase-appcheck`) and production defaults to required mode
 - optional cross-origin callers must match the request origin or a configured
   allowlist entry
 - same-origin checks are proxy-aware and honor forwarded host/protocol headers
@@ -115,7 +117,7 @@ The current security posture is supported by local and CI-visible checks:
   plus consistent response headers and preflight handling
 - API documentation now records the public error contract for `/api/assistant`
 - Firebase trust-boundary docs now record why App Check/Auth/Firestore rules are
-  deferred and what future product changes would trigger them
+  split between active and deferred controls
 - release confidence and Cloud Run smoke docs define the production follow-up
   checks after deployment
 

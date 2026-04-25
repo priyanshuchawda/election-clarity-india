@@ -13,19 +13,20 @@ describe("firebase trust-boundary docs", () => {
     "utf-8",
   );
 
-  it("documents the explicit defer-until-needed Firebase trust-boundary decision", () => {
-    expect(trustBoundaryDoc).toContain("does **not** currently enable Firebase App Check");
+  it("documents the active App Check trust-boundary decision", () => {
+    expect(trustBoundaryDoc).toContain("now enforces Firebase App Check");
     expect(trustBoundaryDoc).toContain("operator/admin console");
-    expect(trustBoundaryDoc).toContain("Triggers for enabling stronger trust boundaries");
+    expect(trustBoundaryDoc).toContain("What remains deferred");
   });
 
-  it("records the optional future env surface without implying it is active today", () => {
+  it("records active App Check env settings and optional deferred env settings", () => {
     for (const envVar of [
-      "FIREBASE_PROJECT_ID=",
       "FIREBASE_PROJECT_NUMBER=",
       "NEXT_PUBLIC_FIREBASE_APPCHECK_SITE_KEY=",
       "NEXT_PUBLIC_FIREBASE_APPCHECK_DEBUG_TOKEN=",
       "APP_CHECK_REQUIRED=false",
+      "APP_CHECK_ALLOWED_APP_IDS=",
+      "FIREBASE_PROJECT_ID=",
       "FIREBASE_AUTH_REQUIRED=false",
       "FIRESTORE_RULES_REQUIRED=false",
     ]) {
@@ -40,7 +41,7 @@ describe("firebase trust-boundary docs", () => {
     expect(productionSecrets).toContain(
       "[docs/firebase-trust-boundaries.md](./firebase-trust-boundaries.md)",
     );
-    expect(securityReview).toContain("App Check is deferred");
-    expect(productionSecrets).toContain("protected flow");
+    expect(securityReview).toContain("App Check is active");
+    expect(productionSecrets).toContain("App Check env vars are active");
   });
 });

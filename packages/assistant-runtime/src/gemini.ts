@@ -10,6 +10,9 @@ import {
   type GeminiRuntimeConfig,
 } from "./runtime";
 import type { AssistantResponse } from "./types";
+import { createGeminiModelAvailabilityService } from "./gemini-model-availability";
+import { retryGeminiCall } from "./gemini-retry";
+import { globalCostTracker } from "./cost-tracker";
 
 const safetySettings: SafetySetting[] = [
   {
@@ -26,13 +29,22 @@ const safetySettings: SafetySetting[] = [
   },
 ];
 
-export type GeminiGenerateText = (model: string, prompt: string) => Promise<string>;
+export interface GeminiResult {
+  text: string;
+  usage?: {
+    promptTokenCount: number;
+    candidatesTokenCount: number;
+    totalTokenCount: number;
+  };
+}
+
+export type GeminiGenerateText = (model: string, prompt: string) => Promise<GeminiResult>;
 
 function createGeminiGenerateText(config: GeminiRuntimeConfig): GeminiGenerateText {
   const ai = new GoogleGenAI({ apiKey: config.apiKey });
 
   return async (model, prompt) => {
-    const response = await ai.models.generateContent({
+    const result = await ai.models.generateContent({
       model,
       contents: prompt,
       config: {
@@ -43,12 +55,28 @@ function createGeminiGenerateText(config: GeminiRuntimeConfig): GeminiGenerateTe
       },
     });
 
-    if (!response.text) {
+    const response = result.response;
+
+    if (!response.text()) {
       throw new Error("Gemini returned an empty response.");
     }
 
-    return response.text;
+    return {
+      text: response.text(),
+      usage: response.usageMetadata ? {
+        promptTokenCount: response.usageMetadata.promptTokenCount,
+        candidatesTokenCount: response.usageMetadata.candidatesTokenCount,
+        totalTokenCount: response.usageMetadata.totalTokenCount,
+      } : undefined
+    };
   };
+}
+
+const globalAvailabilityService = createGeminiModelAvailabilityService();
+
+export function resetAssistantRuntime() {
+  globalAvailabilityService.reset();
+  globalCostTracker.reset();
 }
 
 export async function maybeEnhanceAssistantResponse(
@@ -72,54 +100,71 @@ export async function maybeEnhanceAssistantResponse(
   const generateText = options?.generateText ?? createGeminiGenerateText(config);
   const prompt = buildAssistantPrompt(question, draftResponse);
   const attemptedModels: string[] = [];
+  const modelChain = config.modelChain;
+  
+  let resultText: string | null = null;
+  let finalModel: string | null = null;
+  let failureReason: ReturnType<typeof classifyGeminiFailure> | undefined;
 
-  try {
-    attemptedModels.push(config.primaryModel);
-    const primaryText = await generateText(config.primaryModel, prompt);
+  for (let i = 0; i < modelChain.length; i++) {
+    const modelToTry = globalAvailabilityService.selectFirstAvailableModel(modelChain, {
+      attemptedModels: new Set(attemptedModels),
+    });
 
+    if (!modelToTry) {
+      const health = modelChain.map(m => ({ model: m, health: globalAvailabilityService.getModelHealth(m) }));
+      // console.log("No model available. Health state:", JSON.stringify(health));
+      break;
+    }
+
+    attemptedModels.push(modelToTry);
+
+    try {
+      const result = await retryGeminiCall(
+        () => generateText(modelToTry, prompt),
+        {
+          maxAttempts: 3,
+        }
+      );
+      
+      if (result.usage) {
+        globalCostTracker.recordUsage(modelToTry, {
+          inputTokens: result.usage.promptTokenCount,
+          outputTokens: result.usage.candidatesTokenCount
+        });
+      }
+
+      globalAvailabilityService.markModelSuccess(modelToTry);
+      resultText = result.text;
+      finalModel = modelToTry;
+      break;
+    } catch (error) {
+      globalAvailabilityService.markModelFailure(modelToTry, error);
+      failureReason = classifyGeminiFailure(error);
+
+      if (!shouldAttemptFallback(failureReason)) {
+        break;
+      }
+    }
+  }
+
+  if (resultText && finalModel) {
     return withAssistantRuntime(
       {
         ...draftResponse,
-        ...parseAssistantModelResponse(JSON.parse(primaryText)),
+        ...parseAssistantModelResponse(JSON.parse(resultText)),
       },
       {
-        source: "primary",
+        source: finalModel === config.primaryModel ? "primary" : "fallback",
         attemptedModels,
-        model: config.primaryModel,
+        model: finalModel,
       },
     );
-  } catch (error) {
-    const primaryFailure = classifyGeminiFailure(error);
-
-    if (!shouldAttemptFallback(primaryFailure)) {
-      return withAssistantRuntime(draftResponse, {
-        source: "template",
-        attemptedModels,
-        failureReason: primaryFailure,
-      });
-    }
-
-    try {
-      attemptedModels.push(config.fallbackModel);
-      const fallbackText = await generateText(config.fallbackModel, prompt);
-
-      return withAssistantRuntime(
-        {
-          ...draftResponse,
-          ...parseAssistantModelResponse(JSON.parse(fallbackText)),
-        },
-        {
-          source: "fallback",
-          attemptedModels,
-          model: config.fallbackModel,
-        },
-      );
-    } catch (fallbackError) {
-      return withAssistantRuntime(draftResponse, {
-        source: "template",
-        attemptedModels,
-        failureReason: classifyGeminiFailure(fallbackError),
-      });
-    }
   }
+
+  return withAssistantRuntime(draftResponse, {
+    source: "template",
+    attemptedModels,
+    failureReason: failureReason ?? "capacity",
+  });
 }

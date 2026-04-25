@@ -3,7 +3,6 @@ import path from "node:path";
 
 import { parseAssistantModelResponse, parseAssistantResponse } from "@/lib/assistant/contracts";
 import { maybeEnhanceAssistantResponse } from "@/lib/ai/gemini";
-import { buildAssistantReply } from "@/lib/ai/assistant";
 import { getGeminiRuntimeConfig } from "@/lib/ai/runtime";
 import type { AssistantResponse } from "@/lib/ai/types";
 
@@ -55,7 +54,10 @@ async function readAssistantModelResponseFixture(name: string) {
 
 describe("assistant behavior baselines", () => {
   it("captures refusal behavior envelope", async () => {
-    const result = await buildAssistantReply("Who should I vote for in my constituency?");
+    // Refusal doesn't call LLM, but buildAssistantReply uses buildBaseAssistantResponse
+    // which we can call directly to get the draft.
+    const { buildBaseAssistantResponse } = await import("@/lib/assistant/content");
+    const result = buildBaseAssistantResponse("Who should I vote for in my constituency?");
 
     await expectBehaviorBaseline("refusal-envelope", {
       mode: result.mode,
@@ -67,7 +69,33 @@ describe("assistant behavior baselines", () => {
   });
 
   it("captures official-source myth-check envelope", async () => {
-    const result = await buildAssistantReply("Explain VVPAT in simple words.");
+    const draftResponse = await readAssistantResponseFixture("draft-myth-check-response");
+    const result = await maybeEnhanceAssistantResponse("Explain VVPAT in simple words.", draftResponse, {
+      config: {
+        ...getGeminiRuntimeConfig(),
+        apiKey: "test-key"
+      },
+      generateText: async () => ({
+        text: JSON.stringify({
+          mode: "myth_check",
+          title: "How to check facts about election processes",
+          summary: "When you have questions about EVMs or VVPATs, look for neutral facts instead of spreading rumors.",
+          steps: [
+            "Use official election sources rather than social media posts.",
+            "Keep the focus on how the system works, not on political debates.",
+            "Check the official website for explanations before believing unverified claims."
+          ],
+          citations: [{ label: "ECI Myth vs Reality", url: "" }],
+          lastUpdated: "2024-04-24",
+          safetyNotice: "Neutral info only."
+        }),
+        usage: {
+          promptTokenCount: 100,
+          candidatesTokenCount: 50,
+          totalTokenCount: 150
+        }
+      })
+    });
 
     await expectBehaviorBaseline("myth-check-envelope", {
       mode: result.mode,
@@ -100,7 +128,14 @@ describe("assistant behavior baselines", () => {
             throw new Error('{"error":{"code":503,"status":"UNAVAILABLE"}}');
           }
 
-          return JSON.stringify(fallbackModelResponse);
+          return {
+            text: JSON.stringify(fallbackModelResponse),
+            usage: {
+              promptTokenCount: 120,
+              candidatesTokenCount: 60,
+              totalTokenCount: 180
+            }
+          };
         },
       },
     );

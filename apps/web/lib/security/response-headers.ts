@@ -11,7 +11,7 @@ const API_SECURITY_HEADERS = {
   "X-Frame-Options": "DENY",
 } as const;
 
-const CORS_ALLOW_HEADERS = "content-type";
+const CORS_ALLOW_HEADERS = "content-type,x-firebase-appcheck";
 const CORS_ALLOW_METHODS = "OPTIONS, POST";
 const CORS_MAX_AGE_SECONDS = "600";
 

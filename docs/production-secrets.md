@@ -8,8 +8,9 @@
   `NEXT_PUBLIC_FIREBASE_*`
 - `ALLOWED_ORIGINS` can be used to restrict cross-origin assistant callers when
   needed
-- App Check/Auth/Firestore-rule env vars stay unset until a protected
-  Firebase-backed product flow exists
+- App Check env vars are active for assistant-request verification
+- Auth/Firestore-rule env vars stay unset until a protected Firebase-backed
+  product flow exists
 
 ## Current production-sensitive env vars
 
@@ -23,17 +24,19 @@
 - `NEXT_PUBLIC_FIREBASE_APP_ID`
 - `NEXT_PUBLIC_FIREBASE_MEASUREMENT_ID`
 - `NEXT_PUBLIC_APP_ENV`
-
-## Optional future trust-boundary env vars
-
-These env vars are intentionally present in `.env.example` but should remain
-unset unless the product crosses into protected Firebase-backed flows:
-
-- `FIREBASE_PROJECT_ID`
 - `FIREBASE_PROJECT_NUMBER`
 - `NEXT_PUBLIC_FIREBASE_APPCHECK_SITE_KEY`
 - `NEXT_PUBLIC_FIREBASE_APPCHECK_DEBUG_TOKEN`
 - `APP_CHECK_REQUIRED`
+- `APP_CHECK_ALLOWED_APP_IDS`
+
+## Optional future trust-boundary env vars
+
+These env vars are intentionally present in `.env.example` but should remain
+unset unless the product crosses into protected Firebase-backed operator/admin
+flows:
+
+- `FIREBASE_PROJECT_ID`
 - `FIREBASE_AUTH_REQUIRED`
 - `FIRESTORE_RULES_REQUIRED`
 
@@ -46,5 +49,7 @@ trigger conditions before enabling them.
 - do not log secret values
 - keep Cloud Run secret injection as the production source of truth
 - fail fast on invalid production config rather than silently degrading
-- do not enable Firebase trust-boundary flags without first defining the
-  protected flow they are meant to protect
+- keep App Check enabled in production unless there is an explicit emergency
+  rollback decision
+- do not enable Firebase Auth/Firestore trust-boundary flags without first
+  defining the protected flow they are meant to protect

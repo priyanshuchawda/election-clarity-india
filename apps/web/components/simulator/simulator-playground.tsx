@@ -1,10 +1,32 @@
 "use client";
 
-import { useEffect, useId, useRef, useState, useTransition } from "react";
+import {
+  useEffect,
+  useId,
+  useRef,
+  useState,
+  useSyncExternalStore,
+  useTransition,
+  type FormEvent,
+} from "react";
+import { useVirtualizer } from "@tanstack/react-virtual";
 
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import type { AssistantResponse } from "@/lib/ai/types";
+import { getFirebaseAppCheckToken } from "@/lib/firebase/app-check";
+import {
+  addSimulatorSession,
+  appendHistoryEntryToCurrentSession,
+  getCurrentSimulatorSession,
+  getSimulatorSessionServerSnapshot,
+  getSimulatorSessionSnapshot,
+  restoreCheckpointForCurrentSession,
+  saveCheckpointForCurrentSession,
+  selectSimulatorSession,
+  subscribeToSimulatorSessionState,
+  updateCurrentSessionDraft,
+  updateSimulatorSessionSnapshot,
+} from "@/lib/simulator/session-store";
 
 const sampleQuestions = [
   "What happens if my name is missing on polling day?",
@@ -12,14 +34,42 @@ const sampleQuestions = [
   "Can you tell me who I should vote for?",
 ];
 
+function formatTimestamp(timestamp: string) {
+  return new Date(timestamp).toLocaleString("en-IN", {
+    month: "short",
+    day: "numeric",
+    hour: "numeric",
+    minute: "2-digit",
+  });
+}
+
 export function SimulatorPlayground() {
   const outputTitleId = useId();
   const outputStatusId = useId();
   const outputHeadingRef = useRef<HTMLHeadingElement | null>(null);
-  const [question, setQuestion] = useState(sampleQuestions[0]);
-  const [result, setResult] = useState<AssistantResponse | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [isPending, startTransition] = useTransition();
+  const sessionState = useSyncExternalStore(
+    subscribeToSimulatorSessionState,
+    getSimulatorSessionSnapshot,
+    getSimulatorSessionServerSnapshot,
+  );
+
+  const currentSession = getCurrentSimulatorSession(sessionState);
+  const latestEntry = currentSession.entries.at(-1) ?? null;
+  const result = latestEntry?.response ?? null;
+  const draftQuestion =
+    currentSession.draftQuestion.trim().length > 0
+      ? currentSession.draftQuestion
+      : sampleQuestions[0];
+
+  const reversedEntries = [...currentSession.entries].reverse();
+  const scrollRef = useRef<HTMLDivElement>(null);
+  const virtualizer = useVirtualizer({
+    count: reversedEntries.length,
+    getScrollElement: () => scrollRef.current,
+    estimateSize: () => 120,
+  });
 
   useEffect(() => {
     if (result || error) {
@@ -35,28 +85,44 @@ export function SimulatorPlayground() {
         ? "Assistant response ready."
         : "Ready for the next question.";
 
-  function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
+  function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+
+    const submittedQuestion = draftQuestion.trim();
+
+    if (submittedQuestion.length === 0) {
+      setError("Enter a voter-process question before generating a response.");
+      return;
+    }
+
     setError(null);
 
     startTransition(async () => {
+      const appCheckToken = await getFirebaseAppCheckToken();
+      const headers: Record<string, string> = {
+        "Content-Type": "application/json",
+      };
+
+      if (appCheckToken) {
+        headers["x-firebase-appcheck"] = appCheckToken;
+      }
+
       const response = await fetch("/api/assistant", {
         method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-        },
-        body: JSON.stringify({ question }),
+        headers,
+        body: JSON.stringify({ question: submittedQuestion }),
       });
 
       const data = await response.json();
 
       if (!response.ok) {
-        setResult(null);
         setError(data.error ?? "Unable to process the request.");
         return;
       }
 
-      setResult(data);
+      updateSimulatorSessionSnapshot((previousState) =>
+        appendHistoryEntryToCurrentSession(previousState, submittedQuestion, data),
+      );
     });
   }
 
@@ -67,52 +133,185 @@ export function SimulatorPlayground() {
           Interactive playground
         </h2>
         <p className="max-w-3xl text-sm leading-7 text-muted-foreground">
-          This form exercises the same assistant route that Phase 4 will later ground with real
-          India election data.
+          This flow now persists simulator sessions in the browser, so you can compare answers,
+          restore checkpoints, and keep a running history while iterating on voter questions.
         </p>
       </div>
 
       <div className="grid gap-6 xl:grid-cols-[0.8fr_1.2fr]">
-        <Card className="border-border/80 bg-panel/95">
-          <CardHeader>
-            <CardTitle>Try the assistant</CardTitle>
-          </CardHeader>
-          <CardContent>
-            <form className="space-y-4" onSubmit={handleSubmit}>
-              <label className="block text-sm font-semibold" htmlFor="question">
-                Question
-              </label>
-              <textarea
-                id="question"
-                className="min-h-36 w-full rounded-[1.25rem] border border-border bg-background px-4 py-3 text-sm leading-7 outline-none ring-ring/60 placeholder:text-muted-foreground focus:ring-4"
-                value={question}
-                onChange={(event) => setQuestion(event.target.value)}
-                placeholder="Ask a process question"
-              />
-              <div className="flex flex-wrap gap-2">
-                {sampleQuestions.map((sample) => (
-                  <button
-                    key={sample}
-                    type="button"
-                    className="rounded-full border border-border bg-background/80 px-3 py-2 text-xs font-semibold uppercase tracking-[0.14em] text-muted-foreground transition-colors hover:text-foreground"
-                    onClick={() => setQuestion(sample)}
-                  >
-                    {sample}
-                  </button>
-                ))}
+        <div className="space-y-6">
+          <Card className="border-border/80 bg-panel/95">
+            <CardHeader className="space-y-3">
+              <CardTitle>Sessions</CardTitle>
+              <p className="text-sm leading-7 text-muted-foreground">
+                Persisted locally in this browser. Start a new thread, save a checkpoint, or restore
+                an earlier assistant history.
+              </p>
+            </CardHeader>
+            <CardContent className="space-y-5">
+              <div className="flex flex-wrap gap-3">
+                <Button
+                  type="button"
+                  onClick={() => {
+                    setError(null);
+                    updateSimulatorSessionSnapshot((previousState) =>
+                      updateCurrentSessionDraft(
+                        addSimulatorSession(previousState),
+                        sampleQuestions[0],
+                      ),
+                    );
+                  }}
+                >
+                  New session
+                </Button>
+                <Button
+                  type="button"
+                  variant="outline"
+                  disabled={
+                    isPending ||
+                    (currentSession.entries.length === 0 && draftQuestion.trim().length === 0)
+                  }
+                  onClick={() => {
+                    setError(null);
+                    updateSimulatorSessionSnapshot((previousState) =>
+                      saveCheckpointForCurrentSession(previousState),
+                    );
+                  }}
+                >
+                  Save checkpoint
+                </Button>
               </div>
-              <Button size="lg" type="submit" disabled={isPending}>
-                {isPending ? "Generating..." : "Generate response"}
-              </Button>
-            </form>
-          </CardContent>
-        </Card>
+
+              <div className="space-y-3">
+                {sessionState.sessions.map((session) => {
+                  const isCurrentSession = session.id === currentSession.id;
+
+                  return (
+                    <button
+                      key={session.id}
+                      type="button"
+                      className={`w-full rounded-[1.25rem] border px-4 py-4 text-left transition-colors ${
+                        isCurrentSession
+                          ? "border-accent bg-accent/10"
+                          : "border-border bg-background/70 hover:bg-background"
+                      }`}
+                      onClick={() => {
+                        setError(null);
+                        updateSimulatorSessionSnapshot((previousState) =>
+                          selectSimulatorSession(previousState, session.id),
+                        );
+                      }}
+                    >
+                      <div className="flex items-center justify-between gap-3">
+                        <p className="font-semibold text-foreground">{session.title}</p>
+                        {isCurrentSession ? (
+                          <span className="rounded-full bg-accent px-3 py-1 text-[11px] font-semibold uppercase tracking-[0.14em] text-accent-foreground">
+                            Current
+                          </span>
+                        ) : null}
+                      </div>
+                      <p className="mt-2 text-sm text-muted-foreground">
+                        {session.entries.length} saved answer
+                        {session.entries.length === 1 ? "" : "s"} · updated{" "}
+                        {formatTimestamp(session.updatedAt)}
+                      </p>
+                    </button>
+                  );
+                })}
+              </div>
+
+              <div className="space-y-3 rounded-[1.25rem] bg-background/70 p-4">
+                <div className="flex items-center justify-between gap-3">
+                  <p className="font-semibold text-foreground">Current checkpoints</p>
+                  <span className="text-sm text-muted-foreground">
+                    {currentSession.checkpoints.length}
+                  </span>
+                </div>
+                {currentSession.checkpoints.length > 0 ? (
+                  <div className="space-y-2">
+                    {currentSession.checkpoints.map((checkpoint) => (
+                      <button
+                        key={checkpoint.id}
+                        type="button"
+                        className="w-full rounded-[1rem] border border-border bg-panel px-4 py-3 text-left transition-colors hover:bg-background"
+                        onClick={() => {
+                          setError(null);
+                          updateSimulatorSessionSnapshot((previousState) =>
+                            restoreCheckpointForCurrentSession(previousState, checkpoint.id),
+                          );
+                        }}
+                      >
+                        <p className="font-semibold text-foreground">{checkpoint.label}</p>
+                        <p className="mt-1 text-sm text-muted-foreground">
+                          {checkpoint.entryCount} answer{checkpoint.entryCount === 1 ? "" : "s"} ·
+                          saved {formatTimestamp(checkpoint.createdAt)}
+                        </p>
+                      </button>
+                    ))}
+                  </div>
+                ) : (
+                  <p className="text-sm leading-7 text-muted-foreground">
+                    Save a checkpoint after a useful run so you can restore that session state
+                    later.
+                  </p>
+                )}
+              </div>
+            </CardContent>
+          </Card>
+
+          <Card className="border-border/80 bg-panel/95">
+            <CardHeader>
+              <CardTitle>Try the assistant</CardTitle>
+            </CardHeader>
+            <CardContent>
+              <form className="space-y-4" onSubmit={handleSubmit}>
+                <label className="block text-sm font-semibold" htmlFor="question">
+                  Question
+                </label>
+                <textarea
+                  id="question"
+                  className="min-h-36 w-full rounded-[1.25rem] border border-border bg-background px-4 py-3 text-sm leading-7 outline-none ring-ring/60 placeholder:text-muted-foreground focus:ring-4"
+                  value={draftQuestion}
+                  onChange={(event) => {
+                    updateSimulatorSessionSnapshot((previousState) =>
+                      updateCurrentSessionDraft(previousState, event.target.value),
+                    );
+                  }}
+                  placeholder="Ask a process question"
+                />
+                <div className="flex flex-wrap gap-2">
+                  {sampleQuestions.map((sample) => (
+                    <button
+                      key={sample}
+                      type="button"
+                      className="rounded-full border border-border bg-background/80 px-3 py-2 text-xs font-semibold uppercase tracking-[0.14em] text-muted-foreground transition-colors hover:text-foreground"
+                      onClick={() => {
+                        updateSimulatorSessionSnapshot((previousState) =>
+                          updateCurrentSessionDraft(previousState, sample),
+                        );
+                      }}
+                    >
+                      {sample}
+                    </button>
+                  ))}
+                </div>
+                <Button size="lg" type="submit" disabled={isPending}>
+                  {isPending ? "Generating..." : "Generate response"}
+                </Button>
+              </form>
+            </CardContent>
+          </Card>
+        </div>
 
         <Card className="border-border/80 bg-panel/95">
-          <CardHeader>
+          <CardHeader className="space-y-3">
             <CardTitle id={outputTitleId} ref={outputHeadingRef} tabIndex={-1}>
               Assistant output
             </CardTitle>
+            <p className="text-sm leading-7 text-muted-foreground">
+              The latest response stays attached to the active session, alongside the question
+              history that produced it.
+            </p>
           </CardHeader>
           <CardContent
             aria-busy={isPending}
@@ -212,6 +411,57 @@ export function SimulatorPlayground() {
                 </div>
               </>
             ) : null}
+
+            <div className="space-y-3 rounded-[1.25rem] border border-border bg-background/60 p-4">
+              <div className="flex items-center justify-between gap-3">
+                <p className="font-semibold text-foreground">Session history</p>
+                <span className="text-sm text-muted-foreground">
+                  {currentSession.entries.length} turn
+                  {currentSession.entries.length === 1 ? "" : "s"}
+                </span>
+              </div>
+              {currentSession.entries.length > 0 ? (
+                <div
+                  ref={scrollRef}
+                  className="max-h-[500px] overflow-y-auto w-full custom-scrollbar"
+                >
+                  <ol
+                    className="relative w-full"
+                    style={{ height: `${virtualizer.getTotalSize()}px` }}
+                  >
+                    {virtualizer.getVirtualItems().map((virtualItem) => {
+                      const entry = reversedEntries[virtualItem.index];
+                      return (
+                        <li
+                          key={entry.id}
+                          data-index={virtualItem.index}
+                          ref={virtualizer.measureElement}
+                          className="absolute top-0 left-0 w-full pb-3"
+                          style={{
+                            transform: `translateY(${virtualItem.start}px)`,
+                          }}
+                        >
+                          <div className="rounded-[1rem] border border-border bg-panel px-4 py-3 h-full">
+                            <p className="font-semibold text-foreground">{entry.question}</p>
+                            <p className="mt-2 text-sm leading-7 text-muted-foreground">
+                              {entry.response.summary}
+                            </p>
+                            <p className="mt-2 text-xs uppercase tracking-[0.14em] text-muted-foreground">
+                              {entry.response.runtime.source} · {formatTimestamp(entry.createdAt)}
+                            </p>
+                          </div>
+                        </li>
+                      );
+                    })}
+                  </ol>
+                </div>
+              ) : (
+                <p className="text-sm leading-7 text-muted-foreground">
+                  Generated answers for the active session will appear here and survive a browser
+                  refresh.
+                </p>
+              )}
+            </div>
           </CardContent>
         </Card>
       </div>

@@ -1,0 +1,30 @@
+name: Nightly Evals
+
+on: []
+
+jobs:
+  run-evals:
+    name: Run Behavioral Evals
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v4
+        with:
+          version: 10.33.0
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version-file: ".nvmrc"
+          cache: pnpm
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Run Evals
+        run: pnpm test:evals
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
