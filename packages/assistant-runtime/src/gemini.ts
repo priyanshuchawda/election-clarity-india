@@ -144,10 +144,13 @@ export async function maybeEnhanceAssistantResponse(
   }
 
   if (resultText && finalModel) {
+    const narratedResponse = parseAssistantModelResponse(JSON.parse(resultText));
+
     return withAssistantRuntime(
       {
         ...draftResponse,
-        ...parseAssistantModelResponse(JSON.parse(resultText)),
+        title: narratedResponse.title,
+        summary: narratedResponse.summary,
       },
       {
         source: finalModel === config.primaryModel ? "primary" : "fallback",

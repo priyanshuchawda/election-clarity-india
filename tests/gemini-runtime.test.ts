@@ -34,18 +34,12 @@ describe("gemini runtime policy", () => {
 
   it("classifies quota, capacity, invalid config, and retryable failures", () => {
     expect(
-      classifyGeminiFailure(
-        new Error('{"error":{"code":429,"status":"RESOURCE_EXHAUSTED"}}'),
-      ),
+      classifyGeminiFailure(new Error('{"error":{"code":429,"status":"RESOURCE_EXHAUSTED"}}')),
     ).toBe("quota");
-    expect(
-      classifyGeminiFailure(
-        new Error('{"error":{"code":503,"status":"UNAVAILABLE"}}'),
-      ),
-    ).toBe("capacity");
-    expect(classifyGeminiFailure(new Error("API_KEY_INVALID"))).toBe(
-      "invalid_config",
+    expect(classifyGeminiFailure(new Error('{"error":{"code":503,"status":"UNAVAILABLE"}}'))).toBe(
+      "capacity",
     );
+    expect(classifyGeminiFailure(new Error("API_KEY_INVALID"))).toBe("invalid_config");
     expect(classifyGeminiFailure(new Error("fetch failed"))).toBe("retryable");
   });
 
@@ -62,23 +56,19 @@ describe("gemini runtime policy", () => {
       apiKey: "test-key",
     };
 
-    const response = await maybeEnhanceAssistantResponse(
-      "Explain VVPAT",
-      baseResponse,
-      {
-        config,
-        generateText: async () => ({
-          text: JSON.stringify(
-            withAssistantRuntime(baseResponse, {
-              source: "primary",
-              attemptedModels: [config.primaryModel],
-              model: config.primaryModel,
-            }),
-          ),
-          usage: { promptTokenCount: 10, candidatesTokenCount: 20, totalTokenCount: 30 }
-        }),
-      },
-    );
+    const response = await maybeEnhanceAssistantResponse("Explain VVPAT", baseResponse, {
+      config,
+      generateText: async () => ({
+        text: JSON.stringify(
+          withAssistantRuntime(baseResponse, {
+            source: "primary",
+            attemptedModels: [config.primaryModel],
+            model: config.primaryModel,
+          }),
+        ),
+        usage: { promptTokenCount: 10, candidatesTokenCount: 20, totalTokenCount: 30 },
+      }),
+    });
 
     expect(response.runtime.source).toBe("primary");
     expect(response.runtime.model).toBe(config.primaryModel);
@@ -104,38 +94,27 @@ describe("gemini runtime policy", () => {
             model: config.fallbackModel,
           }),
         ),
-        usage: { promptTokenCount: 10, candidatesTokenCount: 20, totalTokenCount: 30 }
+        usage: { promptTokenCount: 10, candidatesTokenCount: 20, totalTokenCount: 30 },
       };
     };
 
-    const response = await maybeEnhanceAssistantResponse(
-      "Explain VVPAT",
-      baseResponse,
-      {
-        config,
-        generateText,
-      },
-    );
+    const response = await maybeEnhanceAssistantResponse("Explain VVPAT", baseResponse, {
+      config,
+      generateText,
+    });
 
     expect(response.runtime.source).toBe("fallback");
     expect(response.runtime.model).toBe(config.fallbackModel);
-    expect(response.runtime.attemptedModels).toEqual([
-      config.primaryModel,
-      config.fallbackModel,
-    ]);
+    expect(response.runtime.attemptedModels).toEqual([config.primaryModel, config.fallbackModel]);
   });
 
   it("returns template mode when no API key exists", async () => {
-    const response = await maybeEnhanceAssistantResponse(
-      "Explain VVPAT",
-      baseResponse,
-      {
-        config: {
-          ...getGeminiRuntimeConfig(),
-          apiKey: "",
-        },
+    const response = await maybeEnhanceAssistantResponse("Explain VVPAT", baseResponse, {
+      config: {
+        ...getGeminiRuntimeConfig(),
+        apiKey: "",
       },
-    );
+    });
 
     expect(response.runtime.source).toBe("template");
     expect(response.runtime.failureReason).toBe("missing_api_key");
@@ -148,26 +127,55 @@ describe("gemini runtime policy", () => {
       apiKey: "test-key",
     };
 
-    const response = await maybeEnhanceAssistantResponse(
-      "Explain VVPAT",
-      baseResponse,
-      {
-        config,
-        generateText: async (model: string) => {
-          if (model === config.primaryModel) {
-            throw new Error('{"error":{"code":503,"status":"UNAVAILABLE"}}');
-          }
+    const response = await maybeEnhanceAssistantResponse("Explain VVPAT", baseResponse, {
+      config,
+      generateText: async (model: string) => {
+        if (model === config.primaryModel) {
+          throw new Error('{"error":{"code":503,"status":"UNAVAILABLE"}}');
+        }
 
-          throw new Error('{"error":{"code":500,"status":"INTERNAL"}}');
-        },
+        throw new Error('{"error":{"code":500,"status":"INTERNAL"}}');
       },
-    );
+    });
 
     expect(response.runtime.source).toBe("template");
     expect(response.runtime.failureReason).toBe("retryable");
-    expect(response.runtime.attemptedModels).toEqual([
-      config.primaryModel,
-      config.fallbackModel,
-    ]);
+    expect(response.runtime.attemptedModels).toEqual([config.primaryModel, config.fallbackModel]);
+  });
+
+  it("preserves deterministic core fields while applying Gemini narration", async () => {
+    const config = {
+      ...getGeminiRuntimeConfig(),
+      apiKey: "test-key",
+    };
+
+    const response = await maybeEnhanceAssistantResponse("Explain VVPAT", baseResponse, {
+      config,
+      generateText: async () => ({
+        text: JSON.stringify({
+          mode: "myth_check",
+          title: "Narrated title",
+          summary: "Narrated summary",
+          steps: ["Mutated step from model"],
+          citations: [
+            {
+              label: "Different citation",
+              url: "https://example.com",
+            },
+          ],
+          lastUpdated: "2099-01-01",
+          safetyNotice: "Changed notice",
+        }),
+        usage: { promptTokenCount: 10, candidatesTokenCount: 20, totalTokenCount: 30 },
+      }),
+    });
+
+    expect(response.title).toBe("Narrated title");
+    expect(response.summary).toBe("Narrated summary");
+    expect(response.mode).toBe(baseResponse.mode);
+    expect(response.steps).toEqual(baseResponse.steps);
+    expect(response.citations).toEqual(baseResponse.citations);
+    expect(response.lastUpdated).toBe(baseResponse.lastUpdated);
+    expect(response.safetyNotice).toBe(baseResponse.safetyNotice);
   });
 });
