@@ -1,7 +1,6 @@
 import {
   maybeEnhanceAssistantResponse as enhanceAssistantResponse,
   resetAssistantRuntime,
-  type GeminiResult,
   type GeminiGenerateText,
 } from "@assistant-runtime";
 

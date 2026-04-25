@@ -7,4 +7,4 @@ if (process.env.RUN_LIVE_EVALS !== "true") {
 }
 
 // Set a stable env for tests
-process.env.NODE_ENV = "test";
+Object.assign(process.env, { NODE_ENV: "test" });
