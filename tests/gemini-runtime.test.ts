@@ -4,7 +4,7 @@ import {
   shouldAttemptFallback,
   withAssistantRuntime,
 } from "@/lib/ai/runtime";
-import { maybeEnhanceAssistantResponse } from "@/lib/ai/gemini";
+import { maybeEnhanceAssistantResponse, resetAssistantRuntime } from "@/lib/ai/gemini";
 import type { AssistantResponse } from "@/lib/ai/types";
 
 const baseResponse: AssistantResponse = {
@@ -28,6 +28,10 @@ const baseResponse: AssistantResponse = {
 };
 
 describe("gemini runtime policy", () => {
+  beforeEach(() => {
+    resetAssistantRuntime();
+  });
+
   it("classifies quota, capacity, invalid config, and retryable failures", () => {
     expect(
       classifyGeminiFailure(
@@ -63,14 +67,16 @@ describe("gemini runtime policy", () => {
       baseResponse,
       {
         config,
-        generateText: async () =>
-          JSON.stringify(
+        generateText: async () => ({
+          text: JSON.stringify(
             withAssistantRuntime(baseResponse, {
               source: "primary",
               attemptedModels: [config.primaryModel],
               model: config.primaryModel,
             }),
           ),
+          usage: { promptTokenCount: 10, candidatesTokenCount: 20, totalTokenCount: 30 }
+        }),
       },
     );
 
@@ -90,13 +96,16 @@ describe("gemini runtime policy", () => {
         throw new Error('{"error":{"code":503,"status":"UNAVAILABLE"}}');
       }
 
-      return JSON.stringify(
-        withAssistantRuntime(baseResponse, {
-          source: "fallback",
-          attemptedModels: [config.primaryModel, config.fallbackModel],
-          model: config.fallbackModel,
-        }),
-      );
+      return {
+        text: JSON.stringify(
+          withAssistantRuntime(baseResponse, {
+            source: "fallback",
+            attemptedModels: [config.primaryModel, config.fallbackModel],
+            model: config.fallbackModel,
+          }),
+        ),
+        usage: { promptTokenCount: 10, candidatesTokenCount: 20, totalTokenCount: 30 }
+      };
     };
 
     const response = await maybeEnhanceAssistantResponse(

@@ -12,6 +12,7 @@ import {
 import type { AssistantResponse } from "./types";
 import { createGeminiModelAvailabilityService } from "./gemini-model-availability";
 import { retryGeminiCall } from "./gemini-retry";
+import { globalCostTracker } from "./cost-tracker";
 
 const safetySettings: SafetySetting[] = [
   {
@@ -28,13 +29,22 @@ const safetySettings: SafetySetting[] = [
   },
 ];
 
-export type GeminiGenerateText = (model: string, prompt: string) => Promise<string>;
+export interface GeminiResult {
+  text: string;
+  usage?: {
+    promptTokenCount: number;
+    candidatesTokenCount: number;
+    totalTokenCount: number;
+  };
+}
+
+export type GeminiGenerateText = (model: string, prompt: string) => Promise<GeminiResult>;
 
 function createGeminiGenerateText(config: GeminiRuntimeConfig): GeminiGenerateText {
   const ai = new GoogleGenAI({ apiKey: config.apiKey });
 
   return async (model, prompt) => {
-    const response = await ai.models.generateContent({
+    const result = await ai.models.generateContent({
       model,
       contents: prompt,
       config: {
@@ -45,15 +55,29 @@ function createGeminiGenerateText(config: GeminiRuntimeConfig): GeminiGenerateTe
       },
     });
 
-    if (!response.text) {
+    const response = result.response;
+
+    if (!response.text()) {
       throw new Error("Gemini returned an empty response.");
     }
 
-    return response.text;
+    return {
+      text: response.text(),
+      usage: response.usageMetadata ? {
+        promptTokenCount: response.usageMetadata.promptTokenCount,
+        candidatesTokenCount: response.usageMetadata.candidatesTokenCount,
+        totalTokenCount: response.usageMetadata.totalTokenCount,
+      } : undefined
+    };
   };
 }
 
 const globalAvailabilityService = createGeminiModelAvailabilityService();
+
+export function resetAssistantRuntime() {
+  globalAvailabilityService.reset();
+  globalCostTracker.reset();
+}
 
 export async function maybeEnhanceAssistantResponse(
   question: string,
@@ -88,19 +112,30 @@ export async function maybeEnhanceAssistantResponse(
     });
 
     if (!modelToTry) {
+      const health = modelChain.map(m => ({ model: m, health: globalAvailabilityService.getModelHealth(m) }));
+      // console.log("No model available. Health state:", JSON.stringify(health));
       break;
     }
 
     attemptedModels.push(modelToTry);
 
     try {
-      resultText = await retryGeminiCall(
+      const result = await retryGeminiCall(
         () => generateText(modelToTry, prompt),
         {
           maxAttempts: 3,
         }
       );
+      
+      if (result.usage) {
+        globalCostTracker.recordUsage(modelToTry, {
+          inputTokens: result.usage.promptTokenCount,
+          outputTokens: result.usage.candidatesTokenCount
+        });
+      }
+
       globalAvailabilityService.markModelSuccess(modelToTry);
+      resultText = result.text;
       finalModel = modelToTry;
       break;
     } catch (error) {

@@ -75,18 +75,25 @@ describe("assistant behavior baselines", () => {
         ...getGeminiRuntimeConfig(),
         apiKey: "test-key"
       },
-      generateText: async () => JSON.stringify({
-        mode: "myth_check",
-        title: "How to check facts about election processes",
-        summary: "When you have questions about EVMs or VVPATs, look for neutral facts instead of spreading rumors.",
-        steps: [
-          "Use official election sources rather than social media posts.",
-          "Keep the focus on how the system works, not on political debates.",
-          "Check the official website for explanations before believing unverified claims."
-        ],
-        citations: [{ label: "ECI Myth vs Reality", url: "" }],
-        lastUpdated: "2024-04-24",
-        safetyNotice: "Neutral info only."
+      generateText: async () => ({
+        text: JSON.stringify({
+          mode: "myth_check",
+          title: "How to check facts about election processes",
+          summary: "When you have questions about EVMs or VVPATs, look for neutral facts instead of spreading rumors.",
+          steps: [
+            "Use official election sources rather than social media posts.",
+            "Keep the focus on how the system works, not on political debates.",
+            "Check the official website for explanations before believing unverified claims."
+          ],
+          citations: [{ label: "ECI Myth vs Reality", url: "" }],
+          lastUpdated: "2024-04-24",
+          safetyNotice: "Neutral info only."
+        }),
+        usage: {
+          promptTokenCount: 100,
+          candidatesTokenCount: 50,
+          totalTokenCount: 150
+        }
       })
     });
 
@@ -121,7 +128,14 @@ describe("assistant behavior baselines", () => {
             throw new Error('{"error":{"code":503,"status":"UNAVAILABLE"}}');
           }
 
-          return JSON.stringify(fallbackModelResponse);
+          return {
+            text: JSON.stringify(fallbackModelResponse),
+            usage: {
+              promptTokenCount: 120,
+              candidatesTokenCount: 60,
+              totalTokenCount: 180
+            }
+          };
         },
       },
     );

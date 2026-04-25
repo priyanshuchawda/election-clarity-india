@@ -1,12 +1,16 @@
 import {
   maybeEnhanceAssistantResponse as enhanceAssistantResponse,
+  resetAssistantRuntime,
+  type GeminiResult,
   type GeminiGenerateText,
 } from "@assistant-runtime";
 
 import { getGeminiRuntimeConfig, type GeminiRuntimeConfig } from "@/lib/ai/runtime";
 import type { AssistantResponse } from "@/lib/ai/types";
 
-export type { GeminiGenerateText } from "@assistant-runtime";
+export type { GeminiGenerateText, GeminiResult } from "@assistant-runtime";
+
+export { resetAssistantRuntime };
 
 export function isGeminiConfigured() {
   return getGeminiRuntimeConfig().apiKey.length > 0;
