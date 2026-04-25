@@ -139,9 +139,9 @@ describe("runtime environment validation", () => {
 
     expect(() => validateRuntimeEnvironment()).toThrow(/FIREBASE_PROJECT_ID/i);
   });
-
   it("rejects production app-check-required mode without site key", () => {
     process.env.NEXT_PUBLIC_APP_ENV = "production";
+    process.env.APP_CHECK_REQUIRED = "";
     process.env.GEMINI_API_KEY = "test-key";
     process.env.FIREBASE_PROJECT_NUMBER = "1234567890";
     process.env.NEXT_PUBLIC_FIREBASE_API_KEY = "firebase-key";
@@ -150,13 +150,14 @@ describe("runtime environment validation", () => {
     process.env.NEXT_PUBLIC_FIREBASE_STORAGE_BUCKET = "bucket.firebasestorage.app";
     process.env.NEXT_PUBLIC_FIREBASE_MESSAGING_SENDER_ID = "123";
     process.env.NEXT_PUBLIC_FIREBASE_APP_ID = "1:123:web:abc";
-    delete process.env.NEXT_PUBLIC_FIREBASE_APPCHECK_SITE_KEY;
+    process.env.NEXT_PUBLIC_FIREBASE_APPCHECK_SITE_KEY = "";
 
     expect(() => validateRuntimeEnvironment()).toThrow(/NEXT_PUBLIC_FIREBASE_APPCHECK_SITE_KEY/i);
   });
 
   it("accepts a full production configuration", () => {
     process.env.NEXT_PUBLIC_APP_ENV = "production";
+    process.env.APP_CHECK_REQUIRED = "";
     process.env.GEMINI_API_KEY = "test-key";
     process.env.FIREBASE_AUTH_REQUIRED = "true";
     process.env.FIREBASE_PROJECT_ID = "project-id";

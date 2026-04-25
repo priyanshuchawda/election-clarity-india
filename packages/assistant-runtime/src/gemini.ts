@@ -5,12 +5,18 @@ import { assistantModelResponseSchema, parseAssistantModelResponse } from "./sch
 import {
   classifyGeminiFailure,
   createGeminiRuntimeConfig,
-  shouldAttemptFallback,
   withAssistantRuntime,
   type GeminiRuntimeConfig,
 } from "./runtime";
 import type { AssistantResponse } from "./types";
 import { createGeminiModelAvailabilityService } from "./gemini-model-availability";
+import {
+  buildGeminiModelPolicyChain,
+  classifyGeminiFailureKind,
+  resolveGeminiFailureAction,
+  resolveGeminiFailureTransition,
+  resolveGeminiModelPolicy,
+} from "./gemini-model-policy";
 import { retryGeminiCall } from "./gemini-retry";
 import { globalCostTracker } from "./cost-tracker";
 
@@ -101,12 +107,15 @@ export async function maybeEnhanceAssistantResponse(
   const prompt = buildAssistantPrompt(question, draftResponse);
   const attemptedModels: string[] = [];
   const modelChain = config.modelChain;
+  const policyChain = buildGeminiModelPolicyChain(modelChain);
 
   let resultText: string | null = null;
   let finalModel: string | null = null;
   let failureReason: ReturnType<typeof classifyGeminiFailure> | undefined;
 
-  for (let i = 0; i < modelChain.length; i++) {
+  globalAvailabilityService.resetTurn();
+
+  while (attemptedModels.length < modelChain.length) {
     const modelToTry = globalAvailabilityService.selectFirstAvailableModel(modelChain, {
       attemptedModels: new Set(attemptedModels),
     });
@@ -116,6 +125,11 @@ export async function maybeEnhanceAssistantResponse(
     }
 
     attemptedModels.push(modelToTry);
+    const modelHealth = globalAvailabilityService.getModelHealth(modelToTry);
+
+    if (modelHealth.status === "sticky_retry") {
+      globalAvailabilityService.consumeStickyAttempt(modelToTry);
+    }
 
     try {
       const result = await retryGeminiCall(() => generateText(modelToTry, prompt), {
@@ -134,10 +148,22 @@ export async function maybeEnhanceAssistantResponse(
       finalModel = modelToTry;
       break;
     } catch (error) {
-      globalAvailabilityService.markModelFailure(modelToTry, error);
       failureReason = classifyGeminiFailure(error);
 
-      if (!shouldAttemptFallback(failureReason)) {
+      const policy = resolveGeminiModelPolicy(policyChain, modelToTry);
+      const failureKind = classifyGeminiFailureKind(error);
+      const fallbackAction = resolveGeminiFailureAction(policy, failureKind);
+      const transition = resolveGeminiFailureTransition(policy, failureKind);
+
+      globalAvailabilityService.markModelFailure(modelToTry, error, {
+        transition,
+      });
+
+      const failedModelHealth = globalAvailabilityService.getModelHealth(modelToTry);
+      const shouldTryNextModel =
+        fallbackAction === "silent" || failedModelHealth.status !== "healthy";
+
+      if (!shouldTryNextModel) {
         break;
       }
     }
