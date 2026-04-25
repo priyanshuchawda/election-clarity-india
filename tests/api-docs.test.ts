@@ -23,6 +23,7 @@ describe("API docs", () => {
 
     expect(apiDoc).toContain("## `GET /api/health`");
     expect(apiDoc).toContain("## `POST /api/assistant`");
+    expect(apiDoc).toContain("## `GET /api/operator/session`");
     expect(apiDoc).toContain('"question": "Explain VVPAT in simple words."');
     expect(apiDoc).toContain("4096");
     expect(apiDoc).toContain("30");
@@ -38,6 +39,12 @@ describe("API docs", () => {
       "payload_too_large",
       "rate_limited",
       "assistant_unavailable",
+      "operator_auth_required",
+      "invalid_operator_token",
+      "operator_forbidden",
+      "operator_auth_not_configured",
+      "operator_auth_unavailable",
+      "operator_auth_disabled",
     ]) {
       expect(apiDoc).toContain(errorCode);
     }
