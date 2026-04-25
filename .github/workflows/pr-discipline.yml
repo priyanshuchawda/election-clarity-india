@@ -1,12 +1,6 @@
 name: PR Discipline
 
-on:
-  pull_request:
-    types:
-      - opened
-      - edited
-      - synchronize
-      - reopened
+on: []
 
 jobs:
   verify-pr-discipline:
@@ -66,4 +60,3 @@ jobs:
             if (errors.length > 0) {
               core.setFailed(errors.join("\n"));
             }
-

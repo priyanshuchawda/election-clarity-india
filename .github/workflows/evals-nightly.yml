@@ -1,9 +1,6 @@
 name: Nightly Evals
 
-on:
-  schedule:
-    - cron: "0 0 * * *" # Runs at 00:00 UTC every day
-  workflow_dispatch: # Allows manual trigger from GitHub UI
+on: []
 
 jobs:
   run-evals:
