@@ -1,6 +1,7 @@
 import { ZodError } from "zod";
 
 import { getValidatedRuntimeEnvironment } from "@/lib/config/runtime-env";
+import { assertRateLimit, resetRateLimitStateForTests } from "@/lib/security/rate-limit";
 
 const textEncoder = new TextEncoder();
 
@@ -9,6 +10,7 @@ export class AssistantRouteError extends Error {
     readonly statusCode: number,
     readonly code: string,
     message: string,
+    readonly headers?: Record<string, string>,
   ) {
     super(message);
   }
@@ -20,6 +22,7 @@ export function sanitizeAssistantError(error: unknown) {
       statusCode: error.statusCode,
       code: error.code,
       message: error.message,
+      headers: error.headers,
     };
   }
 
@@ -82,53 +85,14 @@ export async function readBoundedJsonBody(request: Request) {
   }
 }
 
-type RateLimitBucket = {
-  count: number;
-  resetAt: number;
-};
-
-const rateLimitBuckets = new Map<string, RateLimitBucket>();
-
-function cleanupExpiredBuckets(now: number) {
-  for (const [key, bucket] of rateLimitBuckets.entries()) {
-    if (bucket.resetAt <= now) {
-      rateLimitBuckets.delete(key);
-    }
-  }
+export async function assertAssistantRateLimit(request: Request) {
+  return assertRateLimit("assistant", request);
 }
 
-function getClientKey(request: Request) {
-  const forwardedFor = request.headers.get("x-forwarded-for");
-  const realIp = request.headers.get("x-real-ip");
-
-  return forwardedFor?.split(",")[0]?.trim() ?? realIp?.trim() ?? "unknown-client";
-}
-
-export function assertAssistantRateLimit(request: Request) {
-  const {
-    assistantRequestPolicy: { rateLimitMaxRequests, rateLimitWindowMs },
-  } = getValidatedRuntimeEnvironment();
-  const now = Date.now();
-  cleanupExpiredBuckets(now);
-
-  const clientKey = getClientKey(request);
-  const bucket = rateLimitBuckets.get(clientKey);
-
-  if (!bucket || bucket.resetAt <= now) {
-    rateLimitBuckets.set(clientKey, {
-      count: 1,
-      resetAt: now + rateLimitWindowMs,
-    });
-    return;
-  }
-
-  if (bucket.count >= rateLimitMaxRequests) {
-    throw new AssistantRouteError(429, "rate_limited", "Assistant request rate limit exceeded.");
-  }
-
-  bucket.count += 1;
+export async function assertOperatorRateLimit(request: Request) {
+  return assertRateLimit("operator", request);
 }
 
 export function resetAssistantRateLimiterForTests() {
-  rateLimitBuckets.clear();
+  resetRateLimitStateForTests();
 }

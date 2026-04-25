@@ -28,6 +28,13 @@ describe("API docs", () => {
     expect(apiDoc).toContain("4096");
     expect(apiDoc).toContain("30");
     expect(apiDoc).toContain("60");
+    expect(apiDoc).toContain("REDIS_REST_URL");
+    expect(apiDoc).toContain("REDIS_REST_TOKEN");
+    expect(apiDoc).toContain("REDIS_RATE_LIMIT_REQUIRED");
+    expect(apiDoc).toContain("OPERATOR_RATE_LIMIT_MAX_REQUESTS");
+    expect(apiDoc).toContain("OPERATOR_RATE_LIMIT_WINDOW_MS");
+    expect(apiDoc).toContain("RateLimit-Limit");
+    expect(apiDoc).toContain("Retry-After");
   });
 
   it("should document the current assistant error codes", () => {
@@ -45,6 +52,8 @@ describe("API docs", () => {
       "operator_auth_not_configured",
       "operator_auth_unavailable",
       "operator_auth_disabled",
+      "operator_rate_limited",
+      "rate_limit_unavailable",
     ]) {
       expect(apiDoc).toContain(errorCode);
     }

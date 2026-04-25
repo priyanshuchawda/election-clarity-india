@@ -10,6 +10,11 @@ describe("runtime environment validation", () => {
     assistantMaxBodyBytes: process.env.ASSISTANT_MAX_BODY_BYTES,
     assistantRateLimitWindowMs: process.env.ASSISTANT_RATE_LIMIT_WINDOW_MS,
     assistantRateLimitMaxRequests: process.env.ASSISTANT_RATE_LIMIT_MAX_REQUESTS,
+    operatorRateLimitWindowMs: process.env.OPERATOR_RATE_LIMIT_WINDOW_MS,
+    operatorRateLimitMaxRequests: process.env.OPERATOR_RATE_LIMIT_MAX_REQUESTS,
+    redisRestUrl: process.env.REDIS_REST_URL,
+    redisRestToken: process.env.REDIS_REST_TOKEN,
+    redisRateLimitRequired: process.env.REDIS_RATE_LIMIT_REQUIRED,
     geminiApiKey: process.env.GEMINI_API_KEY,
     firebaseAuthRequired: process.env.FIREBASE_AUTH_REQUIRED,
     firebaseProjectIdServer: process.env.FIREBASE_PROJECT_ID,
@@ -33,6 +38,11 @@ describe("runtime environment validation", () => {
     process.env.ASSISTANT_MAX_BODY_BYTES = envSnapshot.assistantMaxBodyBytes;
     process.env.ASSISTANT_RATE_LIMIT_WINDOW_MS = envSnapshot.assistantRateLimitWindowMs;
     process.env.ASSISTANT_RATE_LIMIT_MAX_REQUESTS = envSnapshot.assistantRateLimitMaxRequests;
+    process.env.OPERATOR_RATE_LIMIT_WINDOW_MS = envSnapshot.operatorRateLimitWindowMs;
+    process.env.OPERATOR_RATE_LIMIT_MAX_REQUESTS = envSnapshot.operatorRateLimitMaxRequests;
+    process.env.REDIS_REST_URL = envSnapshot.redisRestUrl;
+    process.env.REDIS_REST_TOKEN = envSnapshot.redisRestToken;
+    process.env.REDIS_RATE_LIMIT_REQUIRED = envSnapshot.redisRateLimitRequired;
     process.env.GEMINI_API_KEY = envSnapshot.geminiApiKey;
     process.env.FIREBASE_AUTH_REQUIRED = envSnapshot.firebaseAuthRequired;
     process.env.FIREBASE_PROJECT_ID = envSnapshot.firebaseProjectIdServer;
@@ -62,11 +72,19 @@ describe("runtime environment validation", () => {
     delete process.env.ASSISTANT_MAX_BODY_BYTES;
     delete process.env.ASSISTANT_RATE_LIMIT_WINDOW_MS;
     delete process.env.ASSISTANT_RATE_LIMIT_MAX_REQUESTS;
+    delete process.env.OPERATOR_RATE_LIMIT_WINDOW_MS;
+    delete process.env.OPERATOR_RATE_LIMIT_MAX_REQUESTS;
 
-    expect(getRuntimeEnvironment().assistantRequestPolicy).toEqual({
-      maxBodyBytes: 4096,
-      rateLimitWindowMs: 60000,
-      rateLimitMaxRequests: 30,
+    expect(getRuntimeEnvironment()).toMatchObject({
+      assistantRequestPolicy: {
+        maxBodyBytes: 4096,
+        rateLimitWindowMs: 60000,
+        rateLimitMaxRequests: 30,
+      },
+      operatorRequestPolicy: {
+        rateLimitWindowMs: 60000,
+        rateLimitMaxRequests: 60,
+      },
     });
   });
 
@@ -74,6 +92,20 @@ describe("runtime environment validation", () => {
     process.env.ASSISTANT_RATE_LIMIT_MAX_REQUESTS = "0";
 
     expect(() => validateRuntimeEnvironment()).toThrow(/ASSISTANT_RATE_LIMIT_MAX_REQUESTS/i);
+  });
+
+  it("rejects invalid operator request policy overrides", () => {
+    process.env.OPERATOR_RATE_LIMIT_MAX_REQUESTS = "0";
+
+    expect(() => validateRuntimeEnvironment()).toThrow(/OPERATOR_RATE_LIMIT_MAX_REQUESTS/i);
+  });
+
+  it("requires redis connection details when redis-backed limiter is marked required", () => {
+    process.env.REDIS_RATE_LIMIT_REQUIRED = "true";
+    delete process.env.REDIS_REST_URL;
+    delete process.env.REDIS_REST_TOKEN;
+
+    expect(() => validateRuntimeEnvironment()).toThrow(/REDIS_REST_URL|REDIS_REST_TOKEN/i);
   });
 
   it("rejects production without a Gemini key", () => {
@@ -138,10 +170,20 @@ describe("runtime environment validation", () => {
     process.env.NEXT_PUBLIC_FIREBASE_MESSAGING_SENDER_ID = "123";
     process.env.NEXT_PUBLIC_FIREBASE_APP_ID = "1:123:web:abc";
     process.env.NEXT_PUBLIC_FIREBASE_MEASUREMENT_ID = "G-TEST";
+    process.env.OPERATOR_RATE_LIMIT_WINDOW_MS = "120000";
+    process.env.OPERATOR_RATE_LIMIT_MAX_REQUESTS = "80";
+    process.env.REDIS_REST_URL = "https://example-redis.upstash.io";
+    process.env.REDIS_REST_TOKEN = "token";
+    process.env.REDIS_RATE_LIMIT_REQUIRED = "true";
 
     expect(validateRuntimeEnvironment()).toMatchObject({
       appEnv: "production",
       geminiApiKey: "test-key",
+      rateLimit: {
+        redisRestUrl: "https://example-redis.upstash.io",
+        redisRestToken: "token",
+        redisRequired: true,
+      },
       appCheck: {
         required: true,
       },
@@ -149,6 +191,10 @@ describe("runtime environment validation", () => {
         required: true,
         firebaseProjectId: "project-id",
         roleCollection: "operator-roles",
+      },
+      operatorRequestPolicy: {
+        rateLimitWindowMs: 120000,
+        rateLimitMaxRequests: 80,
       },
       firebaseWebConfig: {
         projectId: "project-id",

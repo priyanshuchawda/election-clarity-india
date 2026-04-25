@@ -86,7 +86,7 @@ describe("assistant request guards", () => {
     });
   });
 
-  it("rate limits repeated calls from the same forwarded client", () => {
+  it("rate limits repeated calls from the same forwarded client", async () => {
     const request = new Request("http://localhost/api/assistant", {
       method: "POST",
       headers: {
@@ -95,13 +95,16 @@ describe("assistant request guards", () => {
     });
 
     for (let index = 0; index < 30; index += 1) {
-      expect(() => assertAssistantRateLimit(request)).not.toThrow();
+      await expect(assertAssistantRateLimit(request)).resolves.toBeTruthy();
     }
 
-    expect(() => assertAssistantRateLimit(request)).toThrow(/rate limit exceeded/i);
+    await expect(assertAssistantRateLimit(request)).rejects.toMatchObject({
+      statusCode: 429,
+      code: "rate_limited",
+    });
   });
 
-  it("uses the configured rate-limit max from env", () => {
+  it("uses the configured rate-limit max from env", async () => {
     process.env.ASSISTANT_RATE_LIMIT_MAX_REQUESTS = "2";
     resetValidatedRuntimeEnvironmentForTests();
 
@@ -112,8 +115,11 @@ describe("assistant request guards", () => {
       },
     });
 
-    expect(() => assertAssistantRateLimit(request)).not.toThrow();
-    expect(() => assertAssistantRateLimit(request)).not.toThrow();
-    expect(() => assertAssistantRateLimit(request)).toThrow(/rate limit exceeded/i);
+    await expect(assertAssistantRateLimit(request)).resolves.toBeTruthy();
+    await expect(assertAssistantRateLimit(request)).resolves.toBeTruthy();
+    await expect(assertAssistantRateLimit(request)).rejects.toMatchObject({
+      statusCode: 429,
+      code: "rate_limited",
+    });
   });
 });

@@ -7,12 +7,18 @@ describe("assistant route", () => {
     allowedOrigins: process.env.ALLOWED_ORIGINS,
     appCheckRequired: process.env.APP_CHECK_REQUIRED,
     firebaseProjectNumber: process.env.FIREBASE_PROJECT_NUMBER,
+    redisRestUrl: process.env.REDIS_REST_URL,
+    redisRestToken: process.env.REDIS_REST_TOKEN,
+    redisRateLimitRequired: process.env.REDIS_RATE_LIMIT_REQUIRED,
   };
 
   afterEach(() => {
     process.env.ALLOWED_ORIGINS = envSnapshot.allowedOrigins;
     process.env.APP_CHECK_REQUIRED = envSnapshot.appCheckRequired;
     process.env.FIREBASE_PROJECT_NUMBER = envSnapshot.firebaseProjectNumber;
+    process.env.REDIS_REST_URL = envSnapshot.redisRestUrl;
+    process.env.REDIS_REST_TOKEN = envSnapshot.redisRestToken;
+    process.env.REDIS_RATE_LIMIT_REQUIRED = envSnapshot.redisRateLimitRequired;
     resetAssistantRateLimiterForTests();
     resetValidatedRuntimeEnvironmentForTests();
   });
@@ -44,6 +50,9 @@ describe("assistant route", () => {
       "camera=(), microphone=(), geolocation=()",
     );
     expect(response.headers.get("content-security-policy")).toContain("default-src 'none'");
+    expect(response.headers.get("ratelimit-limit")).toBeTruthy();
+    expect(response.headers.get("ratelimit-remaining")).toBeTruthy();
+    expect(response.headers.get("ratelimit-reset")).toBeTruthy();
   });
 
   it("rejects missing questions", async () => {
@@ -103,6 +112,40 @@ describe("assistant route", () => {
 
     const payload = await limitedResponse.json();
     expect(payload.code).toBe("rate_limited");
+    expect(limitedResponse.headers.get("retry-after")).toBeTruthy();
+    expect(limitedResponse.headers.get("ratelimit-limit")).toBeTruthy();
+  });
+
+  it("returns service unavailable when redis limiter is required but unavailable", async () => {
+    process.env.REDIS_RATE_LIMIT_REQUIRED = "true";
+    process.env.REDIS_REST_URL = "https://example-redis.upstash.io";
+    process.env.REDIS_REST_TOKEN = "example-token";
+    resetValidatedRuntimeEnvironmentForTests();
+
+    const originalFetch = global.fetch;
+    global.fetch = (async () => {
+      throw new Error("redis down");
+    }) as typeof fetch;
+
+    try {
+      const response = await POST(
+        new Request("http://localhost/api/assistant", {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+          },
+          body: JSON.stringify({
+            question: "Explain VVPAT in simple words.",
+          }),
+        }),
+      );
+
+      expect(response.status).toBe(503);
+      const payload = await response.json();
+      expect(payload.code).toBe("rate_limit_unavailable");
+    } finally {
+      global.fetch = originalFetch;
+    }
   });
 
   it("requires app-check tokens when APP_CHECK_REQUIRED is enabled", async () => {
@@ -143,7 +186,7 @@ describe("assistant route", () => {
     expect(response.headers.get("access-control-allow-origin")).toBe("https://allowed.example");
     expect(response.headers.get("access-control-allow-methods")).toBe("OPTIONS, POST");
     expect(response.headers.get("access-control-allow-headers")).toBe(
-      "content-type,x-firebase-appcheck",
+      "authorization,content-type,x-firebase-appcheck",
     );
     expect(response.headers.get("vary")).toContain("Origin");
     expect(response.headers.get("x-frame-options")).toBe("DENY");

@@ -26,7 +26,7 @@ function buildErrorResponse(request: Request, error: unknown) {
     },
     {
       status: publicError.statusCode,
-      headers: buildApiResponseHeaders(request),
+      headers: buildApiResponseHeaders(request, publicError.headers),
     },
   );
 }
@@ -36,13 +36,13 @@ export async function POST(request: Request) {
     getValidatedRuntimeEnvironment();
     assertAllowedOrigin(request);
     await assertValidAppCheckToken(request);
-    assertAssistantRateLimit(request);
+    const rateLimitHeaders = await assertAssistantRateLimit(request);
     const payload = parseAssistantRequest(await readBoundedJsonBody(request));
     const response = await buildAssistantReply(payload.question);
     logAssistantTelemetry(buildAssistantTelemetryEvent(payload.question, response));
 
     return NextResponse.json(response, {
-      headers: buildApiResponseHeaders(request),
+      headers: buildApiResponseHeaders(request, rateLimitHeaders),
     });
   } catch (error) {
     return buildErrorResponse(request, error);
