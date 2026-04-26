@@ -7,6 +7,8 @@ describe("assistant route", () => {
     allowedOrigins: process.env.ALLOWED_ORIGINS,
     appCheckRequired: process.env.APP_CHECK_REQUIRED,
     firebaseProjectNumber: process.env.FIREBASE_PROJECT_NUMBER,
+    googleMapsApiKey: process.env.GOOGLE_MAPS_API_KEY,
+    googlePlacesApiKey: process.env.GOOGLE_PLACES_API_KEY,
     redisRestUrl: process.env.REDIS_REST_URL,
     redisRestToken: process.env.REDIS_REST_TOKEN,
     redisRateLimitRequired: process.env.REDIS_RATE_LIMIT_REQUIRED,
@@ -16,6 +18,8 @@ describe("assistant route", () => {
     process.env.ALLOWED_ORIGINS = envSnapshot.allowedOrigins;
     process.env.APP_CHECK_REQUIRED = envSnapshot.appCheckRequired;
     process.env.FIREBASE_PROJECT_NUMBER = envSnapshot.firebaseProjectNumber;
+    process.env.GOOGLE_MAPS_API_KEY = envSnapshot.googleMapsApiKey;
+    process.env.GOOGLE_PLACES_API_KEY = envSnapshot.googlePlacesApiKey;
     process.env.REDIS_REST_URL = envSnapshot.redisRestUrl;
     process.env.REDIS_REST_TOKEN = envSnapshot.redisRestToken;
     process.env.REDIS_RATE_LIMIT_REQUIRED = envSnapshot.redisRateLimitRequired;
@@ -88,6 +92,99 @@ describe("assistant route", () => {
     expect(response.status).toBe(200);
     const payload = await response.json();
     expect(payload.steps.length).toBeGreaterThan(0);
+  });
+
+  it("respects explicit intent from context-aware payloads", async () => {
+    const response = await POST(
+      new Request("http://localhost/api/assistant", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+          contractVersion: "2",
+          question: "Explain VVPAT in simple words.",
+          intent: "timeline",
+        }),
+      }),
+    );
+
+    expect(response.status).toBe(200);
+    const payload = await response.json();
+    expect(payload.mode).toBe("timeline");
+  });
+
+  it("returns grounding metadata for location-sensitive polling guidance", async () => {
+    process.env.GOOGLE_MAPS_API_KEY = "maps-key";
+
+    const originalFetch = global.fetch;
+    global.fetch = (async (input, init) => {
+      if (
+        typeof input === "string" &&
+        input === "https://places.googleapis.com/v1/places:searchText" &&
+        init?.method === "POST"
+      ) {
+        return new Response(
+          JSON.stringify({
+            places: [
+              {
+                id: "place-123",
+                displayName: {
+                  text: "Government Girls Senior Secondary School",
+                },
+                formattedAddress: "Civil Lines, Delhi, India",
+                googleMapsUri: "https://maps.google.com/?cid=123456",
+              },
+            ],
+          }),
+          {
+            status: 200,
+            headers: {
+              "Content-Type": "application/json",
+            },
+          },
+        );
+      }
+
+      throw new Error("Unexpected fetch call");
+    }) as typeof fetch;
+
+    try {
+      const response = await POST(
+        new Request("http://localhost/api/assistant", {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+          },
+          body: JSON.stringify({
+            contractVersion: "2",
+            question: "Where is my nearest polling station in Delhi?",
+            intent: "scenario",
+            timelineContext: {
+              electionLevel: "state",
+              stateOrUt: "Delhi",
+            },
+          }),
+        }),
+      );
+
+      expect(response.status).toBe(200);
+      const payload = await response.json();
+      expect(payload.mode).toBe("scenario");
+      expect(payload.grounding).toEqual({
+        provider: "google_places",
+        required: true,
+        status: "applied",
+        place: {
+          placeId: "place-123",
+          displayName: "Government Girls Senior Secondary School",
+          formattedAddress: "Civil Lines, Delhi, India",
+          googleMapsUri: "https://maps.google.com/?cid=123456",
+        },
+      });
+    } finally {
+      global.fetch = originalFetch;
+    }
   });
 
   it("rejects missing questions", async () => {

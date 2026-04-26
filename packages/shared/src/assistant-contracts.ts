@@ -36,6 +36,27 @@ export interface AssistantRuntimeMetadata {
   };
 }
 
+export type AssistantGroundingStatus =
+  | "not_allowed"
+  | "applied"
+  | "invalid_input"
+  | "unavailable"
+  | "not_configured";
+
+export interface AssistantGroundedPlace {
+  placeId?: string;
+  displayName: string;
+  formattedAddress: string;
+  googleMapsUri: string;
+}
+
+export interface AssistantGroundingMetadata {
+  provider: "google_places";
+  required: boolean;
+  status: AssistantGroundingStatus;
+  place?: AssistantGroundedPlace;
+}
+
 export interface AssistantResponse {
   mode: AssistantMode;
   title: string;
@@ -46,6 +67,7 @@ export interface AssistantResponse {
   safetyNotice: string;
   usedLiveModel: boolean;
   runtime: AssistantRuntimeMetadata;
+  grounding?: AssistantGroundingMetadata;
 }
 
 export type AssistantRequestContractVersion = "1" | "2";
@@ -162,6 +184,33 @@ export const assistantResponseSchema = {
         },
       },
       required: ["source", "attemptedModels"],
+      additionalProperties: false,
+    },
+    grounding: {
+      type: "object",
+      properties: {
+        provider: {
+          type: "string",
+          enum: ["google_places"],
+        },
+        required: { type: "boolean" },
+        status: {
+          type: "string",
+          enum: ["not_allowed", "applied", "invalid_input", "unavailable", "not_configured"],
+        },
+        place: {
+          type: "object",
+          properties: {
+            placeId: { type: "string" },
+            displayName: { type: "string" },
+            formattedAddress: { type: "string" },
+            googleMapsUri: { type: "string" },
+          },
+          required: ["displayName", "formattedAddress", "googleMapsUri"],
+          additionalProperties: false,
+        },
+      },
+      required: ["provider", "required", "status"],
       additionalProperties: false,
     },
   },
@@ -383,6 +432,7 @@ export function parseAssistantResponse(value: unknown): AssistantResponse {
   const safetyNotice = Reflect.get(value, "safetyNotice");
   const usedLiveModel = Reflect.get(value, "usedLiveModel");
   const runtime = Reflect.get(value, "runtime");
+  const grounding = Reflect.get(value, "grounding");
 
   if (typeof mode !== "string" || !modes.has(mode as AssistantMode)) {
     throw new Error("Assistant response mode is invalid.");
@@ -441,9 +491,49 @@ export function parseAssistantResponse(value: unknown): AssistantResponse {
     throw new Error("Assistant response runtime metadata is invalid.");
   }
 
+  const groundingStatusSet: Set<AssistantGroundingStatus> = new Set([
+    "not_allowed",
+    "applied",
+    "invalid_input",
+    "unavailable",
+    "not_configured",
+  ]);
+
+  if (grounding !== undefined) {
+    if (!grounding || typeof grounding !== "object") {
+      throw new Error("Assistant response grounding metadata is invalid.");
+    }
+
+    const provider = Reflect.get(grounding, "provider");
+    const required = Reflect.get(grounding, "required");
+    const status = Reflect.get(grounding, "status");
+    const place = Reflect.get(grounding, "place");
+
+    if (provider !== "google_places" || typeof required !== "boolean") {
+      throw new Error("Assistant response grounding metadata is invalid.");
+    }
+
+    if (typeof status !== "string" || !groundingStatusSet.has(status as AssistantGroundingStatus)) {
+      throw new Error("Assistant response grounding metadata is invalid.");
+    }
+
+    if (
+      place !== undefined &&
+      (!place ||
+        typeof place !== "object" ||
+        (Reflect.get(place, "placeId") !== undefined &&
+          typeof Reflect.get(place, "placeId") !== "string") ||
+        typeof Reflect.get(place, "displayName") !== "string" ||
+        typeof Reflect.get(place, "formattedAddress") !== "string" ||
+        typeof Reflect.get(place, "googleMapsUri") !== "string")
+    ) {
+      throw new Error("Assistant response grounding metadata is invalid.");
+    }
+  }
+
   const usageRaw = Reflect.get(runtime, "usage") as Record<string, number> | undefined;
 
-  return {
+  const parsedResponse: AssistantResponse = {
     mode: mode as AssistantMode,
     title,
     summary,
@@ -471,6 +561,27 @@ export function parseAssistantResponse(value: unknown): AssistantResponse {
         : undefined,
     },
   };
+
+  if (grounding && typeof grounding === "object") {
+    const place = Reflect.get(grounding, "place");
+
+    parsedResponse.grounding = {
+      provider: "google_places",
+      required: Reflect.get(grounding, "required") as boolean,
+      status: Reflect.get(grounding, "status") as AssistantGroundingStatus,
+      place:
+        place && typeof place === "object"
+          ? {
+              placeId: Reflect.get(place, "placeId") as string | undefined,
+              displayName: Reflect.get(place, "displayName") as string,
+              formattedAddress: Reflect.get(place, "formattedAddress") as string,
+              googleMapsUri: Reflect.get(place, "googleMapsUri") as string,
+            }
+          : undefined,
+    };
+  }
+
+  return parsedResponse;
 }
 
 export function parseAssistantModelResponse(value: unknown): AssistantModelResponse {

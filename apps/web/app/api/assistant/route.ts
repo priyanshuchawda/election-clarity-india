@@ -37,7 +37,7 @@ export async function POST(request: Request) {
     await assertValidAppCheckToken(request);
     const rateLimitHeaders = await assertAssistantRateLimit(request);
     const payload = await readAndValidateAssistantRequest(request);
-    const response = await buildAssistantReply(payload.question);
+    const response = await buildAssistantReply(payload);
     logAssistantTelemetry(buildAssistantTelemetryEvent(payload.question, response));
 
     return NextResponse.json(response, {

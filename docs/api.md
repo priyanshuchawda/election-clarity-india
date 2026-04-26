@@ -54,6 +54,9 @@ Rate limiting supports two backends:
 
 Redis can be required by setting `REDIS_RATE_LIMIT_REQUIRED=true`.
 
+Google Places grounding for polling guidance is optional and can be enabled with
+`GOOGLE_MAPS_API_KEY` (or `GOOGLE_PLACES_API_KEY`).
+
 ### Request headers
 
 - `Content-Type: application/json`
@@ -169,6 +172,17 @@ Status: `200 OK`
   "runtime": {
     "source": "template",
     "attemptedModels": []
+  },
+  "grounding": {
+    "provider": "google_places",
+    "required": true,
+    "status": "applied",
+    "place": {
+      "placeId": "ChIJi8MeVwS5j4AR3f8wM6v3G8A",
+      "displayName": "Government Girls Senior Secondary School",
+      "formattedAddress": "Civil Lines, Delhi, India",
+      "googleMapsUri": "https://maps.google.com/?cid=1234567890"
+    }
   }
 }
 ```
@@ -191,6 +205,15 @@ Status: `200 OK`
   - `failureReason`: optional runtime failure reason such as
     `missing_api_key`, `capacity`, `quota`, `retryable`, `invalid_config`,
     `terminal`, or `unknown`
+- `grounding`: optional Google Places grounding metadata for location-sensitive
+  polling guidance
+  - `provider`: currently `google_places`
+  - `required`: whether the request required location grounding to satisfy
+    "where/directions" intent
+  - `status`: one of `applied`, `invalid_input`, `unavailable`, or
+    `not_configured`
+  - `place`: included when `status=applied`, contains `displayName`,
+    `formattedAddress`, `googleMapsUri`, and optional `placeId`
 
 ### Error responses
 
