@@ -36,6 +36,7 @@ jobs:
       NEXT_PUBLIC_FIREBASE_MEASUREMENT_ID: ${{ vars.NEXT_PUBLIC_FIREBASE_MEASUREMENT_ID }}
       APP_CHECK_REQUIRED: ${{ vars.APP_CHECK_REQUIRED }}
       FIREBASE_PROJECT_NUMBER: ${{ vars.FIREBASE_PROJECT_NUMBER }}
+      GOOGLE_MAPS_API_KEY: ${{ vars.GOOGLE_MAPS_API_KEY }}
     outputs:
       service_url: ${{ steps.deploy.outputs.service_url }}
       release_tag: ${{ steps.release_meta.outputs.tag }}
@@ -117,6 +118,7 @@ jobs:
           NEXT_PUBLIC_FIREBASE_MEASUREMENT_ID: "${NEXT_PUBLIC_FIREBASE_MEASUREMENT_ID}"
           APP_CHECK_REQUIRED: "${APP_CHECK_REQUIRED:-false}"
           FIREBASE_PROJECT_NUMBER: "${FIREBASE_PROJECT_NUMBER:-713085018491}"
+          GOOGLE_MAPS_API_KEY: "${GOOGLE_MAPS_API_KEY}"
           EOF
 
           gcloud run deploy "${{ steps.config.outputs.service }}" \
