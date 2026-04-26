@@ -1,4 +1,4 @@
-import { parseAssistantRequest } from "@shared/assistant-contracts";
+import { parseAssistantRequest, parseAssistantResponse } from "@shared/assistant-contracts";
 
 describe("assistant request contracts", () => {
   it("parses a legacy question-only request", () => {
@@ -94,5 +94,50 @@ describe("assistant request contracts", () => {
         unknownField: true,
       }),
     ).toThrow(/unrecognized_keys/i);
+  });
+
+  it("parses optional grounding metadata in assistant responses", () => {
+    const parsed = parseAssistantResponse({
+      mode: "scenario",
+      title: "Polling guidance",
+      summary: "Use official sources first.",
+      steps: ["Verify official booth details", "Use maps for navigation"],
+      citations: [
+        {
+          label: "Voters' Services Portal",
+          url: "https://voters.eci.gov.in/",
+        },
+      ],
+      lastUpdated: "2026-04-26",
+      safetyNotice: "Process guidance only.",
+      usedLiveModel: false,
+      runtime: {
+        source: "template",
+        attemptedModels: [],
+      },
+      grounding: {
+        provider: "google_places",
+        required: true,
+        status: "applied",
+        place: {
+          placeId: "place-123",
+          displayName: "Government Girls Senior Secondary School",
+          formattedAddress: "Civil Lines, Delhi, India",
+          googleMapsUri: "https://maps.google.com/?cid=123456",
+        },
+      },
+    });
+
+    expect(parsed.grounding).toEqual({
+      provider: "google_places",
+      required: true,
+      status: "applied",
+      place: {
+        placeId: "place-123",
+        displayName: "Government Girls Senior Secondary School",
+        formattedAddress: "Civil Lines, Delhi, India",
+        googleMapsUri: "https://maps.google.com/?cid=123456",
+      },
+    });
   });
 });

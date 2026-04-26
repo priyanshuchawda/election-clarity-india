@@ -68,3 +68,20 @@ Future implementation work should not start until it can satisfy all of these:
 - official source linkage specified
 - fallback/degraded behavior specified
 - tests planned for source attribution and degraded runtime behavior
+
+## Implemented policy for assistant grounding
+
+The assistant API now treats server-side Google Places grounding as an optional
+augmentation for polling guidance, with deterministic policy gates:
+
+1. grounding is allowed only when all are true:
+   - assistant mode is `guide` or `scenario`
+   - user question is location-sensitive (polling station/booth/route intent)
+   - response includes official-source citation linkage (`eci.gov.in` family)
+2. grounding is marked required when user asks explicit
+   where/directions/nearest/reach wording
+3. if validation fails, key is missing, or Places is unavailable:
+   - assistant response still succeeds
+   - deterministic election guidance remains the authority
+   - grounding metadata records degraded status (`invalid_input`,
+     `not_configured`, `unavailable`)

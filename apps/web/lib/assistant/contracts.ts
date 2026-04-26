@@ -1,6 +1,9 @@
 export type {
   AssistantCitation,
   AssistantConversationTurn,
+  AssistantGroundedPlace,
+  AssistantGroundingMetadata,
+  AssistantGroundingStatus,
   AssistantMode,
   AssistantRequest,
   AssistantRequestContractVersion,
