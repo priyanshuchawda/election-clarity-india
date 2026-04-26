@@ -34,19 +34,22 @@ const sampleQuestions = [
   "Can you tell me who I should vote for?",
 ];
 
+const timestampFormatter = new Intl.DateTimeFormat("en-IN", {
+  month: "short",
+  day: "numeric",
+  hour: "numeric",
+  minute: "2-digit",
+});
+
 function formatTimestamp(timestamp: string) {
-  return new Date(timestamp).toLocaleString("en-IN", {
-    month: "short",
-    day: "numeric",
-    hour: "numeric",
-    minute: "2-digit",
-  });
+  return timestampFormatter.format(new Date(timestamp));
 }
 
 export function SimulatorPlayground() {
   const outputTitleId = useId();
   const outputStatusId = useId();
   const outputHeadingRef = useRef<HTMLHeadingElement | null>(null);
+  const abortControllerRef = useRef<AbortController | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [isPending, startTransition] = useTransition();
   const sessionState = useSyncExternalStore(
@@ -98,31 +101,45 @@ export function SimulatorPlayground() {
     setError(null);
 
     startTransition(async () => {
-      const appCheckToken = await getFirebaseAppCheckToken();
-      const headers: Record<string, string> = {
-        "Content-Type": "application/json",
-      };
-
-      if (appCheckToken) {
-        headers["x-firebase-appcheck"] = appCheckToken;
+      if (abortControllerRef.current) {
+        abortControllerRef.current.abort();
       }
+      abortControllerRef.current = new AbortController();
+      const signal = abortControllerRef.current.signal;
 
-      const response = await fetch("/api/assistant", {
-        method: "POST",
-        headers,
-        body: JSON.stringify({ question: submittedQuestion }),
-      });
+      try {
+        const appCheckToken = await getFirebaseAppCheckToken();
+        const headers: Record<string, string> = {
+          "Content-Type": "application/json",
+        };
 
-      const data = await response.json();
+        if (appCheckToken) {
+          headers["x-firebase-appcheck"] = appCheckToken;
+        }
 
-      if (!response.ok) {
-        setError(data.error ?? "Unable to process the request.");
-        return;
+        const response = await fetch("/api/assistant", {
+          method: "POST",
+          headers,
+          body: JSON.stringify({ question: submittedQuestion }),
+          signal,
+        });
+
+        const data = await response.json();
+
+        if (!response.ok) {
+          setError(data.error ?? "Unable to process the request.");
+          return;
+        }
+
+        updateSimulatorSessionSnapshot((previousState) =>
+          appendHistoryEntryToCurrentSession(previousState, submittedQuestion, data),
+        );
+      } catch (e: unknown) {
+        if (e instanceof Error && e.name === "AbortError") {
+          return;
+        }
+        setError("Unable to process the request.");
       }
-
-      updateSimulatorSessionSnapshot((previousState) =>
-        appendHistoryEntryToCurrentSession(previousState, submittedQuestion, data),
-      );
     });
   }
 
