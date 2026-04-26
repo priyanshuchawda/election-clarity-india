@@ -1,6 +1,17 @@
 name: Release Deploy
 
-on: []
+on:
+  workflow_dispatch:
+    inputs:
+      release_tag:
+        description: Optional release tag to create after a successful deployment
+        required: false
+        type: string
+      create_release:
+        description: Create a GitHub release tag after deployment
+        required: true
+        default: true
+        type: boolean
 
 concurrency:
   group: release-deploy
