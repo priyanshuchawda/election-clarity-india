@@ -18,7 +18,7 @@ import {
   resolveGeminiModelPolicy,
 } from "./gemini-model-policy";
 import { retryGeminiCall } from "./gemini-retry";
-import { globalCostTracker } from "./cost-tracker";
+import { calculateCost, globalCostTracker } from "./cost-tracker";
 
 const safetySettings: SafetySetting[] = [
   {
@@ -112,6 +112,7 @@ export async function maybeEnhanceAssistantResponse(
   let resultText: string | null = null;
   let finalModel: string | null = null;
   let failureReason: ReturnType<typeof classifyGeminiFailure> | undefined;
+  let finalUsage: { inputTokens: number; outputTokens: number; totalCostUSD: number } | undefined;
 
   globalAvailabilityService.resetTurn();
 
@@ -141,6 +142,19 @@ export async function maybeEnhanceAssistantResponse(
           inputTokens: result.usage.promptTokenCount,
           outputTokens: result.usage.candidatesTokenCount,
         });
+
+        finalUsage = {
+          inputTokens: result.usage.promptTokenCount,
+          outputTokens: result.usage.candidatesTokenCount,
+          totalCostUSD: calculateCost(modelToTry, {
+            inputTokens: result.usage.promptTokenCount,
+            outputTokens: result.usage.candidatesTokenCount,
+          }),
+        };
+
+        console.log(
+          `[AssistantRuntime] Model usage recorded: model=${modelToTry} input=${finalUsage.inputTokens} output=${finalUsage.outputTokens} costUSD=$${finalUsage.totalCostUSD.toFixed(6)}`,
+        );
       }
 
       globalAvailabilityService.markModelSuccess(modelToTry);
@@ -182,6 +196,7 @@ export async function maybeEnhanceAssistantResponse(
         source: finalModel === config.primaryModel ? "primary" : "fallback",
         attemptedModels,
         model: finalModel,
+        usage: finalUsage,
       },
     );
   }

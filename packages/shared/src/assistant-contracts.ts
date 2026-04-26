@@ -29,6 +29,11 @@ export interface AssistantRuntimeMetadata {
   attemptedModels: string[];
   model?: string;
   failureReason?: AssistantRuntimeFailureReason;
+  usage?: {
+    inputTokens: number;
+    outputTokens: number;
+    totalCostUSD: number;
+  };
 }
 
 export interface AssistantResponse {
@@ -144,6 +149,16 @@ export const assistantResponseSchema = {
             "terminal",
             "unknown",
           ],
+        },
+        usage: {
+          type: "object",
+          properties: {
+            inputTokens: { type: "number" },
+            outputTokens: { type: "number" },
+            totalCostUSD: { type: "number" },
+          },
+          required: ["inputTokens", "outputTokens", "totalCostUSD"],
+          additionalProperties: false,
         },
       },
       required: ["source", "attemptedModels"],
@@ -416,10 +431,17 @@ export function parseAssistantResponse(value: unknown): AssistantResponse {
     (Reflect.get(runtime, "model") !== undefined &&
       typeof Reflect.get(runtime, "model") !== "string") ||
     (Reflect.get(runtime, "failureReason") !== undefined &&
-      typeof Reflect.get(runtime, "failureReason") !== "string")
+      typeof Reflect.get(runtime, "failureReason") !== "string") ||
+    (Reflect.get(runtime, "usage") !== undefined &&
+      (typeof Reflect.get(runtime, "usage") !== "object" ||
+        typeof Reflect.get(Reflect.get(runtime, "usage") as object, "inputTokens") !== "number" ||
+        typeof Reflect.get(Reflect.get(runtime, "usage") as object, "outputTokens") !== "number" ||
+        typeof Reflect.get(Reflect.get(runtime, "usage") as object, "totalCostUSD") !== "number"))
   ) {
     throw new Error("Assistant response runtime metadata is invalid.");
   }
+
+  const usageRaw = Reflect.get(runtime, "usage") as Record<string, number> | undefined;
 
   return {
     mode: mode as AssistantMode,
@@ -440,6 +462,13 @@ export function parseAssistantResponse(value: unknown): AssistantResponse {
       failureReason: Reflect.get(runtime, "failureReason") as
         | AssistantResponse["runtime"]["failureReason"]
         | undefined,
+      usage: usageRaw
+        ? {
+            inputTokens: usageRaw.inputTokens,
+            outputTokens: usageRaw.outputTokens,
+            totalCostUSD: usageRaw.totalCostUSD,
+          }
+        : undefined,
     },
   };
 }
