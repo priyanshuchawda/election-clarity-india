@@ -367,12 +367,14 @@ export function SimulatorPlayground() {
                     {result.mode.replaceAll("_", " ")}
                   </span>
                   <span className="text-muted-foreground">
-                    {result.runtime.source === "primary" &&
-                      `Primary model: ${result.runtime.model}`}
-                    {result.runtime.source === "fallback" &&
-                      `Fallback model: ${result.runtime.model}`}
-                    {result.runtime.source === "template" && "Template-backed"}
-                    {result.runtime.source === "refusal" && "Refusal mode"}
+                    {result.runtime.source === "primary"
+                      ? `Primary model: ${result.runtime.model}`
+                      : null}
+                    {result.runtime.source === "fallback"
+                      ? `Fallback model: ${result.runtime.model}`
+                      : null}
+                    {result.runtime.source === "template" ? "Template-backed" : null}
+                    {result.runtime.source === "refusal" ? "Refusal mode" : null}
                   </span>
                 </div>
                 <div>

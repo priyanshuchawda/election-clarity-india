@@ -1,6 +1,8 @@
 import { maybeEnhanceAssistantResponse, type GeminiGenerateText } from "./gemini";
 import type { GeminiRuntimeConfig } from "./runtime";
 import type { AssistantResponse } from "./types";
+import type { CostTracker } from "./cost-tracker";
+import type { GeminiModelAvailabilityService } from "./gemini-model-availability";
 
 export function buildAssistantReply(
   question: string,
@@ -8,6 +10,8 @@ export function buildAssistantReply(
   options?: {
     config?: GeminiRuntimeConfig;
     generateText?: GeminiGenerateText;
+    availabilityService?: GeminiModelAvailabilityService;
+    costTracker?: CostTracker;
   },
 ) {
   const base = buildBaseAssistantResponse(question);

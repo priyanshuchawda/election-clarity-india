@@ -1,7 +1,7 @@
-import { GoogleGenAI, HarmBlockThreshold, HarmCategory, type SafetySetting } from "@google/genai";
+import { GoogleGenAI, Type, HarmCategory, HarmBlockThreshold, ThinkingLevel } from "@google/genai";
 
 import { buildAssistantPrompt } from "./prompts";
-import { assistantModelResponseSchema, parseAssistantModelResponse } from "./schemas";
+import { parseAssistantModelResponse } from "./schemas";
 import {
   classifyGeminiFailure,
   createGeminiRuntimeConfig,
@@ -9,7 +9,10 @@ import {
   type GeminiRuntimeConfig,
 } from "./runtime";
 import type { AssistantResponse } from "./types";
-import { createGeminiModelAvailabilityService } from "./gemini-model-availability";
+import {
+  createGeminiModelAvailabilityService,
+  type GeminiModelAvailabilityService,
+} from "./gemini-model-availability";
 import {
   buildGeminiModelPolicyChain,
   classifyGeminiFailureKind,
@@ -18,22 +21,16 @@ import {
   resolveGeminiModelPolicy,
 } from "./gemini-model-policy";
 import { retryGeminiCall } from "./gemini-retry";
-import { calculateCost, globalCostTracker } from "./cost-tracker";
+import { calculateCost, CostTracker } from "./cost-tracker";
 
-const safetySettings: SafetySetting[] = [
-  {
-    category: HarmCategory.HARM_CATEGORY_HATE_SPEECH,
-    threshold: HarmBlockThreshold.BLOCK_LOW_AND_ABOVE,
+const internalGeminiResponseSchema = {
+  type: Type.OBJECT,
+  properties: {
+    title: { type: Type.STRING },
+    summary: { type: Type.STRING },
   },
-  {
-    category: HarmCategory.HARM_CATEGORY_HARASSMENT,
-    threshold: HarmBlockThreshold.BLOCK_LOW_AND_ABOVE,
-  },
-  {
-    category: HarmCategory.HARM_CATEGORY_DANGEROUS_CONTENT,
-    threshold: HarmBlockThreshold.BLOCK_LOW_AND_ABOVE,
-  },
-];
+  required: ["title", "summary"],
+};
 
 export interface GeminiResult {
   text: string;
@@ -44,20 +41,59 @@ export interface GeminiResult {
   };
 }
 
-export type GeminiGenerateText = (model: string, prompt: string) => Promise<GeminiResult>;
+export type GeminiGenerateText = (
+  model: string,
+  prompt: string,
+  systemInstruction?: string,
+) => Promise<GeminiResult>;
+
+let sharedGenAIClient: GoogleGenAI | null = null;
+let sharedGenAIConfigKey: string | null = null;
+
+function getSharedGenAIClient(config: GeminiRuntimeConfig): GoogleGenAI {
+  if (sharedGenAIClient && sharedGenAIConfigKey === config.apiKey) {
+    return sharedGenAIClient;
+  }
+  sharedGenAIClient = new GoogleGenAI({ apiKey: config.apiKey });
+  sharedGenAIConfigKey = config.apiKey;
+  return sharedGenAIClient;
+}
 
 function createGeminiGenerateText(config: GeminiRuntimeConfig): GeminiGenerateText {
-  const ai = new GoogleGenAI({ apiKey: config.apiKey });
+  const ai = getSharedGenAIClient(config);
 
-  return async (model, prompt) => {
+  return async (model, prompt, sysInstruction) => {
+    const isGemini3 = model.includes("gemini-3");
+
+    // Add built-in Google Search tool for Gemini 3
+    const tools = isGemini3 ? [{ googleSearch: {} }] : undefined;
+    const toolConfig = isGemini3 ? { includeServerSideToolInvocations: true } : undefined;
+
     const response = await ai.models.generateContent({
       model,
       contents: prompt,
       config: {
-        temperature: 0.2,
+        systemInstruction: sysInstruction,
+        temperature: isGemini3 ? 1.0 : 0.2,
         responseMimeType: "application/json",
-        responseJsonSchema: assistantModelResponseSchema,
-        safetySettings,
+        responseJsonSchema: internalGeminiResponseSchema,
+        tools,
+        toolConfig,
+        safetySettings: [
+          {
+            category: HarmCategory.HARM_CATEGORY_HATE_SPEECH,
+            threshold: HarmBlockThreshold.BLOCK_LOW_AND_ABOVE,
+          },
+          {
+            category: HarmCategory.HARM_CATEGORY_HARASSMENT,
+            threshold: HarmBlockThreshold.BLOCK_LOW_AND_ABOVE,
+          },
+          {
+            category: HarmCategory.HARM_CATEGORY_DANGEROUS_CONTENT,
+            threshold: HarmBlockThreshold.BLOCK_LOW_AND_ABOVE,
+          },
+        ],
+        thinkingConfig: isGemini3 ? { thinkingLevel: ThinkingLevel.LOW } : { thinkingBudget: 1024 },
       },
     });
 
@@ -78,19 +114,14 @@ function createGeminiGenerateText(config: GeminiRuntimeConfig): GeminiGenerateTe
   };
 }
 
-const globalAvailabilityService = createGeminiModelAvailabilityService();
-
-export function resetAssistantRuntime() {
-  globalAvailabilityService.reset();
-  globalCostTracker.reset();
-}
-
 export async function maybeEnhanceAssistantResponse(
   question: string,
   draftResponse: AssistantResponse,
   options?: {
     config?: GeminiRuntimeConfig;
     generateText?: GeminiGenerateText;
+    availabilityService?: GeminiModelAvailabilityService;
+    costTracker?: CostTracker;
   },
 ) {
   const config = options?.config ?? createGeminiRuntimeConfig();
@@ -109,15 +140,19 @@ export async function maybeEnhanceAssistantResponse(
   const modelChain = config.modelChain;
   const policyChain = buildGeminiModelPolicyChain(modelChain);
 
+  const availabilityService =
+    options?.availabilityService ?? createGeminiModelAvailabilityService();
+  const costTracker = options?.costTracker ?? new CostTracker();
+
   let resultText: string | null = null;
   let finalModel: string | null = null;
   let failureReason: ReturnType<typeof classifyGeminiFailure> | undefined;
   let finalUsage: { inputTokens: number; outputTokens: number; totalCostUSD: number } | undefined;
 
-  globalAvailabilityService.resetTurn();
+  availabilityService.resetTurn();
 
   while (attemptedModels.length < modelChain.length) {
-    const modelToTry = globalAvailabilityService.selectFirstAvailableModel(modelChain, {
+    const modelToTry = availabilityService.selectFirstAvailableModel(modelChain, {
       attemptedModels: new Set(attemptedModels),
     });
 
@@ -126,19 +161,22 @@ export async function maybeEnhanceAssistantResponse(
     }
 
     attemptedModels.push(modelToTry);
-    const modelHealth = globalAvailabilityService.getModelHealth(modelToTry);
+    const modelHealth = availabilityService.getModelHealth(modelToTry);
 
     if (modelHealth.status === "sticky_retry") {
-      globalAvailabilityService.consumeStickyAttempt(modelToTry);
+      availabilityService.consumeStickyAttempt(modelToTry);
     }
 
     try {
-      const result = await retryGeminiCall(() => generateText(modelToTry, prompt), {
-        maxAttempts: 3,
-      });
+      const result = await retryGeminiCall(
+        () => generateText(modelToTry, prompt.prompt, prompt.systemInstruction),
+        {
+          maxAttempts: 3,
+        },
+      );
 
       if (result.usage) {
-        globalCostTracker.recordUsage(modelToTry, {
+        costTracker.recordUsage(modelToTry, {
           inputTokens: result.usage.promptTokenCount,
           outputTokens: result.usage.candidatesTokenCount,
         });
@@ -152,16 +190,17 @@ export async function maybeEnhanceAssistantResponse(
           }),
         };
 
-        console.log(
+        console.info(
           `[AssistantRuntime] Model usage recorded: model=${modelToTry} input=${finalUsage.inputTokens} output=${finalUsage.outputTokens} costUSD=$${finalUsage.totalCostUSD.toFixed(6)}`,
         );
       }
 
-      globalAvailabilityService.markModelSuccess(modelToTry);
+      availabilityService.markModelSuccess(modelToTry);
       resultText = result.text;
       finalModel = modelToTry;
       break;
     } catch (error) {
+      console.error("[AssistantRuntime] Gemini generation error:", error);
       failureReason = classifyGeminiFailure(error);
 
       const policy = resolveGeminiModelPolicy(policyChain, modelToTry);
@@ -169,11 +208,11 @@ export async function maybeEnhanceAssistantResponse(
       const fallbackAction = resolveGeminiFailureAction(policy, failureKind);
       const transition = resolveGeminiFailureTransition(policy, failureKind);
 
-      globalAvailabilityService.markModelFailure(modelToTry, error, {
+      availabilityService.markModelFailure(modelToTry, error, {
         transition,
       });
 
-      const failedModelHealth = globalAvailabilityService.getModelHealth(modelToTry);
+      const failedModelHealth = availabilityService.getModelHealth(modelToTry);
       const shouldTryNextModel =
         fallbackAction === "silent" || failedModelHealth.status !== "healthy";
 
@@ -184,7 +223,32 @@ export async function maybeEnhanceAssistantResponse(
   }
 
   if (resultText && finalModel) {
-    const narratedResponse = parseAssistantModelResponse(JSON.parse(resultText));
+    let narratedResponse;
+    try {
+      const rawOutput = JSON.parse(resultText);
+      const mergedResponse = {
+        mode: draftResponse.mode,
+        title: rawOutput.title,
+        summary: rawOutput.summary,
+        steps: draftResponse.steps,
+        citations: draftResponse.citations,
+        lastUpdated: draftResponse.lastUpdated,
+        safetyNotice: draftResponse.safetyNotice,
+      };
+      narratedResponse = parseAssistantModelResponse(mergedResponse);
+    } catch (err) {
+      console.error(
+        "[AssistantRuntime] Failed to parse model response:",
+        err,
+        "Raw Output:",
+        resultText,
+      );
+      return withAssistantRuntime(draftResponse, {
+        source: "template",
+        attemptedModels,
+        failureReason: "unknown",
+      });
+    }
 
     return withAssistantRuntime(
       {

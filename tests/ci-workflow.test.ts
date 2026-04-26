@@ -3,7 +3,7 @@ import { readFileSync, existsSync } from "fs";
 import { resolve } from "path";
 
 describe.skip("CI workflow configuration", () => {
-  const ciPath = resolve(__dirname, "../.github/workflows/ci.yml");
+  const ciPath = resolve(__dirname, "../.github/workflows/ci.yml.disabled");
   const content = readFileSync(ciPath, "utf-8");
 
   it("ci.yml should exist", () => {

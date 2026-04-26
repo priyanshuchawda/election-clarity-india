@@ -162,19 +162,37 @@ async function consumeRedisBucket({
 }): Promise<RateLimitState> {
   const { maxRequests, windowMs } = getRateLimitPolicy(bucket);
   const key = getBucketKey(bucket, clientKey);
-  const countResult = await runRedisCommand(["INCR", key]);
-  const count = Number(countResult ?? 0);
+
+  // Pipeline:
+  // 1. INCR the counter
+  // 2. PEXPIRE to set TTL (only if it has no TTL, but Upstash REST might not support NX for PEXPIRE easily,
+  //    so we just use PTTL first or conditionally. Actually, to keep it atomic without Lua:
+  // We can just INCR, PTTL, and if PTTL is -1, set PEXPIRE.
+  // Wait, if we use a Lua script it's truly atomic.
+  // Since we're trying to optimize round trips, pipeline is 1 roundtrip.
+
+  // Lua script approach is better for atomicity:
+  // "local count = redis.call('INCR', KEYS[1]); if count == 1 then redis.call('PEXPIRE', KEYS[1], ARGV[1]); end; local pttl = redis.call('PTTL', KEYS[1]); return {count, pttl}"
+  // Let's stick to the simplest pipeline if Upstash supports Lua. Upstash supports EVAL.
+
+  const luaScript = `
+    local count = redis.call('INCR', KEYS[1])
+    if count == 1 then
+      redis.call('PEXPIRE', KEYS[1], ARGV[1])
+    end
+    local ttl = redis.call('PTTL', KEYS[1])
+    return {count, ttl}
+  `;
+
+  const evalResult = await runRedisCommand(["EVAL", luaScript, "1", key, String(windowMs)]);
+  const evalArray = evalResult as unknown as [number | null | undefined, number | null | undefined];
+  const count = Number(evalArray?.[0] ?? 0);
+  const ttl = Number(evalArray?.[1] ?? -1);
 
   if (!Number.isFinite(count) || count <= 0) {
     throw new Error("Redis rate limiter returned an invalid counter value.");
   }
 
-  if (count === 1) {
-    await runRedisCommand(["PEXPIRE", key, String(windowMs)]);
-  }
-
-  const pttlResult = await runRedisCommand(["PTTL", key]);
-  const ttl = Number(pttlResult ?? -1);
   const ttlMs = Number.isFinite(ttl) && ttl > 0 ? ttl : windowMs;
   const resetAt = now + ttlMs;
 

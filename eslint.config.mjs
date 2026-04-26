@@ -78,6 +78,8 @@ const eslintConfig = defineConfig([
     "next-env.d.ts",
     "gemini-cli/**",
     "scn/**",
+    ".agent/**",
+    ".agents/**",
   ]),
 ]);
 

@@ -3,7 +3,7 @@ import { readFileSync } from "fs";
 import { resolve } from "path";
 
 describe("hosted CodeQL workflow policy", () => {
-  const ci = readFileSync(resolve(__dirname, "../.github/workflows/ci.yml"), "utf-8");
+  const ci = readFileSync(resolve(__dirname, "../.github/workflows/ci.yml.disabled"), "utf-8");
 
   it("should not have a hosted codeql job", () => {
     expect(ci).not.toContain("codeql:");

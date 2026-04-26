@@ -9,6 +9,9 @@ export interface AssistantTelemetryEvent {
   attemptedModels: string[];
   questionLength: number;
   isRefusal: boolean;
+  inputTokens?: number;
+  outputTokens?: number;
+  totalCostUSD?: number;
 }
 
 export function buildAssistantTelemetryEvent(
@@ -24,6 +27,9 @@ export function buildAssistantTelemetryEvent(
     attemptedModels: response.runtime.attemptedModels,
     questionLength: question.length,
     isRefusal: response.mode === "refusal",
+    inputTokens: response.runtime.usage?.inputTokens,
+    outputTokens: response.runtime.usage?.outputTokens,
+    totalCostUSD: response.runtime.usage?.totalCostUSD,
   };
 }
 
