@@ -3,13 +3,13 @@
   "title": "Checking facts about election processes",
   "runtime": {
     "source": "fallback",
-    "attemptedModels": [
-      "gemini-3-flash-preview",
-      "gemini-2.5-flash"
-    ],
-    "model": "gemini-2.5-flash"
+    "attemptedModels": ["gemini-3-flash-preview", "gemini-2.5-flash"],
+    "model": "gemini-2.5-flash",
+    "usage": {
+      "inputTokens": 120,
+      "outputTokens": 60,
+      "totalCostUSD": 0.000036
+    }
   },
-  "citations": [
-    "ECI Myth vs Reality"
-  ]
+  "citations": ["ECI Myth vs Reality"]
 }

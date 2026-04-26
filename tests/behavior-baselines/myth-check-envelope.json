@@ -10,7 +10,12 @@
   "runtime": {
     "source": "primary",
     "attemptedModels": ["gemini-3-flash-preview"],
-    "model": "gemini-3-flash-preview"
+    "model": "gemini-3-flash-preview",
+    "usage": {
+      "inputTokens": 100,
+      "outputTokens": 50,
+      "totalCostUSD": 0.0000225
+    }
   },
   "citations": ["ECI Myth vs Reality"]
 }

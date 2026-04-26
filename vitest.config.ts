@@ -11,7 +11,7 @@ export default defineConfig({
     globals: true,
     testTimeout: 15_000,
     setupFiles: ["./tests/setup.ts"],
-    exclude: ["e2e/**", "node_modules/**", ".next/**", "gemini-cli/**", "scn/**"],
+    exclude: ["e2e/**", "**/node_modules/**", "**/.next/**", "gemini-cli/**", "scn/**"],
     coverage: {
       provider: "v8",
       reporter: ["text", "html", "lcov"],
