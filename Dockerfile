@@ -10,8 +10,7 @@ COPY packages/shared/package.json ./packages/shared/package.json
 COPY packages/assistant-runtime/package.json ./packages/assistant-runtime/package.json
 RUN pnpm install --frozen-lockfile
 
-FROM base AS builder
-COPY --from=deps /app/node_modules ./node_modules
+FROM deps AS builder
 COPY . .
 RUN pnpm build
 
