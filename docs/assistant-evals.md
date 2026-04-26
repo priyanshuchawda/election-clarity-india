@@ -14,6 +14,12 @@ but to adopt the same mindset:
 pnpm test:evals
 ```
 
+Run live-model evals (used by nightly workflow):
+
+```bash
+pnpm test:evals:live
+```
+
 ## Behavior baselines
 
 For the highest-risk stable assistant envelopes, use:
@@ -47,6 +53,7 @@ Current baseline files live in:
 - expected runtime source
 - expected citation labels
 - required phrasing that proves the answer shape
+- anchor coverage threshold to catch significant response drift
 - forbidden phrasing for refusal/adversarial cases
 
 ## When to add cases
@@ -63,3 +70,6 @@ Add or update evals when:
 These evals validate the app's deterministic assistant behavior and refusal
 patterns. They do not replace live-model quality review or broader
 production-traffic observation.
+
+Nightly live evals run in GitHub Actions via `.github/workflows/evals-nightly.yml`
+and fail when baseline anchor coverage drops below per-case thresholds.
