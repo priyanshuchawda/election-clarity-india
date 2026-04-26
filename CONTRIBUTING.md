@@ -42,6 +42,11 @@ Use issue-link keywords such as:
 - `pnpm build`
 - `pnpm test:e2e`
 
+## Local Agent Skills (Mandatory)
+
+- This repository maintains strict local custom skills in `.agent/skills` (and `.agents/skills`).
+- These skills MUST be loaded and adhered to by any AI or human contributor before proposing architectural changes or making systemic refactors.
+
 ## Workspace boundaries
 
 - package code under `packages/` must not import app-local modules from `apps/web`

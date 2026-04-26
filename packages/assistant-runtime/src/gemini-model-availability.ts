@@ -17,11 +17,7 @@ const TERMINAL_MODEL_MESSAGE_PATTERNS = [
   /model.+does not exist/i,
 ];
 
-type GeminiModelHealthStatus =
-  | "healthy"
-  | "cooldown"
-  | "sticky_retry"
-  | "terminal";
+type GeminiModelHealthStatus = "healthy" | "cooldown" | "sticky_retry" | "terminal";
 
 type GeminiModelHealth = {
   cooldownRemainingMs?: number;
@@ -42,11 +38,7 @@ type MarkModelFailureOptions = {
 type GeminiModelAvailabilityService = {
   consumeStickyAttempt: (model: string) => void;
   getModelHealth: (model: string) => GeminiModelHealth;
-  markModelFailure: (
-    model: string,
-    error: unknown,
-    options?: MarkModelFailureOptions,
-  ) => void;
+  markModelFailure: (model: string, error: unknown, options?: MarkModelFailureOptions) => void;
   markModelSuccess: (model: string) => void;
   resetTurn: () => void;
   reset: () => void;
@@ -101,9 +93,7 @@ function isTerminalGeminiModelError(error: unknown) {
     return false;
   }
 
-  return TERMINAL_MODEL_MESSAGE_PATTERNS.some((pattern) =>
-    pattern.test(error.message),
-  );
+  return TERMINAL_MODEL_MESSAGE_PATTERNS.some((pattern) => pattern.test(error.message));
 }
 
 function defaultTransientModelError(error: unknown) {
@@ -217,11 +207,44 @@ function createGeminiModelAvailabilityService({
     });
   }
 
-  function markModelFailure(
-    model: string,
-    error: unknown,
-    options: MarkModelFailureOptions = {},
-  ) {
+  function handleTerminalTransition(model: string, nowMs: number, error: unknown) {
+    modelStates.set(model, {
+      reason: readErrorMessage(error),
+      status: "terminal",
+      updatedAtMs: nowMs,
+    });
+  }
+
+  function handleCooldownTransition(model: string, nowMs: number, error: unknown) {
+    const retryAfterMs = getGeminiRetryAfterMs(error);
+    const appliedCooldownMs = Math.max(cooldownMs, retryAfterMs ?? 0);
+
+    modelStates.set(model, {
+      availableAfterMs: nowMs + appliedCooldownMs,
+      reason: readErrorMessage(error),
+      status: "cooldown",
+      updatedAtMs: nowMs,
+    });
+  }
+
+  function handleStickyRetryTransition(model: string, nowMs: number, error: unknown) {
+    const currentState = resolveModelState(model);
+
+    if (currentState?.status === "terminal") {
+      return;
+    }
+
+    const consumed = currentState?.status === "sticky_retry" ? currentState.consumed : false;
+
+    modelStates.set(model, {
+      consumed,
+      reason: readErrorMessage(error),
+      status: "sticky_retry",
+      updatedAtMs: nowMs,
+    });
+  }
+
+  function markModelFailure(model: string, error: unknown, options: MarkModelFailureOptions = {}) {
     const nowMs = now();
 
     const transition =
@@ -233,44 +256,15 @@ function createGeminiModelAvailabilityService({
       });
 
     if (transition === "terminal") {
-      modelStates.set(model, {
-        reason: readErrorMessage(error),
-        status: "terminal",
-        updatedAtMs: nowMs,
-      });
-      return;
+      return handleTerminalTransition(model, nowMs, error);
     }
 
     if (transition === "cooldown") {
-      const retryAfterMs = getGeminiRetryAfterMs(error);
-      const appliedCooldownMs = Math.max(cooldownMs, retryAfterMs ?? 0);
-
-      modelStates.set(model, {
-        availableAfterMs: nowMs + appliedCooldownMs,
-        reason: readErrorMessage(error),
-        status: "cooldown",
-        updatedAtMs: nowMs,
-      });
-      return;
+      return handleCooldownTransition(model, nowMs, error);
     }
 
     if (transition === "sticky_retry") {
-      const currentState = resolveModelState(model);
-
-      if (currentState?.status === "terminal") {
-        return;
-      }
-
-      const consumed =
-        currentState?.status === "sticky_retry" ? currentState.consumed : false;
-
-      modelStates.set(model, {
-        consumed,
-        reason: readErrorMessage(error),
-        status: "sticky_retry",
-        updatedAtMs: nowMs,
-      });
-      return;
+      return handleStickyRetryTransition(model, nowMs, error);
     }
 
     modelStates.delete(model);

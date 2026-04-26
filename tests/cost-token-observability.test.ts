@@ -1,5 +1,5 @@
 import { calculateCost, CostTracker, globalCostTracker } from "@assistant-runtime/cost-tracker";
-import { maybeEnhanceAssistantResponse, resetAssistantRuntime } from "@/lib/ai/gemini";
+import { maybeEnhanceAssistantResponse } from "@/lib/ai/gemini";
 import { getGeminiRuntimeConfig, withAssistantRuntime } from "@/lib/ai/runtime";
 import type { AssistantResponse } from "@/lib/ai/types";
 
@@ -149,18 +149,17 @@ describe("cost tracker", () => {
 });
 
 describe("cost observability integration", () => {
-  beforeEach(() => {
-    resetAssistantRuntime();
-  });
-
-  it("records usage in globalCostTracker after a successful Gemini call", async () => {
+  it("records usage in provided costTracker after a successful Gemini call", async () => {
     const config = {
       ...getGeminiRuntimeConfig(),
       apiKey: "test-key",
     };
 
+    const costTracker = new CostTracker();
+
     await maybeEnhanceAssistantResponse("Explain VVPAT", baseResponse, {
       config,
+      costTracker,
       generateText: async () => ({
         text: JSON.stringify(
           withAssistantRuntime(baseResponse, {
@@ -177,7 +176,7 @@ describe("cost observability integration", () => {
       }),
     });
 
-    const usage = globalCostTracker.getTotalUsage();
+    const usage = costTracker.getTotalUsage();
     expect(usage[config.primaryModel]).toBeDefined();
     expect(usage[config.primaryModel].inputTokens).toBe(150);
     expect(usage[config.primaryModel].outputTokens).toBe(75);
@@ -246,7 +245,7 @@ describe("cost observability integration", () => {
   });
 
   it("logs usage to console on successful model call", async () => {
-    const consoleSpy = vi.spyOn(console, "log").mockImplementation(() => undefined);
+    const consoleSpy = vi.spyOn(console, "info").mockImplementation(() => undefined);
 
     const config = {
       ...getGeminiRuntimeConfig(),

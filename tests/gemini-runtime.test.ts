@@ -4,7 +4,7 @@ import {
   shouldAttemptFallback,
   withAssistantRuntime,
 } from "@/lib/ai/runtime";
-import { maybeEnhanceAssistantResponse, resetAssistantRuntime } from "@/lib/ai/gemini";
+import { maybeEnhanceAssistantResponse } from "@/lib/ai/gemini";
 import type { AssistantResponse } from "@/lib/ai/types";
 
 const baseResponse: AssistantResponse = {
@@ -28,10 +28,6 @@ const baseResponse: AssistantResponse = {
 };
 
 describe("gemini runtime policy", () => {
-  beforeEach(() => {
-    resetAssistantRuntime();
-  });
-
   it("classifies quota, capacity, invalid config, and retryable failures", () => {
     expect(
       classifyGeminiFailure(new Error('{"error":{"code":429,"status":"RESOURCE_EXHAUSTED"}}')),

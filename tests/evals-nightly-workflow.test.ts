@@ -4,7 +4,7 @@ import { resolve } from "node:path";
 
 describe("evals nightly workflow", () => {
   const workflow = readFileSync(
-    resolve(__dirname, "../.github/workflows/evals-nightly.yml"),
+    resolve(__dirname, "../.github/workflows/evals-nightly.yml.disabled"),
     "utf8",
   );
 

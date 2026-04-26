@@ -3,7 +3,7 @@ import { resolve } from "node:path";
 
 describe.skip("release deploy workflow", () => {
   const workflow = readFileSync(
-    resolve(__dirname, "../.github/workflows/release-deploy.yml"),
+    resolve(__dirname, "../.github/workflows/release-deploy.yml.disabled"),
     "utf-8",
   );
 
