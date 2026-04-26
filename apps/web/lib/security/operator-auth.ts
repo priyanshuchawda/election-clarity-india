@@ -13,9 +13,15 @@ const FIRESTORE_DATABASE_ID = "(default)";
 const DEFAULT_JWKS_CACHE_TTL_MS = 3_600_000;
 const OPERATOR_ROLE_SET = new Set(["operator", "admin"] as const);
 
-type JsonWebKeyWithKid = CryptoJsonWebKey & {
-  kid?: string;
-};
+const HTTP_UNAUTHORIZED = 401;
+const HTTP_FORBIDDEN = 403;
+const HTTP_INTERNAL_ERROR = 500;
+const HTTP_BAD_GATEWAY = 502;
+const HTTP_SERVICE_UNAVAILABLE = 503;
+const MS_PER_SECOND = 1000;
+const MAX_AGE_TOLERANCE_MS = 60_000;
+
+type JsonWebKeyWithKid = CryptoJsonWebKey & { kid?: string };
 
 type FirebaseTokenPayload = {
   aud?: string;
@@ -52,22 +58,19 @@ let jwksCache: JwksCache | null = null;
 function decodeBase64Url(input: string) {
   const normalized = input.replace(/-/g, "+").replace(/_/g, "/");
   const padding = normalized.length % 4 === 0 ? "" : "=".repeat(4 - (normalized.length % 4));
-
   return Buffer.from(`${normalized}${padding}`, "base64");
 }
 
 function parseCacheMaxAge(cacheControl: string | null) {
-  if (!cacheControl) {
-    return DEFAULT_JWKS_CACHE_TTL_MS;
-  }
+  if (!cacheControl) return DEFAULT_JWKS_CACHE_TTL_MS;
 
   const match = cacheControl.match(/max-age=(\d+)/i);
   const maxAgeSeconds = match
     ? Number.parseInt(match[1] ?? "0", 10)
-    : DEFAULT_JWKS_CACHE_TTL_MS / 1000;
+    : DEFAULT_JWKS_CACHE_TTL_MS / MS_PER_SECOND;
 
   return Number.isFinite(maxAgeSeconds) && maxAgeSeconds > 0
-    ? maxAgeSeconds * 1000
+    ? maxAgeSeconds * MS_PER_SECOND
     : DEFAULT_JWKS_CACHE_TTL_MS;
 }
 
@@ -76,7 +79,7 @@ function parseJwtSegment<TValue>(segment: string, segmentName: "header" | "paylo
     return JSON.parse(decodeBase64Url(segment).toString("utf8")) as TValue;
   } catch {
     throw new AssistantRouteError(
-      401,
+      HTTP_UNAUTHORIZED,
       "invalid_operator_token",
       `Malformed operator token ${segmentName}.`,
     );
@@ -85,92 +88,83 @@ function parseJwtSegment<TValue>(segment: string, segmentName: "header" | "paylo
 
 function readBearerToken(request: Request) {
   const authorization = request.headers.get("authorization")?.trim();
-
-  if (!authorization) {
-    return null;
-  }
+  if (!authorization) return null;
 
   const [scheme, token] = authorization.split(" ");
-
-  if (scheme?.toLowerCase() !== "bearer" || !token) {
-    return null;
-  }
+  if (scheme?.toLowerCase() !== "bearer" || !token) return null;
 
   return token.trim();
 }
 
 function verifyJwtSignature(token: string, jwk: CryptoJsonWebKey) {
   const [headerSegment, payloadSegment, signatureSegment] = token.split(".");
-
-  if (!headerSegment || !payloadSegment || !signatureSegment) {
-    return false;
-  }
+  if (!headerSegment || !payloadSegment || !signatureSegment) return false;
 
   const verifierInput = Buffer.from(`${headerSegment}.${payloadSegment}`);
   const signature = decodeBase64Url(signatureSegment);
-  const publicKey = createPublicKey({
-    format: "jwk",
-    key: jwk,
-  });
+  const publicKey = createPublicKey({ format: "jwk", key: jwk });
 
   return verifySignature("RSA-SHA256", verifierInput, publicKey, signature);
 }
 
-function assertFirebaseClaims(payload: FirebaseTokenPayload, projectId: string, now: number) {
-  const issuer = `https://securetoken.google.com/${projectId}`;
-  const expiry = typeof payload.exp === "number" ? payload.exp * 1000 : 0;
-  const issuedAt = typeof payload.iat === "number" ? payload.iat * 1000 : 0;
-  const authTime = typeof payload.auth_time === "number" ? payload.auth_time * 1000 : 0;
-  const uid = payload.user_id ?? payload.sub;
-
-  if (payload.aud !== projectId) {
-    throw new AssistantRouteError(
-      401,
-      "invalid_operator_token",
-      "Operator token audience mismatch.",
-    );
-  }
-
-  if (payload.iss !== issuer) {
-    throw new AssistantRouteError(401, "invalid_operator_token", "Operator token issuer mismatch.");
-  }
-
-  if (!uid || typeof uid !== "string") {
-    throw new AssistantRouteError(401, "invalid_operator_token", "Operator token subject missing.");
-  }
+function validateTokenTimeConstraints(payload: FirebaseTokenPayload, now: number) {
+  const expiry = typeof payload.exp === "number" ? payload.exp * MS_PER_SECOND : 0;
+  const issuedAt = typeof payload.iat === "number" ? payload.iat * MS_PER_SECOND : 0;
+  const authTime = typeof payload.auth_time === "number" ? payload.auth_time * MS_PER_SECOND : 0;
 
   if (expiry <= now) {
-    throw new AssistantRouteError(401, "invalid_operator_token", "Operator token has expired.");
-  }
-
-  if (issuedAt > now + 60_000) {
     throw new AssistantRouteError(
-      401,
+      HTTP_UNAUTHORIZED,
+      "invalid_operator_token",
+      "Operator token has expired.",
+    );
+  }
+  if (issuedAt > now + MAX_AGE_TOLERANCE_MS) {
+    throw new AssistantRouteError(
+      HTTP_UNAUTHORIZED,
       "invalid_operator_token",
       "Operator token issued-at invalid.",
     );
   }
-
-  if (authTime > now + 60_000) {
+  if (authTime > now + MAX_AGE_TOLERANCE_MS) {
     throw new AssistantRouteError(
-      401,
+      HTTP_UNAUTHORIZED,
       "invalid_operator_token",
       "Operator token auth_time invalid.",
     );
   }
 }
 
-function parseOperatorRole(payload: unknown): OperatorRole | null {
-  if (!payload || typeof payload !== "object") {
-    return null;
+function assertFirebaseClaims(payload: FirebaseTokenPayload, projectId: string, now: number) {
+  const issuer = `https://securetoken.google.com/${projectId}`;
+  const uid = payload.user_id ?? payload.sub;
+
+  if (payload.aud !== projectId) {
+    throw new AssistantRouteError(
+      HTTP_UNAUTHORIZED,
+      "invalid_operator_token",
+      "Operator token audience mismatch.",
+    );
+  }
+  if (payload.iss !== issuer) {
+    throw new AssistantRouteError(
+      HTTP_UNAUTHORIZED,
+      "invalid_operator_token",
+      "Operator token issuer mismatch.",
+    );
+  }
+  if (!uid || typeof uid !== "string") {
+    throw new AssistantRouteError(
+      HTTP_UNAUTHORIZED,
+      "invalid_operator_token",
+      "Operator token subject missing.",
+    );
   }
 
-  const fields = (payload as { fields?: Record<string, unknown> }).fields;
+  validateTokenTimeConstraints(payload, now);
+}
 
-  if (!fields || typeof fields !== "object") {
-    return null;
-  }
-
+function extractRoleFromFields(fields: Record<string, unknown>): OperatorRole | null {
   const roleField = fields.role;
   const activeField = fields.active;
   const role =
@@ -185,8 +179,49 @@ function parseOperatorRole(payload: unknown): OperatorRole | null {
   if (!role || !isActive || !OPERATOR_ROLE_SET.has(role as OperatorRole)) {
     return null;
   }
-
   return role as OperatorRole;
+}
+
+function parseOperatorRole(payload: unknown): OperatorRole | null {
+  if (!payload || typeof payload !== "object") return null;
+
+  const fields = (payload as { fields?: Record<string, unknown> }).fields;
+  if (!fields || typeof fields !== "object") return null;
+
+  return extractRoleFromFields(fields);
+}
+
+async function fetchJwksResponse(fetchImpl: typeof fetch): Promise<Response> {
+  let response: Response;
+  try {
+    response = await fetchImpl(FIREBASE_JWKS_URL);
+  } catch {
+    throw new AssistantRouteError(
+      HTTP_BAD_GATEWAY,
+      "operator_auth_unavailable",
+      "Unable to fetch Firebase signing keys.",
+    );
+  }
+  if (!response.ok) {
+    throw new AssistantRouteError(
+      HTTP_BAD_GATEWAY,
+      "operator_auth_unavailable",
+      "Unable to fetch Firebase signing keys.",
+    );
+  }
+  return response;
+}
+
+async function parseJwksPayload(response: Response): Promise<{ keys?: JsonWebKeyWithKid[] }> {
+  try {
+    return (await response.json()) as { keys?: JsonWebKeyWithKid[] };
+  } catch {
+    throw new AssistantRouteError(
+      HTTP_BAD_GATEWAY,
+      "operator_auth_unavailable",
+      "Firebase signing keys payload was invalid.",
+    );
+  }
 }
 
 async function getJwks({
@@ -197,49 +232,17 @@ async function getJwks({
     return jwksCache.keysById;
   }
 
-  let response: Response;
-
-  try {
-    response = await fetchImpl(FIREBASE_JWKS_URL);
-  } catch {
-    throw new AssistantRouteError(
-      502,
-      "operator_auth_unavailable",
-      "Unable to fetch Firebase signing keys.",
-    );
-  }
-
-  if (!response.ok) {
-    throw new AssistantRouteError(
-      502,
-      "operator_auth_unavailable",
-      "Unable to fetch Firebase signing keys.",
-    );
-  }
-
-  let payload: { keys?: JsonWebKeyWithKid[] };
-
-  try {
-    payload = (await response.json()) as { keys?: JsonWebKeyWithKid[] };
-  } catch {
-    throw new AssistantRouteError(
-      502,
-      "operator_auth_unavailable",
-      "Firebase signing keys payload was invalid.",
-    );
-  }
+  const response = await fetchJwksResponse(fetchImpl);
+  const payload = await parseJwksPayload(response);
 
   const keysById = new Map<string, JsonWebKeyWithKid>();
-
   for (const key of payload.keys ?? []) {
-    if (key.kid) {
-      keysById.set(key.kid, key);
-    }
+    if (key.kid) keysById.set(key.kid, key);
   }
 
   if (keysById.size === 0) {
     throw new AssistantRouteError(
-      502,
+      HTTP_BAD_GATEWAY,
       "operator_auth_unavailable",
       "Firebase signing keys payload was empty.",
     );
@@ -251,6 +254,32 @@ async function getJwks({
   };
 
   return keysById;
+}
+
+async function fetchFirestoreDocument(
+  projectId: string,
+  uid: string,
+  idToken: string,
+  roleCollection: string,
+  fetchImpl: typeof fetch,
+): Promise<Response> {
+  const collectionPath = encodeURIComponent(roleCollection);
+  const firestoreUrl =
+    `https://firestore.googleapis.com/v1/projects/${encodeURIComponent(projectId)}` +
+    `/databases/${encodeURIComponent(FIRESTORE_DATABASE_ID)}` +
+    `/documents/${collectionPath}/${encodeURIComponent(uid)}`;
+
+  try {
+    return await fetchImpl(firestoreUrl, {
+      headers: { authorization: `Bearer ${idToken}` },
+    });
+  } catch {
+    throw new AssistantRouteError(
+      HTTP_BAD_GATEWAY,
+      "operator_auth_unavailable",
+      "Unable to read operator role document.",
+    );
+  }
 }
 
 async function getOperatorRoleFromFirestore({
@@ -266,41 +295,107 @@ async function getOperatorRoleFromFirestore({
   roleCollection: string;
   fetchImpl: typeof fetch;
 }) {
-  const collectionPath = encodeURIComponent(roleCollection);
-  const firestoreUrl =
-    `https://firestore.googleapis.com/v1/projects/${encodeURIComponent(projectId)}` +
-    `/databases/${encodeURIComponent(FIRESTORE_DATABASE_ID)}` +
-    `/documents/${collectionPath}/${encodeURIComponent(uid)}`;
+  const response = await fetchFirestoreDocument(projectId, uid, idToken, roleCollection, fetchImpl);
 
-  let response: Response;
-
-  try {
-    response = await fetchImpl(firestoreUrl, {
-      headers: {
-        authorization: `Bearer ${idToken}`,
-      },
-    });
-  } catch {
-    throw new AssistantRouteError(
-      502,
-      "operator_auth_unavailable",
-      "Unable to read operator role document.",
-    );
-  }
-
-  if (response.status === 403 || response.status === 404) {
+  if (response.status === HTTP_FORBIDDEN || response.status === 404) {
     return null;
   }
 
   if (!response.ok) {
     throw new AssistantRouteError(
-      502,
+      HTTP_BAD_GATEWAY,
       "operator_auth_unavailable",
       "Unable to read operator role document.",
     );
   }
 
   return parseOperatorRole(await response.json());
+}
+
+function validateBearerToken(token: string | null) {
+  if (!token) {
+    throw new AssistantRouteError(
+      HTTP_UNAUTHORIZED,
+      "operator_auth_required",
+      "Operator authentication is required.",
+    );
+  }
+
+  const [headerSegment, payloadSegment, signatureSegment] = token.split(".");
+  if (!headerSegment || !payloadSegment || !signatureSegment) {
+    throw new AssistantRouteError(
+      HTTP_UNAUTHORIZED,
+      "invalid_operator_token",
+      "Malformed bearer token.",
+    );
+  }
+
+  return { headerSegment, payloadSegment, signatureSegment };
+}
+
+function validateJwtHeader(headerSegment: string) {
+  const header = parseJwtSegment<{ alg?: string; kid?: string; typ?: string }>(
+    headerSegment,
+    "header",
+  );
+  if (header.alg !== "RS256" || !header.kid) {
+    throw new AssistantRouteError(
+      HTTP_UNAUTHORIZED,
+      "invalid_operator_token",
+      "Unexpected token header.",
+    );
+  }
+  return header;
+}
+
+async function verifyTokenSignatureAndClaims(
+  token: string,
+  header: { kid?: string },
+  payloadSegment: string,
+  projectId: string,
+  dependencies: OperatorAuthDependencies,
+) {
+  const keysById = await getJwks(dependencies);
+  const key = keysById.get(header.kid!);
+
+  if (!key || !verifyJwtSignature(token, key)) {
+    throw new AssistantRouteError(
+      HTTP_UNAUTHORIZED,
+      "invalid_operator_token",
+      "Token signature is invalid.",
+    );
+  }
+
+  const payload = parseJwtSegment<FirebaseTokenPayload>(payloadSegment, "payload");
+  assertFirebaseClaims(payload, projectId, (dependencies.now ?? (() => Date.now()))());
+
+  const uid = payload.user_id ?? payload.sub;
+  if (!uid) {
+    throw new AssistantRouteError(
+      HTTP_UNAUTHORIZED,
+      "invalid_operator_token",
+      "Token subject missing.",
+    );
+  }
+
+  return { payload, uid };
+}
+
+function checkOperatorPermissions(role: OperatorRole | null, allowedRoles?: OperatorRole[]) {
+  if (!role) {
+    throw new AssistantRouteError(
+      HTTP_FORBIDDEN,
+      "operator_forbidden",
+      "Operator privileges are required.",
+    );
+  }
+  if (allowedRoles && allowedRoles.length > 0 && !allowedRoles.includes(role)) {
+    throw new AssistantRouteError(
+      HTTP_FORBIDDEN,
+      "operator_forbidden",
+      "Operator role does not have required permissions.",
+    );
+  }
 }
 
 export async function requireAuthorizedOperator(
@@ -314,88 +409,43 @@ export async function requireAuthorizedOperator(
     operatorAuth: { required, firebaseProjectId, roleCollection },
   } = getValidatedRuntimeEnvironment();
 
-  if (!required) {
+  if (!required)
     throw new AssistantRouteError(
-      503,
+      HTTP_SERVICE_UNAVAILABLE,
       "operator_auth_disabled",
       "Operator authentication is not enabled.",
     );
-  }
-
-  if (!firebaseProjectId) {
+  if (!firebaseProjectId)
     throw new AssistantRouteError(
-      500,
+      HTTP_INTERNAL_ERROR,
       "operator_auth_not_configured",
       "FIREBASE_PROJECT_ID is required for operator auth.",
     );
-  }
 
   const token = readBearerToken(request);
+  const { headerSegment, payloadSegment } = validateBearerToken(token);
 
-  if (!token) {
-    throw new AssistantRouteError(
-      401,
-      "operator_auth_required",
-      "Operator authentication is required.",
-    );
-  }
-
-  const [headerSegment, payloadSegment, signatureSegment] = token.split(".");
-
-  if (!headerSegment || !payloadSegment || !signatureSegment) {
-    throw new AssistantRouteError(401, "invalid_operator_token", "Malformed bearer token.");
-  }
-
-  const header = parseJwtSegment<{ alg?: string; kid?: string; typ?: string }>(
-    headerSegment,
-    "header",
-  );
-
-  if (header.alg !== "RS256" || !header.kid) {
-    throw new AssistantRouteError(401, "invalid_operator_token", "Unexpected token header.");
-  }
-
+  const header = validateJwtHeader(headerSegment);
   const dependencies = options.dependencies ?? {};
-  const keysById = await getJwks(dependencies);
-  const key = keysById.get(header.kid);
 
-  if (!key || !verifyJwtSignature(token, key)) {
-    throw new AssistantRouteError(401, "invalid_operator_token", "Token signature is invalid.");
-  }
-
-  const payload = parseJwtSegment<FirebaseTokenPayload>(payloadSegment, "payload");
-  assertFirebaseClaims(payload, firebaseProjectId, (dependencies.now ?? (() => Date.now()))());
-
-  const uid = payload.user_id ?? payload.sub;
-
-  if (!uid) {
-    throw new AssistantRouteError(401, "invalid_operator_token", "Token subject missing.");
-  }
+  const { payload, uid } = await verifyTokenSignatureAndClaims(
+    token,
+    header,
+    payloadSegment,
+    firebaseProjectId,
+    dependencies,
+  );
 
   const fetchImpl = dependencies.fetchImpl ?? fetch;
   const role = await getOperatorRoleFromFirestore({
     projectId: firebaseProjectId,
     uid,
-    idToken: token,
+    idToken: token!,
     roleCollection,
     fetchImpl,
   });
 
-  if (!role) {
-    throw new AssistantRouteError(403, "operator_forbidden", "Operator privileges are required.");
-  }
-
-  if (
-    options.allowedRoles &&
-    options.allowedRoles.length > 0 &&
-    !options.allowedRoles.includes(role)
-  ) {
-    throw new AssistantRouteError(
-      403,
-      "operator_forbidden",
-      "Operator role does not have required permissions.",
-    );
-  }
+  checkOperatorPermissions(role, options.allowedRoles);
 
   return {
     actor: payload.email ?? uid,

@@ -418,10 +418,118 @@ export function parseAssistantRequest(value: unknown): AssistantRequest {
   return assistantLegacyRequestSchema.parse(requestValue);
 }
 
-export function parseAssistantResponse(value: unknown): AssistantResponse {
-  if (!value || typeof value !== "object") {
-    throw new Error("Assistant response must be an object.");
+function validateAssistantResponseMode(mode: unknown) {
+  if (typeof mode !== "string" || !modes.has(mode as AssistantMode)) {
+    throw new Error("Assistant response mode is invalid.");
   }
+}
+
+function validateAssistantResponseText(title: unknown, summary: unknown) {
+  if (typeof title !== "string" || typeof summary !== "string") {
+    throw new Error("Assistant response text fields are invalid.");
+  }
+}
+
+function validateAssistantResponseSteps(steps: unknown) {
+  if (!Array.isArray(steps) || steps.some((step) => typeof step !== "string")) {
+    throw new Error("Assistant response steps are invalid.");
+  }
+}
+
+function validateAssistantResponseCitations(citations: unknown) {
+  if (
+    !Array.isArray(citations) ||
+    citations.some((citation) => {
+      if (!citation || typeof citation !== "object") return true;
+      return (
+        typeof Reflect.get(citation, "label") !== "string" ||
+        typeof Reflect.get(citation, "url") !== "string"
+      );
+    })
+  ) {
+    throw new Error("Assistant response citations are invalid.");
+  }
+}
+
+function validateAssistantResponseMetadata(
+  lastUpdated: unknown,
+  safetyNotice: unknown,
+  usedLiveModel: unknown,
+) {
+  if (
+    typeof lastUpdated !== "string" ||
+    typeof safetyNotice !== "string" ||
+    typeof usedLiveModel !== "boolean"
+  ) {
+    throw new Error("Assistant response metadata is invalid.");
+  }
+}
+
+function validateAssistantResponseRuntime(runtime: unknown) {
+  if (
+    !runtime ||
+    typeof runtime !== "object" ||
+    typeof Reflect.get(runtime, "source") !== "string" ||
+    !Array.isArray(Reflect.get(runtime, "attemptedModels")) ||
+    (Reflect.get(runtime, "attemptedModels") as unknown[]).some((a) => typeof a !== "string") ||
+    (Reflect.get(runtime, "model") !== undefined &&
+      typeof Reflect.get(runtime, "model") !== "string") ||
+    (Reflect.get(runtime, "failureReason") !== undefined &&
+      typeof Reflect.get(runtime, "failureReason") !== "string")
+  ) {
+    throw new Error("Assistant response runtime metadata is invalid.");
+  }
+
+  const usageRaw = Reflect.get(runtime, "usage");
+  if (
+    usageRaw !== undefined &&
+    (typeof usageRaw !== "object" ||
+      typeof Reflect.get(usageRaw as object, "inputTokens") !== "number" ||
+      typeof Reflect.get(usageRaw as object, "outputTokens") !== "number" ||
+      typeof Reflect.get(usageRaw as object, "totalCostUSD") !== "number")
+  ) {
+    throw new Error("Assistant response runtime metadata is invalid.");
+  }
+}
+
+function validateAssistantResponseGrounding(grounding: unknown) {
+  if (grounding === undefined) return;
+  if (!grounding || typeof grounding !== "object") {
+    throw new Error("Assistant response grounding metadata is invalid.");
+  }
+  const provider = Reflect.get(grounding, "provider");
+  const required = Reflect.get(grounding, "required");
+  const status = Reflect.get(grounding, "status");
+  const place = Reflect.get(grounding, "place");
+  if (provider !== "google_places" || typeof required !== "boolean" || typeof status !== "string") {
+    throw new Error("Assistant response grounding metadata is invalid.");
+  }
+  const groundingStatusSet = new Set([
+    "not_allowed",
+    "applied",
+    "invalid_input",
+    "unavailable",
+    "not_configured",
+  ]);
+  if (!groundingStatusSet.has(status as AssistantGroundingStatus)) {
+    throw new Error("Assistant response grounding metadata is invalid.");
+  }
+  if (
+    place !== undefined &&
+    (!place ||
+      typeof place !== "object" ||
+      (Reflect.get(place, "placeId") !== undefined &&
+        typeof Reflect.get(place, "placeId") !== "string") ||
+      typeof Reflect.get(place, "displayName") !== "string" ||
+      typeof Reflect.get(place, "formattedAddress") !== "string" ||
+      typeof Reflect.get(place, "googleMapsUri") !== "string")
+  ) {
+    throw new Error("Assistant response grounding metadata is invalid.");
+  }
+}
+
+export function parseAssistantResponse(value: unknown): AssistantResponse {
+  if (!value || typeof value !== "object") throw new Error("Assistant response must be an object.");
 
   const mode = Reflect.get(value, "mode");
   const title = Reflect.get(value, "title");
@@ -434,122 +542,33 @@ export function parseAssistantResponse(value: unknown): AssistantResponse {
   const runtime = Reflect.get(value, "runtime");
   const grounding = Reflect.get(value, "grounding");
 
-  if (typeof mode !== "string" || !modes.has(mode as AssistantMode)) {
-    throw new Error("Assistant response mode is invalid.");
-  }
+  validateAssistantResponseMode(mode);
+  validateAssistantResponseText(title, summary);
+  validateAssistantResponseSteps(steps);
+  validateAssistantResponseCitations(citations);
+  validateAssistantResponseMetadata(lastUpdated, safetyNotice, usedLiveModel);
+  validateAssistantResponseRuntime(runtime);
+  validateAssistantResponseGrounding(grounding);
 
-  if (typeof title !== "string" || typeof summary !== "string") {
-    throw new Error("Assistant response text fields are invalid.");
-  }
-
-  if (!Array.isArray(steps) || steps.some((step) => typeof step !== "string")) {
-    throw new Error("Assistant response steps are invalid.");
-  }
-
-  if (
-    !Array.isArray(citations) ||
-    citations.some((citation) => {
-      if (!citation || typeof citation !== "object") {
-        return true;
-      }
-
-      return (
-        typeof Reflect.get(citation, "label") !== "string" ||
-        typeof Reflect.get(citation, "url") !== "string"
-      );
-    })
-  ) {
-    throw new Error("Assistant response citations are invalid.");
-  }
-
-  if (
-    typeof lastUpdated !== "string" ||
-    typeof safetyNotice !== "string" ||
-    typeof usedLiveModel !== "boolean"
-  ) {
-    throw new Error("Assistant response metadata is invalid.");
-  }
-
-  if (
-    !runtime ||
-    typeof runtime !== "object" ||
-    typeof Reflect.get(runtime, "source") !== "string" ||
-    !Array.isArray(Reflect.get(runtime, "attemptedModels")) ||
-    (Reflect.get(runtime, "attemptedModels") as unknown[]).some(
-      (attempt) => typeof attempt !== "string",
-    ) ||
-    (Reflect.get(runtime, "model") !== undefined &&
-      typeof Reflect.get(runtime, "model") !== "string") ||
-    (Reflect.get(runtime, "failureReason") !== undefined &&
-      typeof Reflect.get(runtime, "failureReason") !== "string") ||
-    (Reflect.get(runtime, "usage") !== undefined &&
-      (typeof Reflect.get(runtime, "usage") !== "object" ||
-        typeof Reflect.get(Reflect.get(runtime, "usage") as object, "inputTokens") !== "number" ||
-        typeof Reflect.get(Reflect.get(runtime, "usage") as object, "outputTokens") !== "number" ||
-        typeof Reflect.get(Reflect.get(runtime, "usage") as object, "totalCostUSD") !== "number"))
-  ) {
-    throw new Error("Assistant response runtime metadata is invalid.");
-  }
-
-  const groundingStatusSet: Set<AssistantGroundingStatus> = new Set([
-    "not_allowed",
-    "applied",
-    "invalid_input",
-    "unavailable",
-    "not_configured",
-  ]);
-
-  if (grounding !== undefined) {
-    if (!grounding || typeof grounding !== "object") {
-      throw new Error("Assistant response grounding metadata is invalid.");
-    }
-
-    const provider = Reflect.get(grounding, "provider");
-    const required = Reflect.get(grounding, "required");
-    const status = Reflect.get(grounding, "status");
-    const place = Reflect.get(grounding, "place");
-
-    if (provider !== "google_places" || typeof required !== "boolean") {
-      throw new Error("Assistant response grounding metadata is invalid.");
-    }
-
-    if (typeof status !== "string" || !groundingStatusSet.has(status as AssistantGroundingStatus)) {
-      throw new Error("Assistant response grounding metadata is invalid.");
-    }
-
-    if (
-      place !== undefined &&
-      (!place ||
-        typeof place !== "object" ||
-        (Reflect.get(place, "placeId") !== undefined &&
-          typeof Reflect.get(place, "placeId") !== "string") ||
-        typeof Reflect.get(place, "displayName") !== "string" ||
-        typeof Reflect.get(place, "formattedAddress") !== "string" ||
-        typeof Reflect.get(place, "googleMapsUri") !== "string")
-    ) {
-      throw new Error("Assistant response grounding metadata is invalid.");
-    }
-  }
-
-  const usageRaw = Reflect.get(runtime, "usage") as Record<string, number> | undefined;
+  const usageRaw = Reflect.get(runtime as object, "usage") as Record<string, number> | undefined;
 
   const parsedResponse: AssistantResponse = {
     mode: mode as AssistantMode,
-    title,
-    summary,
-    steps,
-    citations: citations.map((citation) => ({
-      label: Reflect.get(citation, "label") as string,
-      url: Reflect.get(citation, "url") as string,
+    title: title as string,
+    summary: summary as string,
+    steps: steps as string[],
+    citations: (citations as unknown[]).map((citation) => ({
+      label: Reflect.get(citation as object, "label") as string,
+      url: Reflect.get(citation as object, "url") as string,
     })),
-    lastUpdated,
-    safetyNotice,
-    usedLiveModel,
+    lastUpdated: lastUpdated as string,
+    safetyNotice: safetyNotice as string,
+    usedLiveModel: usedLiveModel as boolean,
     runtime: {
-      source: Reflect.get(runtime, "source") as AssistantResponse["runtime"]["source"],
-      attemptedModels: Reflect.get(runtime, "attemptedModels") as string[],
-      model: Reflect.get(runtime, "model") as string | undefined,
-      failureReason: Reflect.get(runtime, "failureReason") as
+      source: Reflect.get(runtime as object, "source") as AssistantResponse["runtime"]["source"],
+      attemptedModels: Reflect.get(runtime as object, "attemptedModels") as string[],
+      model: Reflect.get(runtime as object, "model") as string | undefined,
+      failureReason: Reflect.get(runtime as object, "failureReason") as
         | AssistantResponse["runtime"]["failureReason"]
         | undefined,
       usage: usageRaw
@@ -564,7 +583,6 @@ export function parseAssistantResponse(value: unknown): AssistantResponse {
 
   if (grounding && typeof grounding === "object") {
     const place = Reflect.get(grounding, "place");
-
     parsedResponse.grounding = {
       provider: "google_places",
       required: Reflect.get(grounding, "required") as boolean,
@@ -585,9 +603,8 @@ export function parseAssistantResponse(value: unknown): AssistantResponse {
 }
 
 export function parseAssistantModelResponse(value: unknown): AssistantModelResponse {
-  if (!value || typeof value !== "object") {
+  if (!value || typeof value !== "object")
     throw new Error("Assistant model response must be an object.");
-  }
 
   const mode = Reflect.get(value, "mode");
   const title = Reflect.get(value, "title");
@@ -597,48 +614,24 @@ export function parseAssistantModelResponse(value: unknown): AssistantModelRespo
   const lastUpdated = Reflect.get(value, "lastUpdated");
   const safetyNotice = Reflect.get(value, "safetyNotice");
 
-  if (typeof mode !== "string" || !modes.has(mode as AssistantMode)) {
-    throw new Error("Assistant model response mode is invalid.");
-  }
-
-  if (typeof title !== "string" || typeof summary !== "string") {
-    throw new Error("Assistant model response text fields are invalid.");
-  }
-
-  if (!Array.isArray(steps) || steps.some((step) => typeof step !== "string")) {
-    throw new Error("Assistant model response steps are invalid.");
-  }
-
-  if (
-    !Array.isArray(citations) ||
-    citations.some((citation) => {
-      if (!citation || typeof citation !== "object") {
-        return true;
-      }
-
-      return (
-        typeof Reflect.get(citation, "label") !== "string" ||
-        typeof Reflect.get(citation, "url") !== "string"
-      );
-    })
-  ) {
-    throw new Error("Assistant model response citations are invalid.");
-  }
-
+  validateAssistantResponseMode(mode);
+  validateAssistantResponseText(title, summary);
+  validateAssistantResponseSteps(steps);
+  validateAssistantResponseCitations(citations);
   if (typeof lastUpdated !== "string" || typeof safetyNotice !== "string") {
     throw new Error("Assistant model response metadata is invalid.");
   }
 
   return {
     mode: mode as AssistantMode,
-    title,
-    summary,
-    steps,
-    citations: citations.map((citation) => ({
-      label: Reflect.get(citation, "label") as string,
-      url: Reflect.get(citation, "url") as string,
+    title: title as string,
+    summary: summary as string,
+    steps: steps as string[],
+    citations: (citations as unknown[]).map((citation) => ({
+      label: Reflect.get(citation as object, "label") as string,
+      url: Reflect.get(citation as object, "url") as string,
     })),
-    lastUpdated,
-    safetyNotice,
+    lastUpdated: lastUpdated as string,
+    safetyNotice: safetyNotice as string,
   };
 }
