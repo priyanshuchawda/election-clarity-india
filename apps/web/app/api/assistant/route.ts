@@ -14,9 +14,12 @@ import {
 import { assertValidAppCheckToken } from "@/lib/security/app-check";
 import { assertAllowedOrigin } from "@/lib/security/request-origin";
 import { buildApiPreflightHeaders, buildApiResponseHeaders } from "@/lib/security/response-headers";
+import { logSecurityFailure, auditAssistantResponse } from "@/lib/security/audit";
 
 function buildErrorResponse(request: Request, error: unknown) {
   const publicError = sanitizeAssistantError(error);
+
+  logSecurityFailure(request, error);
 
   return NextResponse.json(
     {
@@ -39,6 +42,7 @@ export async function POST(request: Request) {
     const payload = await readAndValidateAssistantRequest(request);
     const response = await buildAssistantReply(payload);
     logAssistantTelemetry(buildAssistantTelemetryEvent(payload.question, response));
+    auditAssistantResponse(request, response);
 
     return NextResponse.json(response, {
       headers: buildApiResponseHeaders(request, rateLimitHeaders),

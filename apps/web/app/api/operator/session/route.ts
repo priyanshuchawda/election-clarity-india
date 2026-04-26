@@ -5,9 +5,12 @@ import { getValidatedRuntimeEnvironment } from "@/lib/config/runtime-env";
 import { assertAllowedOrigin } from "@/lib/security/request-origin";
 import { buildApiResponseHeaders } from "@/lib/security/response-headers";
 import { requireAuthorizedOperator } from "@/lib/security/operator-auth";
+import { logSecurityFailure } from "@/lib/security/audit";
 
 function buildErrorResponse(request: Request, error: unknown) {
   const publicError = sanitizeAssistantError(error);
+
+  logSecurityFailure(request, error);
 
   return NextResponse.json(
     {
