@@ -39,48 +39,31 @@ export default function Home() {
   return (
     <main className="mx-auto flex w-full max-w-6xl flex-1 flex-col px-6 py-10 sm:px-10 lg:px-14">
       <section className="rounded-[2rem] border border-border/80 bg-panel/95 px-6 py-10 shadow-[0_20px_80px_-40px_rgba(10,35,66,0.45)] sm:px-8 lg:px-10">
-        <div className="flex flex-col gap-10 lg:flex-row lg:items-end lg:justify-between">
-          <div className="max-w-3xl space-y-6">
-            <div className="inline-flex items-center gap-2 rounded-full border border-border bg-background/80 px-3 py-1 text-sm font-medium text-muted-foreground">
-              <Sparkles className="size-4 text-accent" aria-hidden="true" />
-              Official source integration is active
-            </div>
-            <div className="space-y-4">
-              <p className="text-sm font-semibold uppercase tracking-[0.24em] text-accent">
-                Election Clarity India
-              </p>
-              <h1 className="max-w-4xl font-serif text-5xl leading-[1.05] tracking-tight text-foreground sm:text-6xl">
-                Understand India&apos;s election process without the noise.
-              </h1>
-              <p className="max-w-2xl text-lg leading-8 text-muted-foreground">
-                A beginner-first assistant for election timelines, polling-day steps, scenario
-                guidance, and official candidate information, designed to stay neutral and
-                source-aware.
-              </p>
-            </div>
-            <div className="flex flex-col gap-3 sm:flex-row">
-              <Button asChild size="lg">
-                <Link href="/guide">
-                  Start with the guide
-                  <ArrowRight className="size-4" aria-hidden="true" />
-                </Link>
-              </Button>
-              <Button asChild variant="outline" size="lg">
-                <Link href="https://github.com/priyanshuchawda/election-clarity-india/issues/2">
-                  View Phase 1 issue
-                </Link>
-              </Button>
-            </div>
+        <div className="max-w-3xl space-y-6">
+          <div className="inline-flex items-center gap-2 rounded-full border border-border bg-background/80 px-3 py-1 text-sm font-medium text-muted-foreground">
+            <Sparkles className="size-4 text-accent" aria-hidden="true" />
+            Official source integration is active
           </div>
-          <div className="grid gap-3 rounded-[1.5rem] border border-border bg-background/85 p-5 lg:max-w-sm">
-            <p className="text-sm font-semibold uppercase tracking-[0.2em] text-muted-foreground">
-              Guardrails
+          <div className="space-y-4">
+            <p className="text-sm font-semibold uppercase tracking-[0.24em] text-accent">
+              Election Clarity India
             </p>
-            <ul className="space-y-3 text-sm leading-6 text-muted-foreground">
-              <li>Official election sources will be the truth layer.</li>
-              <li>Gemini will explain facts, not invent or rank them.</li>
-              <li>No persuasion, endorsements, or vote recommendations.</li>
-            </ul>
+            <h1 className="max-w-4xl font-serif text-5xl leading-[1.05] tracking-tight text-foreground sm:text-6xl">
+              Understand India&apos;s election process without the noise.
+            </h1>
+            <p className="max-w-2xl text-lg leading-8 text-muted-foreground">
+              A beginner-first assistant for election timelines, polling-day steps, scenario
+              guidance, and official candidate information, designed to stay neutral and
+              source-aware.
+            </p>
+          </div>
+          <div className="flex flex-col gap-3 sm:flex-row">
+            <Button asChild size="lg">
+              <Link href="/guide">
+                Start with the guide
+                <ArrowRight className="size-4" aria-hidden="true" />
+              </Link>
+            </Button>
           </div>
         </div>
       </section>
