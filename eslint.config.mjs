@@ -60,6 +60,13 @@ const eslintConfig = defineConfig([
     },
   },
 
+  // Configure Next.js rules for monorepo paths
+  {
+    rules: {
+      "@next/next/no-html-link-for-pages": ["error", "apps/web/app"],
+    },
+  },
+
   // Override default ignores
   globalIgnores([
     ".next/**",
