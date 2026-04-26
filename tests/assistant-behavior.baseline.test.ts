@@ -17,6 +17,7 @@ function normalizeLineEndings(value: string) {
 async function expectBehaviorBaseline(name: string, payload: unknown) {
   const baselinePath = path.join(baselineDir, `${name}.json`);
   const normalizedPayload = `${JSON.stringify(payload, null, 2).trimEnd()}\n`;
+  const actualPayload = JSON.parse(normalizedPayload);
 
   if (shouldUpdateBaselines) {
     await mkdir(baselineDir, { recursive: true });
@@ -40,8 +41,9 @@ async function expectBehaviorBaseline(name: string, payload: unknown) {
   }
 
   const normalizedExpectedPayload = normalizeLineEndings(expectedPayload);
+  const expectedParsedPayload = JSON.parse(normalizedExpectedPayload);
 
-  expect(normalizedPayload).toBe(`${normalizedExpectedPayload.trimEnd()}\n`);
+  expect(actualPayload).toEqual(expectedParsedPayload);
 }
 
 async function readAssistantResponseFixture(name: string): Promise<AssistantResponse> {
