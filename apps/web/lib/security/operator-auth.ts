@@ -312,7 +312,12 @@ async function getOperatorRoleFromFirestore({
   return parseOperatorRole(await response.json());
 }
 
-function validateBearerToken(token: string | null) {
+function validateBearerToken(token: string | null): {
+  token: string;
+  headerSegment: string;
+  payloadSegment: string;
+  signatureSegment: string;
+} {
   if (!token) {
     throw new AssistantRouteError(
       HTTP_UNAUTHORIZED,
@@ -330,7 +335,7 @@ function validateBearerToken(token: string | null) {
     );
   }
 
-  return { headerSegment, payloadSegment, signatureSegment };
+  return { token, headerSegment, payloadSegment, signatureSegment };
 }
 
 function validateJwtHeader(headerSegment: string) {
@@ -381,7 +386,10 @@ async function verifyTokenSignatureAndClaims(
   return { payload, uid };
 }
 
-function checkOperatorPermissions(role: OperatorRole | null, allowedRoles?: OperatorRole[]) {
+function checkOperatorPermissions(
+  role: OperatorRole | null,
+  allowedRoles?: OperatorRole[],
+): asserts role is OperatorRole {
   if (!role) {
     throw new AssistantRouteError(
       HTTP_FORBIDDEN,
@@ -422,8 +430,7 @@ export async function requireAuthorizedOperator(
       "FIREBASE_PROJECT_ID is required for operator auth.",
     );
 
-  const token = readBearerToken(request);
-  const { headerSegment, payloadSegment } = validateBearerToken(token);
+  const { token, headerSegment, payloadSegment } = validateBearerToken(readBearerToken(request));
 
   const header = validateJwtHeader(headerSegment);
   const dependencies = options.dependencies ?? {};
@@ -440,7 +447,7 @@ export async function requireAuthorizedOperator(
   const role = await getOperatorRoleFromFirestore({
     projectId: firebaseProjectId,
     uid,
-    idToken: token!,
+    idToken: token,
     roleCollection,
     fetchImpl,
   });
