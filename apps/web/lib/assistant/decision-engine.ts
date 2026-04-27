@@ -161,56 +161,49 @@ function buildGuideDecision(
   };
 }
 
-function inferDecisionKind(request: AssistantRequest): DeterministicDecisionKind {
-  if (request.intent === "timeline") {
-    return "timeline";
-  }
+function inferDecisionKindFromIntent(
+  intent: AssistantRequest["intent"],
+): DeterministicDecisionKind | null {
+  if (intent === "timeline") return "timeline";
+  if (intent === "candidate_record") return "candidate_record";
+  if (intent === "myth_check") return "myth_check";
+  if (intent === "scenario") return "procedural_flow";
+  return null;
+}
 
-  if (request.intent === "candidate_record") {
-    return "candidate_record";
-  }
-
-  if (request.intent === "myth_check") {
-    return "myth_check";
-  }
-
-  if (request.intent === "scenario") {
-    return "procedural_flow";
-  }
-
-  if (request.intent === "guide" || request.intent === "general") {
-    if (eligibilityPattern.test(request.question)) {
-      return "eligibility_steps";
-    }
-
-    if (proceduralPattern.test(request.question)) {
-      return "procedural_flow";
-    }
-
-    return "guide";
-  }
-
-  if (candidatePattern.test(request.question)) {
-    return "candidate_record";
-  }
-
-  if (timelinePattern.test(request.question)) {
-    return "timeline";
-  }
-
-  if (mythPattern.test(request.question)) {
-    return "myth_check";
-  }
-
-  if (eligibilityPattern.test(request.question)) {
+function inferGuideIntentDecisionKind(question: string): DeterministicDecisionKind {
+  if (eligibilityPattern.test(question)) {
     return "eligibility_steps";
   }
 
-  if (proceduralPattern.test(request.question)) {
+  if (proceduralPattern.test(question)) {
     return "procedural_flow";
   }
 
   return "guide";
+}
+
+function inferDecisionKindFromQuestion(question: string): DeterministicDecisionKind {
+  if (candidatePattern.test(question)) return "candidate_record";
+  if (timelinePattern.test(question)) return "timeline";
+  if (mythPattern.test(question)) return "myth_check";
+  if (eligibilityPattern.test(question)) return "eligibility_steps";
+  if (proceduralPattern.test(question)) return "procedural_flow";
+
+  return "guide";
+}
+
+function inferDecisionKind(request: AssistantRequest): DeterministicDecisionKind {
+  const intentKind = inferDecisionKindFromIntent(request.intent);
+  if (intentKind) {
+    return intentKind;
+  }
+
+  if (request.intent === "guide" || request.intent === "general") {
+    return inferGuideIntentDecisionKind(request.question);
+  }
+
+  return inferDecisionKindFromQuestion(request.question);
 }
 
 export function buildDeterministicAssistantDecision(
@@ -218,28 +211,16 @@ export function buildDeterministicAssistantDecision(
   officialElectionDataset: OfficialElectionDataset = getOfficialElectionDataset(),
 ): DeterministicAssistantDecision {
   const kind = inferDecisionKind(request);
+  const builders: Record<DeterministicDecisionKind, () => DeterministicAssistantDecision> = {
+    timeline: () => buildTimelineDecision(officialElectionDataset),
+    candidate_record: () => buildCandidateDecision(officialElectionDataset),
+    myth_check: () => buildMythDecision(),
+    eligibility_steps: () => buildEligibilityDecision(officialElectionDataset),
+    procedural_flow: () => buildProceduralDecision(officialElectionDataset),
+    guide: () => buildGuideDecision(officialElectionDataset),
+  };
 
-  if (kind === "timeline") {
-    return buildTimelineDecision(officialElectionDataset);
-  }
-
-  if (kind === "candidate_record") {
-    return buildCandidateDecision(officialElectionDataset);
-  }
-
-  if (kind === "myth_check") {
-    return buildMythDecision();
-  }
-
-  if (kind === "eligibility_steps") {
-    return buildEligibilityDecision(officialElectionDataset);
-  }
-
-  if (kind === "procedural_flow") {
-    return buildProceduralDecision(officialElectionDataset);
-  }
-
-  return buildGuideDecision(officialElectionDataset);
+  return builders[kind]();
 }
 
 export function getAssistantMode(question: string): AssistantMode {

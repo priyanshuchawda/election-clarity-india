@@ -295,14 +295,130 @@ const assistantRequestQuestionSchema = z
   .min(1, "Question is required.")
   .max(maxQuestionCharacters, `Question must be ${maxQuestionCharacters} characters or fewer.`);
 
-const nonEmptyShortString = (fieldName: string, maxLength: number) =>
-  z
+function createNonEmptyShortStringSchema(fieldName: string, maxLength: number) {
+  return z
     .string({
       message: `${fieldName} must be a string.`,
     })
     .trim()
     .min(1, `${fieldName} is required when provided.`)
     .max(maxLength, `${fieldName} must be ${maxLength} characters or fewer.`);
+}
+
+const nonEmptyShortString = createNonEmptyShortStringSchema;
+
+const groundingStatusSet = new Set<AssistantGroundingStatus>([
+  "not_allowed",
+  "applied",
+  "invalid_input",
+  "unavailable",
+  "not_configured",
+]);
+
+function createRequestObjectError() {
+  return new z.ZodError([
+    {
+      code: z.ZodIssueCode.custom,
+      path: [],
+      message: "Request body must be an object.",
+    },
+  ]);
+}
+
+function createContractVersionError() {
+  return new z.ZodError([
+    {
+      code: z.ZodIssueCode.custom,
+      path: ["contractVersion"],
+      message:
+        'Contract version must be "1", "2", or omitted for compatibility with legacy clients.',
+    },
+  ]);
+}
+
+function assertRequestObject(value: unknown): asserts value is Record<string, unknown> {
+  if (!value || typeof value !== "object" || Array.isArray(value)) {
+    throw createRequestObjectError();
+  }
+}
+
+function readContractVersion(requestValue: Record<string, unknown>) {
+  const contractVersion = Reflect.get(requestValue, "contractVersion");
+
+  if (contractVersion === undefined || contractVersion === "1" || contractVersion === "2") {
+    return contractVersion;
+  }
+
+  throw createContractVersionError();
+}
+
+function shouldUseContextAwareSchema(
+  requestValue: Record<string, unknown>,
+  contractVersion: unknown,
+) {
+  return (
+    contractVersion === "2" ||
+    (contractVersion === undefined && hasContextAwareFields(requestValue))
+  );
+}
+
+function isStringArray(value: unknown): value is string[] {
+  return Array.isArray(value) && value.every((item) => typeof item === "string");
+}
+
+function isAssistantResponseRuntimeUsage(value: unknown): value is {
+  inputTokens: number;
+  outputTokens: number;
+  totalCostUSD: number;
+} {
+  return (
+    !!value &&
+    typeof value === "object" &&
+    typeof Reflect.get(value, "inputTokens") === "number" &&
+    typeof Reflect.get(value, "outputTokens") === "number" &&
+    typeof Reflect.get(value, "totalCostUSD") === "number"
+  );
+}
+
+function asObjectRecord(value: unknown): Record<string, unknown> | undefined {
+  if (!value || typeof value !== "object" || Array.isArray(value)) {
+    return undefined;
+  }
+
+  return value as Record<string, unknown>;
+}
+
+function parseAssistantGroundedPlace(place: unknown): AssistantGroundedPlace | undefined {
+  const placeObject = asObjectRecord(place);
+  if (!placeObject) {
+    return undefined;
+  }
+
+  return {
+    placeId: Reflect.get(placeObject, "placeId") as string | undefined,
+    displayName: Reflect.get(placeObject, "displayName") as string,
+    formattedAddress: Reflect.get(placeObject, "formattedAddress") as string,
+    googleMapsUri: Reflect.get(placeObject, "googleMapsUri") as string,
+  };
+}
+
+function validateGroundingPlace(place: unknown) {
+  if (place === undefined) {
+    return;
+  }
+
+  if (
+    !place ||
+    typeof place !== "object" ||
+    (Reflect.get(place, "placeId") !== undefined &&
+      typeof Reflect.get(place, "placeId") !== "string") ||
+    typeof Reflect.get(place, "displayName") !== "string" ||
+    typeof Reflect.get(place, "formattedAddress") !== "string" ||
+    typeof Reflect.get(place, "googleMapsUri") !== "string"
+  ) {
+    throw new Error("Assistant response grounding metadata is invalid.");
+  }
+}
 
 const assistantTimelineContextSchema = z
   .object({
@@ -384,34 +500,12 @@ function hasContextAwareFields(value: Record<string, unknown>) {
 }
 
 export function parseAssistantRequest(value: unknown): AssistantRequest {
-  if (!value || typeof value !== "object" || Array.isArray(value)) {
-    throw new z.ZodError([
-      {
-        code: z.ZodIssueCode.custom,
-        path: [],
-        message: "Request body must be an object.",
-      },
-    ]);
-  }
+  assertRequestObject(value);
 
-  const requestValue = value as Record<string, unknown>;
-  const contractVersion = Reflect.get(requestValue, "contractVersion");
+  const requestValue = value;
+  const contractVersion = readContractVersion(requestValue);
 
-  if (contractVersion !== undefined && contractVersion !== "1" && contractVersion !== "2") {
-    throw new z.ZodError([
-      {
-        code: z.ZodIssueCode.custom,
-        path: ["contractVersion"],
-        message:
-          'Contract version must be "1", "2", or omitted for compatibility with legacy clients.',
-      },
-    ]);
-  }
-
-  if (
-    contractVersion === "2" ||
-    (contractVersion === undefined && hasContextAwareFields(requestValue))
-  ) {
+  if (shouldUseContextAwareSchema(requestValue, contractVersion)) {
     return assistantContextAwareRequestSchema.parse(requestValue);
   }
 
@@ -465,71 +559,109 @@ function validateAssistantResponseMetadata(
   }
 }
 
+function assertRuntimeMetadataError(): never {
+  throw new Error("Assistant response runtime metadata is invalid.");
+}
+
 function validateAssistantResponseRuntime(runtime: unknown) {
-  if (
-    !runtime ||
-    typeof runtime !== "object" ||
-    typeof Reflect.get(runtime, "source") !== "string" ||
-    !Array.isArray(Reflect.get(runtime, "attemptedModels")) ||
-    (Reflect.get(runtime, "attemptedModels") as unknown[]).some((a) => typeof a !== "string") ||
-    (Reflect.get(runtime, "model") !== undefined &&
-      typeof Reflect.get(runtime, "model") !== "string") ||
-    (Reflect.get(runtime, "failureReason") !== undefined &&
-      typeof Reflect.get(runtime, "failureReason") !== "string")
-  ) {
-    throw new Error("Assistant response runtime metadata is invalid.");
+  const runtimeObject = asObjectRecord(runtime);
+  if (!runtimeObject) {
+    assertRuntimeMetadataError();
   }
 
-  const usageRaw = Reflect.get(runtime, "usage");
-  if (
-    usageRaw !== undefined &&
-    (typeof usageRaw !== "object" ||
-      typeof Reflect.get(usageRaw as object, "inputTokens") !== "number" ||
-      typeof Reflect.get(usageRaw as object, "outputTokens") !== "number" ||
-      typeof Reflect.get(usageRaw as object, "totalCostUSD") !== "number")
-  ) {
-    throw new Error("Assistant response runtime metadata is invalid.");
+  const source = Reflect.get(runtimeObject, "source");
+  const attemptedModels = Reflect.get(runtimeObject, "attemptedModels");
+  const model = Reflect.get(runtimeObject, "model");
+  const failureReason = Reflect.get(runtimeObject, "failureReason");
+  const usageRaw = Reflect.get(runtimeObject, "usage");
+
+  if (typeof source !== "string" || !isStringArray(attemptedModels)) {
+    assertRuntimeMetadataError();
+  }
+  if (model !== undefined && typeof model !== "string") {
+    assertRuntimeMetadataError();
+  }
+  if (failureReason !== undefined && typeof failureReason !== "string") {
+    assertRuntimeMetadataError();
+  }
+  if (usageRaw !== undefined && !isAssistantResponseRuntimeUsage(usageRaw)) {
+    assertRuntimeMetadataError();
   }
 }
 
 function validateAssistantResponseGrounding(grounding: unknown) {
-  if (grounding === undefined) return;
+  if (grounding === undefined) {
+    return;
+  }
+
   if (!grounding || typeof grounding !== "object") {
     throw new Error("Assistant response grounding metadata is invalid.");
   }
+
   const provider = Reflect.get(grounding, "provider");
   const required = Reflect.get(grounding, "required");
   const status = Reflect.get(grounding, "status");
   const place = Reflect.get(grounding, "place");
+
   if (provider !== "google_places" || typeof required !== "boolean" || typeof status !== "string") {
     throw new Error("Assistant response grounding metadata is invalid.");
   }
-  const groundingStatusSet = new Set([
-    "not_allowed",
-    "applied",
-    "invalid_input",
-    "unavailable",
-    "not_configured",
-  ]);
+
   if (!groundingStatusSet.has(status as AssistantGroundingStatus)) {
     throw new Error("Assistant response grounding metadata is invalid.");
   }
-  if (
-    place !== undefined &&
-    (!place ||
-      typeof place !== "object" ||
-      (Reflect.get(place, "placeId") !== undefined &&
-        typeof Reflect.get(place, "placeId") !== "string") ||
-      typeof Reflect.get(place, "displayName") !== "string" ||
-      typeof Reflect.get(place, "formattedAddress") !== "string" ||
-      typeof Reflect.get(place, "googleMapsUri") !== "string")
-  ) {
-    throw new Error("Assistant response grounding metadata is invalid.");
+
+  validateGroundingPlace(place);
+}
+
+function parseAssistantGroundingMetadata(
+  grounding: unknown,
+): AssistantGroundingMetadata | undefined {
+  const groundingObject = asObjectRecord(grounding);
+  if (!groundingObject) {
+    return undefined;
   }
+
+  return {
+    provider: "google_places",
+    required: Reflect.get(groundingObject, "required") as boolean,
+    status: Reflect.get(groundingObject, "status") as AssistantGroundingStatus,
+    place: parseAssistantGroundedPlace(Reflect.get(groundingObject, "place")),
+  };
+}
+
+function parseAssistantCitations(citations: unknown) {
+  return (citations as unknown[]).map((citation) => ({
+    label: Reflect.get(citation as object, "label") as string,
+    url: Reflect.get(citation as object, "url") as string,
+  }));
+}
+
+function parseAssistantRuntimeMetadata(runtime: unknown): AssistantResponse["runtime"] {
+  const runtimeObject = runtime as object;
+  const usageRaw = Reflect.get(runtimeObject, "usage");
+
+  return {
+    source: Reflect.get(runtimeObject, "source") as AssistantResponse["runtime"]["source"],
+    attemptedModels: Reflect.get(runtimeObject, "attemptedModels") as string[],
+    model: Reflect.get(runtimeObject, "model") as string | undefined,
+    failureReason: Reflect.get(runtimeObject, "failureReason") as
+      | AssistantResponse["runtime"]["failureReason"]
+      | undefined,
+    usage: isAssistantResponseRuntimeUsage(usageRaw)
+      ? {
+          inputTokens: usageRaw.inputTokens,
+          outputTokens: usageRaw.outputTokens,
+          totalCostUSD: usageRaw.totalCostUSD,
+        }
+      : undefined,
+  };
 }
 
 export function parseAssistantResponse(value: unknown): AssistantResponse {
-  if (!value || typeof value !== "object") throw new Error("Assistant response must be an object.");
+  if (!value || typeof value !== "object") {
+    throw new Error("Assistant response must be an object.");
+  }
 
   const mode = Reflect.get(value, "mode");
   const title = Reflect.get(value, "title");
@@ -550,53 +682,21 @@ export function parseAssistantResponse(value: unknown): AssistantResponse {
   validateAssistantResponseRuntime(runtime);
   validateAssistantResponseGrounding(grounding);
 
-  const usageRaw = Reflect.get(runtime as object, "usage") as Record<string, number> | undefined;
-
   const parsedResponse: AssistantResponse = {
     mode: mode as AssistantMode,
     title: title as string,
     summary: summary as string,
     steps: steps as string[],
-    citations: (citations as unknown[]).map((citation) => ({
-      label: Reflect.get(citation as object, "label") as string,
-      url: Reflect.get(citation as object, "url") as string,
-    })),
+    citations: parseAssistantCitations(citations),
     lastUpdated: lastUpdated as string,
     safetyNotice: safetyNotice as string,
     usedLiveModel: usedLiveModel as boolean,
-    runtime: {
-      source: Reflect.get(runtime as object, "source") as AssistantResponse["runtime"]["source"],
-      attemptedModels: Reflect.get(runtime as object, "attemptedModels") as string[],
-      model: Reflect.get(runtime as object, "model") as string | undefined,
-      failureReason: Reflect.get(runtime as object, "failureReason") as
-        | AssistantResponse["runtime"]["failureReason"]
-        | undefined,
-      usage: usageRaw
-        ? {
-            inputTokens: usageRaw.inputTokens,
-            outputTokens: usageRaw.outputTokens,
-            totalCostUSD: usageRaw.totalCostUSD,
-          }
-        : undefined,
-    },
+    runtime: parseAssistantRuntimeMetadata(runtime),
   };
 
-  if (grounding && typeof grounding === "object") {
-    const place = Reflect.get(grounding, "place");
-    parsedResponse.grounding = {
-      provider: "google_places",
-      required: Reflect.get(grounding, "required") as boolean,
-      status: Reflect.get(grounding, "status") as AssistantGroundingStatus,
-      place:
-        place && typeof place === "object"
-          ? {
-              placeId: Reflect.get(place, "placeId") as string | undefined,
-              displayName: Reflect.get(place, "displayName") as string,
-              formattedAddress: Reflect.get(place, "formattedAddress") as string,
-              googleMapsUri: Reflect.get(place, "googleMapsUri") as string,
-            }
-          : undefined,
-    };
+  const parsedGrounding = parseAssistantGroundingMetadata(grounding);
+  if (parsedGrounding) {
+    parsedResponse.grounding = parsedGrounding;
   }
 
   return parsedResponse;

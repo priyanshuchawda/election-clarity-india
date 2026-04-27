@@ -90,10 +90,78 @@ function parseBooleanEnvValue(value: string | undefined, fallbackValue: boolean,
   throw new Error(`${envName} must be \"true\" or \"false\" when provided.`);
 }
 
-export function getRuntimeEnvironment(): RuntimeEnvironment {
+function resolveAppEnv() {
   const appEnvRaw = process.env.NEXT_PUBLIC_APP_ENV?.trim();
-  const appEnv = appEnvRaw === "production" || appEnvRaw === "test" ? appEnvRaw : "development";
-  const allowedOriginsValue = normalizeOptionalValue(process.env.ALLOWED_ORIGINS);
+  return appEnvRaw === "production" || appEnvRaw === "test" ? appEnvRaw : "development";
+}
+
+function parseCsvEnvValue(value: string | undefined) {
+  return (normalizeOptionalValue(value) ?? "")
+    .split(",")
+    .map((entry) => entry.trim())
+    .filter(Boolean);
+}
+
+function resolveAppCheckAllowedAppIds() {
+  return [
+    ...new Set(
+      [
+        ...parseCsvEnvValue(process.env.APP_CHECK_ALLOWED_APP_IDS),
+        normalizeOptionalValue(process.env.NEXT_PUBLIC_FIREBASE_APP_ID),
+      ].filter((appId): appId is string => Boolean(appId)),
+    ),
+  ];
+}
+
+function resolveFirebaseWebConfig() {
+  return {
+    apiKey: normalizeOptionalValue(process.env.NEXT_PUBLIC_FIREBASE_API_KEY),
+    authDomain: normalizeOptionalValue(process.env.NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN),
+    projectId: normalizeOptionalValue(process.env.NEXT_PUBLIC_FIREBASE_PROJECT_ID),
+    storageBucket: normalizeOptionalValue(process.env.NEXT_PUBLIC_FIREBASE_STORAGE_BUCKET),
+    messagingSenderId: normalizeOptionalValue(process.env.NEXT_PUBLIC_FIREBASE_MESSAGING_SENDER_ID),
+    appId: normalizeOptionalValue(process.env.NEXT_PUBLIC_FIREBASE_APP_ID),
+    measurementId: normalizeOptionalValue(process.env.NEXT_PUBLIC_FIREBASE_MEASUREMENT_ID),
+  };
+}
+
+function resolveAssistantRequestPolicy() {
+  return {
+    maxBodyBytes: parsePositiveIntegerEnvValue(
+      process.env.ASSISTANT_MAX_BODY_BYTES,
+      4_096,
+      "ASSISTANT_MAX_BODY_BYTES",
+    ),
+    rateLimitWindowMs: parsePositiveIntegerEnvValue(
+      process.env.ASSISTANT_RATE_LIMIT_WINDOW_MS,
+      60_000,
+      "ASSISTANT_RATE_LIMIT_WINDOW_MS",
+    ),
+    rateLimitMaxRequests: parsePositiveIntegerEnvValue(
+      process.env.ASSISTANT_RATE_LIMIT_MAX_REQUESTS,
+      30,
+      "ASSISTANT_RATE_LIMIT_MAX_REQUESTS",
+    ),
+  };
+}
+
+function resolveOperatorRequestPolicy() {
+  return {
+    rateLimitWindowMs: parsePositiveIntegerEnvValue(
+      process.env.OPERATOR_RATE_LIMIT_WINDOW_MS,
+      60_000,
+      "OPERATOR_RATE_LIMIT_WINDOW_MS",
+    ),
+    rateLimitMaxRequests: parsePositiveIntegerEnvValue(
+      process.env.OPERATOR_RATE_LIMIT_MAX_REQUESTS,
+      60,
+      "OPERATOR_RATE_LIMIT_MAX_REQUESTS",
+    ),
+  };
+}
+
+export function getRuntimeEnvironment(): RuntimeEnvironment {
+  const appEnv = resolveAppEnv();
   const redisRequired = parseBooleanEnvValue(
     process.env.REDIS_RATE_LIMIT_REQUIRED,
     false,
@@ -109,25 +177,11 @@ export function getRuntimeEnvironment(): RuntimeEnvironment {
     appEnv === "production",
     "APP_CHECK_REQUIRED",
   );
-  const appCheckAllowedAppIds = [
-    ...new Set(
-      [
-        ...(normalizeOptionalValue(process.env.APP_CHECK_ALLOWED_APP_IDS)
-          ?.split(",")
-          .map((appId) => appId.trim())
-          .filter(Boolean) ?? []),
-        normalizeOptionalValue(process.env.NEXT_PUBLIC_FIREBASE_APP_ID),
-      ].filter((appId): appId is string => Boolean(appId)),
-    ),
-  ];
 
   return {
     appEnv,
     geminiApiKey: normalizeOptionalValue(process.env.GEMINI_API_KEY),
-    allowedOrigins: (allowedOriginsValue ?? "")
-      .split(",")
-      .map((origin) => origin.trim())
-      .filter(Boolean),
+    allowedOrigins: parseCsvEnvValue(process.env.ALLOWED_ORIGINS),
     rateLimit: {
       redisRestUrl: normalizeOptionalValue(process.env.REDIS_REST_URL),
       redisRestToken: normalizeOptionalValue(process.env.REDIS_REST_TOKEN),
@@ -142,85 +196,54 @@ export function getRuntimeEnvironment(): RuntimeEnvironment {
     appCheck: {
       required: appCheckRequired,
       firebaseProjectNumber: normalizeOptionalValue(process.env.FIREBASE_PROJECT_NUMBER),
-      allowedAppIds: appCheckAllowedAppIds,
+      allowedAppIds: resolveAppCheckAllowedAppIds(),
       siteKey: normalizeOptionalValue(process.env.NEXT_PUBLIC_FIREBASE_APPCHECK_SITE_KEY),
       debugToken: normalizeOptionalValue(process.env.NEXT_PUBLIC_FIREBASE_APPCHECK_DEBUG_TOKEN),
     },
-    assistantRequestPolicy: {
-      maxBodyBytes: parsePositiveIntegerEnvValue(
-        process.env.ASSISTANT_MAX_BODY_BYTES,
-        4_096,
-        "ASSISTANT_MAX_BODY_BYTES",
-      ),
-      rateLimitWindowMs: parsePositiveIntegerEnvValue(
-        process.env.ASSISTANT_RATE_LIMIT_WINDOW_MS,
-        60_000,
-        "ASSISTANT_RATE_LIMIT_WINDOW_MS",
-      ),
-      rateLimitMaxRequests: parsePositiveIntegerEnvValue(
-        process.env.ASSISTANT_RATE_LIMIT_MAX_REQUESTS,
-        30,
-        "ASSISTANT_RATE_LIMIT_MAX_REQUESTS",
-      ),
-    },
-    operatorRequestPolicy: {
-      rateLimitWindowMs: parsePositiveIntegerEnvValue(
-        process.env.OPERATOR_RATE_LIMIT_WINDOW_MS,
-        60_000,
-        "OPERATOR_RATE_LIMIT_WINDOW_MS",
-      ),
-      rateLimitMaxRequests: parsePositiveIntegerEnvValue(
-        process.env.OPERATOR_RATE_LIMIT_MAX_REQUESTS,
-        60,
-        "OPERATOR_RATE_LIMIT_MAX_REQUESTS",
-      ),
-    },
-    firebaseWebConfig: {
-      apiKey: normalizeOptionalValue(process.env.NEXT_PUBLIC_FIREBASE_API_KEY),
-      authDomain: normalizeOptionalValue(process.env.NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN),
-      projectId: normalizeOptionalValue(process.env.NEXT_PUBLIC_FIREBASE_PROJECT_ID),
-      storageBucket: normalizeOptionalValue(process.env.NEXT_PUBLIC_FIREBASE_STORAGE_BUCKET),
-      messagingSenderId: normalizeOptionalValue(
-        process.env.NEXT_PUBLIC_FIREBASE_MESSAGING_SENDER_ID,
-      ),
-      appId: normalizeOptionalValue(process.env.NEXT_PUBLIC_FIREBASE_APP_ID),
-      measurementId: normalizeOptionalValue(process.env.NEXT_PUBLIC_FIREBASE_MEASUREMENT_ID),
-    },
+    assistantRequestPolicy: resolveAssistantRequestPolicy(),
+    operatorRequestPolicy: resolveOperatorRequestPolicy(),
+    firebaseWebConfig: resolveFirebaseWebConfig(),
   };
 }
 
-export function validateRuntimeEnvironment(
-  runtimeEnvironment: RuntimeEnvironment = getRuntimeEnvironment(),
-) {
+function assertProductionGeminiKey(runtimeEnvironment: RuntimeEnvironment) {
   if (runtimeEnvironment.appEnv === "production" && !runtimeEnvironment.geminiApiKey) {
     throw new Error(
       "Production requires GEMINI_API_KEY to be provided via env or secret injection.",
     );
   }
+}
 
-  if (runtimeEnvironment.appEnv === "production") {
-    const firebaseRequired = [
-      runtimeEnvironment.firebaseWebConfig.apiKey,
-      runtimeEnvironment.firebaseWebConfig.authDomain,
-      runtimeEnvironment.firebaseWebConfig.projectId,
-      runtimeEnvironment.firebaseWebConfig.storageBucket,
-      runtimeEnvironment.firebaseWebConfig.messagingSenderId,
-      runtimeEnvironment.firebaseWebConfig.appId,
-    ];
-
-    if (!firebaseRequired.every(Boolean)) {
-      throw new Error(
-        "Production requires the full NEXT_PUBLIC_FIREBASE_* web config to be present.",
-      );
-    }
+function assertProductionFirebaseConfig(runtimeEnvironment: RuntimeEnvironment) {
+  if (runtimeEnvironment.appEnv !== "production") {
+    return;
   }
 
+  const firebaseRequired = [
+    runtimeEnvironment.firebaseWebConfig.apiKey,
+    runtimeEnvironment.firebaseWebConfig.authDomain,
+    runtimeEnvironment.firebaseWebConfig.projectId,
+    runtimeEnvironment.firebaseWebConfig.storageBucket,
+    runtimeEnvironment.firebaseWebConfig.messagingSenderId,
+    runtimeEnvironment.firebaseWebConfig.appId,
+  ];
+
+  if (!firebaseRequired.every(Boolean)) {
+    throw new Error(
+      "Production requires the full NEXT_PUBLIC_FIREBASE_* web config to be present.",
+    );
+  }
+}
+
+function assertAppCheckProjectNumber(runtimeEnvironment: RuntimeEnvironment) {
   if (runtimeEnvironment.appCheck.required && !runtimeEnvironment.appCheck.firebaseProjectNumber) {
     throw new Error(
       "App Check verification requires FIREBASE_PROJECT_NUMBER to be provided when APP_CHECK_REQUIRED is enabled.",
     );
   }
+}
 
+function assertRedisRateLimitConfig(runtimeEnvironment: RuntimeEnvironment) {
   if (
     runtimeEnvironment.rateLimit.redisRequired &&
     (!runtimeEnvironment.rateLimit.redisRestUrl || !runtimeEnvironment.rateLimit.redisRestToken)
@@ -229,7 +252,9 @@ export function validateRuntimeEnvironment(
       "REDIS_RATE_LIMIT_REQUIRED requires both REDIS_REST_URL and REDIS_REST_TOKEN to be provided.",
     );
   }
+}
 
+function assertOperatorAuthConfig(runtimeEnvironment: RuntimeEnvironment) {
   if (
     runtimeEnvironment.operatorAuth.required &&
     !runtimeEnvironment.operatorAuth.firebaseProjectId
@@ -238,7 +263,9 @@ export function validateRuntimeEnvironment(
       "Operator auth requires FIREBASE_PROJECT_ID to be provided when FIREBASE_AUTH_REQUIRED is enabled.",
     );
   }
+}
 
+function assertProductionAppCheckSiteKey(runtimeEnvironment: RuntimeEnvironment) {
   if (
     runtimeEnvironment.appEnv === "production" &&
     runtimeEnvironment.appCheck.required &&
@@ -248,7 +275,9 @@ export function validateRuntimeEnvironment(
       "Production App Check verification requires NEXT_PUBLIC_FIREBASE_APPCHECK_SITE_KEY to be provided.",
     );
   }
+}
 
+function assertAllowedOrigins(runtimeEnvironment: RuntimeEnvironment) {
   for (const origin of runtimeEnvironment.allowedOrigins) {
     try {
       new URL(origin);
@@ -256,6 +285,18 @@ export function validateRuntimeEnvironment(
       throw new Error(`ALLOWED_ORIGINS contains an invalid URL: ${origin}`);
     }
   }
+}
+
+export function validateRuntimeEnvironment(
+  runtimeEnvironment: RuntimeEnvironment = getRuntimeEnvironment(),
+) {
+  assertProductionGeminiKey(runtimeEnvironment);
+  assertProductionFirebaseConfig(runtimeEnvironment);
+  assertAppCheckProjectNumber(runtimeEnvironment);
+  assertRedisRateLimitConfig(runtimeEnvironment);
+  assertOperatorAuthConfig(runtimeEnvironment);
+  assertProductionAppCheckSiteKey(runtimeEnvironment);
+  assertAllowedOrigins(runtimeEnvironment);
 
   return runtimeEnvironment;
 }

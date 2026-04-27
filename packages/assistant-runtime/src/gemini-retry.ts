@@ -178,10 +178,7 @@ function calculateDelayMs({
   maxDelayMs: number;
   randomFn: () => number;
 }) {
-  const exponentialBackoffMs = Math.min(
-    maxDelayMs,
-    initialDelayMs * 2 ** (attempt - 1),
-  );
+  const exponentialBackoffMs = Math.min(maxDelayMs, initialDelayMs * 2 ** (attempt - 1));
   const retryAfterMs = getGeminiRetryAfterMs(error);
   const floorMs = retryAfterMs
     ? Math.max(exponentialBackoffMs, retryAfterMs)
@@ -197,6 +194,47 @@ function calculateDelayMs({
   return Math.max(0, Math.round(floorMs + jitterOffset));
 }
 
+function shouldStopRetry(
+  attempt: number,
+  maxAttempts: number,
+  error: unknown,
+  shouldRetryError: (error: unknown) => boolean,
+) {
+  return !shouldRetryError(error) || attempt >= maxAttempts;
+}
+
+async function waitForRetryDelay({
+  attempt,
+  error,
+  initialDelayMs,
+  jitterRatio,
+  maxDelayMs,
+  randomFn,
+  onRetry,
+  sleep,
+}: {
+  attempt: number;
+  error: unknown;
+  initialDelayMs: number;
+  jitterRatio: number;
+  maxDelayMs: number;
+  randomFn: () => number;
+  onRetry?: (attempt: number, error: unknown, delayMs: number) => void;
+  sleep: (delayMs: number) => Promise<void>;
+}) {
+  const delayMs = calculateDelayMs({
+    attempt,
+    error,
+    initialDelayMs,
+    jitterRatio,
+    maxDelayMs,
+    randomFn,
+  });
+
+  onRetry?.(attempt, error, delayMs);
+  await sleep(delayMs);
+}
+
 async function retryGeminiCall<T>(
   execute: () => Promise<T>,
   {
@@ -210,38 +248,32 @@ async function retryGeminiCall<T>(
     sleep = defaultSleep,
   }: RetryGeminiCallOptions = {},
 ) {
-  let attempt = 0;
   let lastError: unknown;
 
-  while (attempt < maxAttempts) {
-    attempt += 1;
-
+  for (let attempt = 1; attempt <= maxAttempts; attempt += 1) {
     try {
       return await execute();
     } catch (error) {
       lastError = error;
 
-      if (!shouldRetryError(error) || attempt >= maxAttempts) {
+      if (shouldStopRetry(attempt, maxAttempts, error, shouldRetryError)) {
         throw error;
       }
 
-      const delayMs = calculateDelayMs({
+      await waitForRetryDelay({
         attempt,
         error,
         initialDelayMs,
         jitterRatio,
         maxDelayMs,
         randomFn,
+        onRetry,
+        sleep,
       });
-
-      onRetry?.(attempt, error, delayMs);
-      await sleep(delayMs);
     }
   }
 
-  throw lastError instanceof Error
-    ? lastError
-    : new Error("Gemini retry attempts exhausted");
+  throw lastError instanceof Error ? lastError : new Error("Gemini retry attempts exhausted");
 }
 
 export {
