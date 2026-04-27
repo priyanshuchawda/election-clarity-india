@@ -1,7 +1,7 @@
 import { render, waitFor } from "@testing-library/react";
 import { vi } from "vitest";
 
-const initializeFirebaseAnalytics = vi.fn();
+const initializeFirebaseAnalytics = vi.fn().mockResolvedValue(null);
 
 vi.mock("@/lib/firebase/client", () => ({
   initializeFirebaseAnalytics,

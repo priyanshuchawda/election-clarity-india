@@ -1,15 +1,6 @@
 import { AssistantRouteError } from "@/lib/assistant/request-guards";
 import { getValidatedRuntimeEnvironment } from "@/lib/config/runtime-env";
-
-function readFirstHeaderValue(request: Request, headerName: string) {
-  const headerValue = request.headers.get(headerName)?.trim();
-
-  if (!headerValue) {
-    return null;
-  }
-
-  return headerValue.split(",")[0]?.trim() ?? null;
-}
+import { readFirstHeaderValue } from "@/lib/security/request-utils";
 
 export function getRequestOrigin(request: Request) {
   return readFirstHeaderValue(request, "origin");

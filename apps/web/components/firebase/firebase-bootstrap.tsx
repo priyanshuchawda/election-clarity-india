@@ -6,7 +6,7 @@ import { initializeFirebaseAnalytics } from "@/lib/firebase/client";
 
 export function FirebaseBootstrap() {
   useEffect(() => {
-    void initializeFirebaseAnalytics();
+    initializeFirebaseAnalytics().catch(console.error);
   }, []);
 
   return null;

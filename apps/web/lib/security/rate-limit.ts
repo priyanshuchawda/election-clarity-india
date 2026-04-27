@@ -1,5 +1,6 @@
 import { AssistantRouteError } from "@/lib/assistant/request-guards";
 import { getValidatedRuntimeEnvironment } from "@/lib/config/runtime-env";
+import { readFirstHeaderValue } from "@/lib/security/request-utils";
 
 type RateLimitBucket = "assistant" | "operator";
 
@@ -30,16 +31,6 @@ const REDIS_RATE_LIMIT_LUA_SCRIPT = `
 const MS_PER_SECOND = 1000;
 const REDIS_EVAL_RESULT_COUNTER_INDEX = 0;
 const REDIS_EVAL_RESULT_TTL_INDEX = 1;
-
-function readFirstHeaderValue(request: Request, headerName: string) {
-  const headerValue = request.headers.get(headerName)?.trim();
-
-  if (!headerValue) {
-    return null;
-  }
-
-  return headerValue.split(",")[0]?.trim() ?? null;
-}
 
 function getClientKey(request: Request) {
   const forwardedFor = readFirstHeaderValue(request, "x-forwarded-for");

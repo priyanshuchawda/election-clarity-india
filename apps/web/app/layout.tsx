@@ -19,9 +19,27 @@ const newsreader = Newsreader({
 });
 
 export const metadata: Metadata = {
-  title: "Election Clarity India",
+  title: {
+    default: "Election Clarity India",
+    template: "%s | Election Clarity India",
+  },
   description:
     "A beginner-first assistant for understanding India's election process without political persuasion.",
+  metadataBase: new URL("https://electionclarity.in"),
+  openGraph: {
+    title: "Election Clarity India",
+    description:
+      "A beginner-first assistant for understanding India's election process without political persuasion.",
+    type: "website",
+    locale: "en_IN",
+    siteName: "Election Clarity India",
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: "Election Clarity India",
+    description:
+      "A beginner-first assistant for understanding India's election process without political persuasion.",
+  },
 };
 
 export default function RootLayout({
