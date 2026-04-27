@@ -132,37 +132,37 @@ function buildPlacesTextQuery(input: z.infer<typeof lookupInputSchema>) {
     .join(", ");
 }
 
-export async function lookupPollingGuidancePlace(
-  request: AssistantRequest,
-  options: PollingPlaceLookupOptions = {},
-): Promise<PollingPlaceLookupResult> {
-  const parsedInput = lookupInputSchema.safeParse({
+function invalidInputResult(): PollingPlaceLookupResult {
+  return { status: "invalid_input" };
+}
+
+function unavailableResult(): PollingPlaceLookupResult {
+  return { status: "unavailable" };
+}
+
+function notConfiguredResult(): PollingPlaceLookupResult {
+  return { status: "not_configured" };
+}
+
+function resolvePollingLookupInput(request: AssistantRequest) {
+  return lookupInputSchema.safeParse({
     question: request.question,
     stateOrUt: request.timelineContext?.stateOrUt,
     constituency: request.timelineContext?.constituency,
   });
+}
 
-  if (!parsedInput.success) {
-    return {
-      status: "invalid_input",
-    };
-  }
+function resolvePlacesApiKey(options: PollingPlaceLookupOptions) {
+  return options.apiKey ?? resolveGoogleMapsApiKey();
+}
 
-  const apiKey = options.apiKey ?? resolveGoogleMapsApiKey();
-
-  if (!apiKey) {
-    return {
-      status: "not_configured",
-    };
-  }
-
-  const fetchImpl = options.fetchImpl ?? fetch;
-  const textQuery = buildPlacesTextQuery(parsedInput.data);
-
-  let response: Response;
-
+async function fetchPlacesSearchResponse(
+  fetchImpl: typeof fetch,
+  apiKey: string,
+  textQuery: string,
+) {
   try {
-    response = await fetchImpl("https://places.googleapis.com/v1/places:searchText", {
+    return await fetchImpl("https://places.googleapis.com/v1/places:searchText", {
       method: "POST",
       headers: {
         "Content-Type": "application/json",
@@ -176,23 +176,15 @@ export async function lookupPollingGuidancePlace(
       }),
     });
   } catch {
-    return {
-      status: "unavailable",
-    };
+    return null;
   }
+}
 
-  if (!response.ok) {
-    return {
-      status: "unavailable",
-    };
-  }
-
-  const parsedResponse = placesSearchResponseSchema.safeParse(await response.json());
+function parsePlaceLookupResponse(payload: unknown) {
+  const parsedResponse = placesSearchResponseSchema.safeParse(payload);
 
   if (!parsedResponse.success) {
-    return {
-      status: "unavailable",
-    };
+    return null;
   }
 
   const firstPlace = parsedResponse.data.places[0];
@@ -201,19 +193,48 @@ export async function lookupPollingGuidancePlace(
   const googleMapsUri = firstPlace?.googleMapsUri;
 
   if (!displayName || !formattedAddress || !googleMapsUri) {
-    return {
-      status: "unavailable",
-    };
+    return null;
+  }
+
+  return {
+    placeId: firstPlace.id,
+    displayName,
+    formattedAddress,
+    googleMapsUri,
+  };
+}
+
+export async function lookupPollingGuidancePlace(
+  request: AssistantRequest,
+  options: PollingPlaceLookupOptions = {},
+): Promise<PollingPlaceLookupResult> {
+  const parsedInput = resolvePollingLookupInput(request);
+
+  if (!parsedInput.success) {
+    return invalidInputResult();
+  }
+
+  const apiKey = resolvePlacesApiKey(options);
+
+  if (!apiKey) {
+    return notConfiguredResult();
+  }
+
+  const fetchImpl = options.fetchImpl ?? fetch;
+  const textQuery = buildPlacesTextQuery(parsedInput.data);
+  const response = await fetchPlacesSearchResponse(fetchImpl, apiKey, textQuery);
+  if (!response || !response.ok) {
+    return unavailableResult();
+  }
+
+  const place = parsePlaceLookupResponse(await response.json());
+  if (!place) {
+    return unavailableResult();
   }
 
   return {
     status: "applied",
-    place: {
-      placeId: firstPlace.id,
-      displayName,
-      formattedAddress,
-      googleMapsUri,
-    },
+    place,
   };
 }
 

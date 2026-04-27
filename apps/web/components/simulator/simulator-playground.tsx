@@ -1,6 +1,7 @@
 "use client";
 
 import {
+  useCallback,
   useEffect,
   useId,
   useRef,
@@ -8,6 +9,7 @@ import {
   useSyncExternalStore,
   useTransition,
   type FormEvent,
+  type MutableRefObject,
 } from "react";
 import { useVirtualizer } from "@tanstack/react-virtual";
 
@@ -45,34 +47,60 @@ function formatTimestamp(timestamp: string) {
   return timestampFormatter.format(new Date(timestamp));
 }
 
-export function SimulatorPlayground() {
-  const outputTitleId = useId();
-  const outputStatusId = useId();
-  const outputHeadingRef = useRef<HTMLHeadingElement | null>(null);
-  const abortControllerRef = useRef<AbortController | null>(null);
-  const [error, setError] = useState<string | null>(null);
-  const [isPending, startTransition] = useTransition();
+function isAbortError(error: unknown) {
+  return error instanceof Error && error.name === "AbortError";
+}
+
+function getOutputStatusMessage(
+  isPending: boolean,
+  error: string | null,
+  result: Awaited<ReturnType<typeof submitAssistantQuestion>>["data"] | null,
+) {
+  if (isPending) {
+    return "Generating assistant response.";
+  }
+
+  if (error) {
+    return "Assistant request failed.";
+  }
+
+  if (result) {
+    return "Assistant response ready.";
+  }
+
+  return "Ready for the next question.";
+}
+
+function getPlaygroundSessionView(sessionState: ReturnType<typeof getSimulatorSessionSnapshot>) {
+  const currentSession = getCurrentSimulatorSession(sessionState);
+  const latestEntry = currentSession.entries.at(-1) ?? null;
+
+  return {
+    currentSession,
+    result: latestEntry?.response ?? null,
+    draftQuestion:
+      currentSession.draftQuestion.trim().length > 0
+        ? currentSession.draftQuestion
+        : sampleQuestions[0],
+    reversedEntries: [...currentSession.entries].reverse(),
+  };
+}
+
+function useSimulatorSessionView() {
   const sessionState = useSyncExternalStore(
     subscribeToSimulatorSessionState,
     getSimulatorSessionSnapshot,
     getSimulatorSessionServerSnapshot,
   );
 
-  const currentSession = getCurrentSimulatorSession(sessionState);
-  const latestEntry = currentSession.entries.at(-1) ?? null;
-  const result = latestEntry?.response ?? null;
-  const draftQuestion =
-    currentSession.draftQuestion.trim().length > 0
-      ? currentSession.draftQuestion
-      : sampleQuestions[0];
+  return {
+    sessionState,
+    ...getPlaygroundSessionView(sessionState),
+  };
+}
 
-  const reversedEntries = [...currentSession.entries].reverse();
-  const scrollRef = useRef<HTMLDivElement>(null);
-  const virtualizer = useVirtualizer({
-    count: reversedEntries.length,
-    getScrollElement: () => scrollRef.current,
-    estimateSize: () => 120,
-  });
+function useOutputHeadingFocus(result: unknown, error: string | null) {
+  const outputHeadingRef = useRef<HTMLHeadingElement | null>(null);
 
   useEffect(() => {
     if (result || error) {
@@ -80,68 +108,115 @@ export function SimulatorPlayground() {
     }
   }, [error, result]);
 
-  const outputStatusMessage = isPending
-    ? "Generating assistant response."
-    : error
-      ? "Assistant request failed."
-      : result
-        ? "Assistant response ready."
-        : "Ready for the next question.";
+  return outputHeadingRef;
+}
 
-  function handleSubmit(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
+function useSessionHistoryVirtualizer(entryCount: number) {
+  const scrollRef = useRef<HTMLDivElement>(null);
+  const virtualizer = useVirtualizer({
+    count: entryCount,
+    getScrollElement: () => scrollRef.current,
+    estimateSize: () => 120,
+  });
 
-    const submittedQuestion = draftQuestion.trim();
+  return { scrollRef, virtualizer };
+}
 
-    if (submittedQuestion.length === 0) {
-      setError("Enter a voter-process question before generating a response.");
+async function runSimulatorQuestionSubmission({
+  submittedQuestion,
+  abortControllerRef,
+  setError,
+}: {
+  submittedQuestion: string;
+  abortControllerRef: MutableRefObject<AbortController | null>;
+  setError: (message: string | null) => void;
+}) {
+  if (abortControllerRef.current) {
+    abortControllerRef.current.abort();
+  }
+  abortControllerRef.current = new AbortController();
+
+  try {
+    const { data, ok } = await submitAssistantQuestion(
+      submittedQuestion,
+      abortControllerRef.current.signal,
+    );
+
+    if (!ok) {
+      setError(data.error ?? "Unable to process the request.");
       return;
     }
 
-    setError(null);
-
-    startTransition(async () => {
-      if (abortControllerRef.current) {
-        abortControllerRef.current.abort();
-      }
-      abortControllerRef.current = new AbortController();
-      const signal = abortControllerRef.current.signal;
-
-      try {
-        const appCheckToken = await getFirebaseAppCheckToken();
-        const headers: Record<string, string> = {
-          "Content-Type": "application/json",
-        };
-
-        if (appCheckToken) {
-          headers["x-firebase-appcheck"] = appCheckToken;
-        }
-
-        const response = await fetch("/api/assistant", {
-          method: "POST",
-          headers,
-          body: JSON.stringify({ question: submittedQuestion }),
-          signal,
-        });
-
-        const data = await response.json();
-
-        if (!response.ok) {
-          setError(data.error ?? "Unable to process the request.");
-          return;
-        }
-
-        updateSimulatorSessionSnapshot((previousState) =>
-          appendHistoryEntryToCurrentSession(previousState, submittedQuestion, data),
-        );
-      } catch (e: unknown) {
-        if (e instanceof Error && e.name === "AbortError") {
-          return;
-        }
-        setError("Unable to process the request.");
-      }
-    });
+    updateSimulatorSessionSnapshot((previousState) =>
+      appendHistoryEntryToCurrentSession(previousState, submittedQuestion, data),
+    );
+  } catch (error: unknown) {
+    if (isAbortError(error)) {
+      return;
+    }
+    setError("Unable to process the request.");
   }
+}
+
+async function submitAssistantQuestion(question: string, signal: AbortSignal) {
+  const appCheckToken = await getFirebaseAppCheckToken();
+  const headers: Record<string, string> = {
+    "Content-Type": "application/json",
+  };
+
+  if (appCheckToken) {
+    headers["x-firebase-appcheck"] = appCheckToken;
+  }
+
+  const response = await fetch("/api/assistant", {
+    method: "POST",
+    headers,
+    body: JSON.stringify({ question }),
+    signal,
+  });
+
+  return {
+    data: await response.json(),
+    ok: response.ok,
+  };
+}
+
+export function SimulatorPlayground() {
+  const outputTitleId = useId();
+  const outputStatusId = useId();
+  const abortControllerRef = useRef<AbortController | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [isPending, startTransition] = useTransition();
+  const { sessionState, currentSession, result, draftQuestion, reversedEntries } =
+    useSimulatorSessionView();
+  const outputHeadingRef = useOutputHeadingFocus(result, error);
+  const { scrollRef, virtualizer } = useSessionHistoryVirtualizer(reversedEntries.length);
+
+  const outputStatusMessage = getOutputStatusMessage(isPending, error, result);
+
+  const handleSubmit = useCallback(
+    (event: FormEvent<HTMLFormElement>) => {
+      event.preventDefault();
+
+      const submittedQuestion = draftQuestion.trim();
+
+      if (submittedQuestion.length === 0) {
+        setError("Enter a voter-process question before generating a response.");
+        return;
+      }
+
+      setError(null);
+
+      startTransition(() => {
+        void runSimulatorQuestionSubmission({
+          submittedQuestion,
+          abortControllerRef,
+          setError,
+        });
+      });
+    },
+    [draftQuestion, setError, startTransition],
+  );
 
   return (
     <section aria-labelledby="simulator-playground-heading" className="space-y-4">

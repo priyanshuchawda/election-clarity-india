@@ -2,15 +2,9 @@ import { getGeminiErrorStatus } from "./gemini-retry";
 
 type GeminiFailureKind = "terminal" | "transient" | "not_found" | "unknown";
 type GeminiFallbackAction = "silent" | "stop";
-type GeminiModelHealthTransition =
-  | "terminal"
-  | "cooldown"
-  | "sticky_retry"
-  | "healthy";
+type GeminiModelHealthTransition = "terminal" | "cooldown" | "sticky_retry" | "healthy";
 
-type GeminiModelPolicyActionMap = Partial<
-  Record<GeminiFailureKind, GeminiFallbackAction>
->;
+type GeminiModelPolicyActionMap = Partial<Record<GeminiFailureKind, GeminiFallbackAction>>;
 type GeminiModelPolicyTransitionMap = Partial<
   Record<GeminiFailureKind, GeminiModelHealthTransition>
 >;
@@ -45,17 +39,13 @@ const TERMINAL_MODEL_MESSAGE_PATTERNS = [
   /permission denied.+model/i,
 ];
 
-const DEFAULT_POLICY_ACTIONS: Record<GeminiFailureKind, GeminiFallbackAction> =
-  {
-    terminal: "silent",
-    transient: "silent",
-    not_found: "silent",
-    unknown: "stop",
-  };
-const DEFAULT_POLICY_TRANSITIONS: Record<
-  GeminiFailureKind,
-  GeminiModelHealthTransition
-> = {
+const DEFAULT_POLICY_ACTIONS: Record<GeminiFailureKind, GeminiFallbackAction> = {
+  terminal: "silent",
+  transient: "silent",
+  not_found: "silent",
+  unknown: "stop",
+};
+const DEFAULT_POLICY_TRANSITIONS: Record<GeminiFailureKind, GeminiModelHealthTransition> = {
   terminal: "terminal",
   transient: "sticky_retry",
   not_found: "terminal",
@@ -70,36 +60,44 @@ function normalizeErrorMessage(error: unknown) {
   return "";
 }
 
-function classifyGeminiFailureKind(error: unknown): GeminiFailureKind {
-  const status = getGeminiErrorStatus(error);
-  const normalizedMessage = normalizeErrorMessage(error);
-
-  if (
+function isModelNotFoundFailure(status: number | null, normalizedMessage: string) {
+  return (
     status === 404 ||
-    MODEL_NOT_FOUND_MESSAGE_PATTERNS.some((pattern) =>
-      pattern.test(normalizedMessage),
-    )
-  ) {
-    return "not_found";
-  }
+    MODEL_NOT_FOUND_MESSAGE_PATTERNS.some((pattern) => pattern.test(normalizedMessage))
+  );
+}
 
-  if (
+function isTransientFailure(status: number | null, normalizedMessage: string) {
+  return (
     (status !== null && RETRYABLE_STATUS_CODES.has(status)) ||
     normalizedMessage.includes("high demand") ||
     normalizedMessage.includes("resource exhausted") ||
     normalizedMessage.includes("temporarily unavailable") ||
     normalizedMessage.includes("service unavailable") ||
     normalizedMessage.includes("unavailable")
-  ) {
+  );
+}
+
+function isTerminalFailure(status: number | null, normalizedMessage: string) {
+  return (
+    (status !== null && TERMINAL_STATUS_CODES.has(status)) ||
+    TERMINAL_MODEL_MESSAGE_PATTERNS.some((pattern) => pattern.test(normalizedMessage))
+  );
+}
+
+function classifyGeminiFailureKind(error: unknown): GeminiFailureKind {
+  const status = getGeminiErrorStatus(error);
+  const normalizedMessage = normalizeErrorMessage(error);
+
+  if (isModelNotFoundFailure(status, normalizedMessage)) {
+    return "not_found";
+  }
+
+  if (isTransientFailure(status, normalizedMessage)) {
     return "transient";
   }
 
-  if (
-    (status !== null && TERMINAL_STATUS_CODES.has(status)) ||
-    TERMINAL_MODEL_MESSAGE_PATTERNS.some((pattern) =>
-      pattern.test(normalizedMessage),
-    )
-  ) {
+  if (isTerminalFailure(status, normalizedMessage)) {
     return "terminal";
   }
 
@@ -126,9 +124,7 @@ function createGeminiModelPolicy({
   };
 }
 
-function buildGeminiModelPolicyChain(
-  modelChain: readonly string[],
-): GeminiModelPolicyChain {
+function buildGeminiModelPolicyChain(modelChain: readonly string[]): GeminiModelPolicyChain {
   return modelChain.map((model, index) =>
     createGeminiModelPolicy({
       isLastResort: index === modelChain.length - 1,
@@ -157,10 +153,7 @@ function resolveGeminiFailureTransition(
   policy: GeminiModelPolicy,
   failureKind: GeminiFailureKind,
 ): GeminiModelHealthTransition {
-  return (
-    policy.stateTransitions[failureKind] ??
-    DEFAULT_POLICY_TRANSITIONS[failureKind]
-  );
+  return policy.stateTransitions[failureKind] ?? DEFAULT_POLICY_TRANSITIONS[failureKind];
 }
 
 export {

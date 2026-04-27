@@ -18,6 +18,18 @@ type RateLimitState = {
 type RateLimitHeaders = Record<string, string>;
 
 const memoryBuckets = new Map<string, MemoryBucket>();
+const RATE_LIMIT_UNAVAILABLE_MESSAGE = "Rate limit backend is unavailable.";
+const REDIS_RATE_LIMIT_LUA_SCRIPT = `
+  local count = redis.call('INCR', KEYS[1])
+  if count == 1 then
+    redis.call('PEXPIRE', KEYS[1], ARGV[1])
+  end
+  local ttl = redis.call('PTTL', KEYS[1])
+  return {count, ttl}
+`;
+const MS_PER_SECOND = 1000;
+const REDIS_EVAL_RESULT_COUNTER_INDEX = 0;
+const REDIS_EVAL_RESULT_TTL_INDEX = 1;
 
 function readFirstHeaderValue(request: Request, headerName: string) {
   const headerValue = request.headers.get(headerName)?.trim();
@@ -73,6 +85,60 @@ function cleanupExpiredMemoryBuckets(now: number) {
   }
 }
 
+function createRateLimitState({
+  allowed,
+  count,
+  limit,
+  resetAt,
+}: {
+  allowed: boolean;
+  count: number;
+  limit: number;
+  resetAt: number;
+}): RateLimitState {
+  return {
+    allowed,
+    remaining: Math.max(0, limit - count),
+    resetAt,
+    limit,
+  };
+}
+
+function initializeMemoryBucket(key: string, now: number, maxRequests: number, windowMs: number) {
+  const resetAt = now + windowMs;
+  memoryBuckets.set(key, {
+    count: 1,
+    resetAt,
+  });
+
+  return createRateLimitState({
+    allowed: true,
+    count: 1,
+    limit: maxRequests,
+    resetAt,
+  });
+}
+
+function consumeExistingMemoryBucket(existing: MemoryBucket, maxRequests: number) {
+  if (existing.count >= maxRequests) {
+    return createRateLimitState({
+      allowed: false,
+      count: maxRequests,
+      limit: maxRequests,
+      resetAt: existing.resetAt,
+    });
+  }
+
+  existing.count += 1;
+
+  return createRateLimitState({
+    allowed: true,
+    count: existing.count,
+    limit: maxRequests,
+    resetAt: existing.resetAt,
+  });
+}
+
 function consumeMemoryBucket({
   bucket,
   clientKey,
@@ -89,38 +155,12 @@ function consumeMemoryBucket({
   const existing = memoryBuckets.get(key);
 
   if (!existing || existing.resetAt <= now) {
-    const resetAt = now + windowMs;
-    memoryBuckets.set(key, {
-      count: 1,
-      resetAt,
-    });
-
-    return {
-      allowed: true,
-      remaining: Math.max(0, maxRequests - 1),
-      resetAt,
-      limit: maxRequests,
-    };
+    return initializeMemoryBucket(key, now, maxRequests, windowMs);
   }
 
-  if (existing.count >= maxRequests) {
-    return {
-      allowed: false,
-      remaining: 0,
-      resetAt: existing.resetAt,
-      limit: maxRequests,
-    };
-  }
-
-  existing.count += 1;
+  const state = consumeExistingMemoryBucket(existing, maxRequests);
   memoryBuckets.set(key, existing);
-
-  return {
-    allowed: true,
-    remaining: Math.max(0, maxRequests - existing.count),
-    resetAt: existing.resetAt,
-    limit: maxRequests,
-  };
+  return state;
 }
 
 async function runRedisCommand(command: string[]) {
@@ -163,31 +203,16 @@ async function consumeRedisBucket({
   const { maxRequests, windowMs } = getRateLimitPolicy(bucket);
   const key = getBucketKey(bucket, clientKey);
 
-  // Pipeline:
-  // 1. INCR the counter
-  // 2. PEXPIRE to set TTL (only if it has no TTL, but Upstash REST might not support NX for PEXPIRE easily,
-  //    so we just use PTTL first or conditionally. Actually, to keep it atomic without Lua:
-  // We can just INCR, PTTL, and if PTTL is -1, set PEXPIRE.
-  // Wait, if we use a Lua script it's truly atomic.
-  // Since we're trying to optimize round trips, pipeline is 1 roundtrip.
-
-  // Lua script approach is better for atomicity:
-  // "local count = redis.call('INCR', KEYS[1]); if count == 1 then redis.call('PEXPIRE', KEYS[1], ARGV[1]); end; local pttl = redis.call('PTTL', KEYS[1]); return {count, pttl}"
-  // Let's stick to the simplest pipeline if Upstash supports Lua. Upstash supports EVAL.
-
-  const luaScript = `
-    local count = redis.call('INCR', KEYS[1])
-    if count == 1 then
-      redis.call('PEXPIRE', KEYS[1], ARGV[1])
-    end
-    local ttl = redis.call('PTTL', KEYS[1])
-    return {count, ttl}
-  `;
-
-  const evalResult = await runRedisCommand(["EVAL", luaScript, "1", key, String(windowMs)]);
+  const evalResult = await runRedisCommand([
+    "EVAL",
+    REDIS_RATE_LIMIT_LUA_SCRIPT,
+    "1",
+    key,
+    String(windowMs),
+  ]);
   const evalArray = evalResult as unknown as [number | null | undefined, number | null | undefined];
-  const count = Number(evalArray?.[0] ?? 0);
-  const ttl = Number(evalArray?.[1] ?? -1);
+  const count = Number(evalArray?.[REDIS_EVAL_RESULT_COUNTER_INDEX] ?? 0);
+  const ttl = Number(evalArray?.[REDIS_EVAL_RESULT_TTL_INDEX] ?? -1);
 
   if (!Number.isFinite(count) || count <= 0) {
     throw new Error("Redis rate limiter returned an invalid counter value.");
@@ -196,16 +221,16 @@ async function consumeRedisBucket({
   const ttlMs = Number.isFinite(ttl) && ttl > 0 ? ttl : windowMs;
   const resetAt = now + ttlMs;
 
-  return {
+  return createRateLimitState({
     allowed: count <= maxRequests,
-    remaining: Math.max(0, maxRequests - count),
-    resetAt,
+    count,
     limit: maxRequests,
-  };
+    resetAt,
+  });
 }
 
 function buildRateLimitHeaders(state: RateLimitState, now: number): RateLimitHeaders {
-  const resetSeconds = Math.max(0, Math.ceil((state.resetAt - now) / 1000));
+  const resetSeconds = Math.max(0, Math.ceil((state.resetAt - now) / MS_PER_SECOND));
 
   const headers: RateLimitHeaders = {
     "RateLimit-Limit": String(state.limit),
@@ -213,7 +238,7 @@ function buildRateLimitHeaders(state: RateLimitState, now: number): RateLimitHea
     "RateLimit-Reset": String(resetSeconds),
     "X-RateLimit-Limit": String(state.limit),
     "X-RateLimit-Remaining": String(state.remaining),
-    "X-RateLimit-Reset": String(Math.floor(state.resetAt / 1000)),
+    "X-RateLimit-Reset": String(Math.floor(state.resetAt / MS_PER_SECOND)),
   };
 
   if (!state.allowed) {
@@ -223,63 +248,78 @@ function buildRateLimitHeaders(state: RateLimitState, now: number): RateLimitHea
   return headers;
 }
 
-export async function assertRateLimit(bucket: RateLimitBucket, request: Request) {
-  const now = Date.now();
-  const clientKey = getClientKey(request);
+function throwRateLimitUnavailable() {
+  throw new AssistantRouteError(503, "rate_limit_unavailable", RATE_LIMIT_UNAVAILABLE_MESSAGE);
+}
+
+async function consumeRateLimitState({
+  bucket,
+  clientKey,
+  now,
+}: {
+  bucket: RateLimitBucket;
+  clientKey: string;
+  now: number;
+}): Promise<RateLimitState> {
   const runtimeEnvironment = getValidatedRuntimeEnvironment();
   const redisConfigured =
     Boolean(runtimeEnvironment.rateLimit.redisRestUrl) &&
     Boolean(runtimeEnvironment.rateLimit.redisRestToken);
-
-  let state: RateLimitState;
-
   if (redisConfigured) {
     try {
-      state = await consumeRedisBucket({
+      return await consumeRedisBucket({
         bucket,
         clientKey,
         now,
       });
     } catch {
       if (runtimeEnvironment.rateLimit.redisRequired) {
-        throw new AssistantRouteError(
-          503,
-          "rate_limit_unavailable",
-          "Rate limit backend is unavailable.",
-        );
+        throwRateLimitUnavailable();
       }
 
-      state = consumeMemoryBucket({
+      return consumeMemoryBucket({
         bucket,
         clientKey,
         now,
       });
     }
-  } else if (runtimeEnvironment.rateLimit.redisRequired) {
-    throw new AssistantRouteError(
-      503,
-      "rate_limit_unavailable",
-      "Rate limit backend is unavailable.",
-    );
-  } else {
-    state = consumeMemoryBucket({
-      bucket,
-      clientKey,
-      now,
-    });
   }
 
+  if (runtimeEnvironment.rateLimit.redisRequired) {
+    throwRateLimitUnavailable();
+  }
+
+  return consumeMemoryBucket({
+    bucket,
+    clientKey,
+    now,
+  });
+}
+
+function throwRateLimitedError(bucket: RateLimitBucket, headers: RateLimitHeaders) {
+  const isAssistantBucket = bucket === "assistant";
+  throw new AssistantRouteError(
+    429,
+    isAssistantBucket ? "rate_limited" : "operator_rate_limited",
+    isAssistantBucket
+      ? "Assistant request rate limit exceeded."
+      : "Operator request rate limit exceeded.",
+    headers,
+  );
+}
+
+export async function assertRateLimit(bucket: RateLimitBucket, request: Request) {
+  const now = Date.now();
+  const clientKey = getClientKey(request);
+  const state = await consumeRateLimitState({
+    bucket,
+    clientKey,
+    now,
+  });
   const headers = buildRateLimitHeaders(state, now);
 
   if (!state.allowed) {
-    throw new AssistantRouteError(
-      429,
-      bucket === "assistant" ? "rate_limited" : "operator_rate_limited",
-      bucket === "assistant"
-        ? "Assistant request rate limit exceeded."
-        : "Operator request rate limit exceeded.",
-      headers,
-    );
+    throwRateLimitedError(bucket, headers);
   }
 
   return headers;

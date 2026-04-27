@@ -406,6 +406,57 @@ function checkOperatorPermissions(
   }
 }
 
+function assertOperatorAuthConfigured(
+  required: boolean,
+  firebaseProjectId: string | null,
+): asserts firebaseProjectId is string {
+  if (!required)
+    throw new AssistantRouteError(
+      HTTP_SERVICE_UNAVAILABLE,
+      "operator_auth_disabled",
+      "Operator authentication is not enabled.",
+    );
+
+  if (!firebaseProjectId)
+    throw new AssistantRouteError(
+      HTTP_INTERNAL_ERROR,
+      "operator_auth_not_configured",
+      "FIREBASE_PROJECT_ID is required for operator auth.",
+    );
+}
+
+async function authenticateOperatorToken({
+  request,
+  firebaseProjectId,
+  dependencies,
+}: {
+  request: Request;
+  firebaseProjectId: string;
+  dependencies: OperatorAuthDependencies;
+}) {
+  const { token, headerSegment, payloadSegment } = validateBearerToken(readBearerToken(request));
+  const header = validateJwtHeader(headerSegment);
+
+  const { payload, uid } = await verifyTokenSignatureAndClaims(
+    token,
+    header,
+    payloadSegment,
+    firebaseProjectId,
+    dependencies,
+  );
+
+  return { payload, token, uid };
+}
+
+function buildAuthorizedOperator(payload: FirebaseTokenPayload, uid: string, role: OperatorRole) {
+  return {
+    actor: payload.email ?? uid,
+    email: payload.email ?? null,
+    role,
+    uid,
+  };
+}
+
 export async function requireAuthorizedOperator(
   request: Request,
   options: {
@@ -416,32 +467,13 @@ export async function requireAuthorizedOperator(
   const {
     operatorAuth: { required, firebaseProjectId, roleCollection },
   } = getValidatedRuntimeEnvironment();
-
-  if (!required)
-    throw new AssistantRouteError(
-      HTTP_SERVICE_UNAVAILABLE,
-      "operator_auth_disabled",
-      "Operator authentication is not enabled.",
-    );
-  if (!firebaseProjectId)
-    throw new AssistantRouteError(
-      HTTP_INTERNAL_ERROR,
-      "operator_auth_not_configured",
-      "FIREBASE_PROJECT_ID is required for operator auth.",
-    );
-
-  const { token, headerSegment, payloadSegment } = validateBearerToken(readBearerToken(request));
-
-  const header = validateJwtHeader(headerSegment);
+  assertOperatorAuthConfigured(required, firebaseProjectId);
   const dependencies = options.dependencies ?? {};
-
-  const { payload, uid } = await verifyTokenSignatureAndClaims(
-    token,
-    header,
-    payloadSegment,
+  const { payload, token, uid } = await authenticateOperatorToken({
+    request,
     firebaseProjectId,
     dependencies,
-  );
+  });
 
   const fetchImpl = dependencies.fetchImpl ?? fetch;
   const role = await getOperatorRoleFromFirestore({
@@ -454,12 +486,7 @@ export async function requireAuthorizedOperator(
 
   checkOperatorPermissions(role, options.allowedRoles);
 
-  return {
-    actor: payload.email ?? uid,
-    email: payload.email ?? null,
-    role,
-    uid,
-  };
+  return buildAuthorizedOperator(payload, uid, role);
 }
 
 export function resetOperatorAuthJwksCacheForTests() {

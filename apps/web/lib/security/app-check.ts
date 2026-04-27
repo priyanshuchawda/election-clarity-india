@@ -101,14 +101,7 @@ function normalizeAudience(aud: string | string[] | undefined) {
   return Array.isArray(aud) ? aud : [];
 }
 
-async function getJwks({
-  fetchImpl = fetch,
-  now = () => Date.now(),
-}: AppCheckVerificationDependencies) {
-  if (jwksCache && jwksCache.expiresAt > now()) {
-    return jwksCache.keysById;
-  }
-
+async function fetchJwksResponse(fetchImpl: typeof fetch) {
   let response: Response;
 
   try {
@@ -129,10 +122,12 @@ async function getJwks({
     );
   }
 
-  let payload: { keys?: JsonWebKeyWithKid[] };
+  return response;
+}
 
+async function parseJwksPayload(response: Response) {
   try {
-    payload = (await response.json()) as { keys?: JsonWebKeyWithKid[] };
+    return (await response.json()) as { keys?: JsonWebKeyWithKid[] };
   } catch {
     throw new AssistantRouteError(
       HTTP_BAD_GATEWAY,
@@ -140,7 +135,9 @@ async function getJwks({
       "App Check signing keys payload was invalid.",
     );
   }
+}
 
+function mapJwksByKid(payload: { keys?: JsonWebKeyWithKid[] }) {
   const keysById = new Map<string, JsonWebKeyWithKid>();
 
   for (const key of payload.keys ?? []) {
@@ -157,6 +154,21 @@ async function getJwks({
     );
   }
 
+  return keysById;
+}
+
+async function getJwks({
+  fetchImpl = fetch,
+  now = () => Date.now(),
+}: AppCheckVerificationDependencies) {
+  if (jwksCache && jwksCache.expiresAt > now()) {
+    return jwksCache.keysById;
+  }
+
+  const response = await fetchJwksResponse(fetchImpl);
+  const payload = await parseJwksPayload(response);
+  const keysById = mapJwksByKid(payload);
+
   jwksCache = {
     expiresAt: now() + parseCacheMaxAge(response.headers.get("cache-control")),
     keysById,
@@ -168,6 +180,93 @@ async function getJwks({
 function readAppCheckToken(request: Request) {
   const token = request.headers.get("x-firebase-appcheck");
   return token?.trim() || null;
+}
+
+function validateAppCheckToken(token: string | null) {
+  if (!token) {
+    throw new AssistantRouteError(
+      HTTP_UNAUTHORIZED,
+      "app_check_required",
+      "App Check token is required.",
+    );
+  }
+
+  const [headerSegment, payloadSegment, signatureSegment] = token.split(".");
+
+  if (!headerSegment || !payloadSegment || !signatureSegment) {
+    throw new AssistantRouteError(
+      HTTP_UNAUTHORIZED,
+      "invalid_app_check",
+      "Malformed App Check token.",
+    );
+  }
+
+  return {
+    token,
+    headerSegment,
+    payloadSegment,
+  };
+}
+
+function validateAppCheckHeader(headerSegment: string) {
+  const header = parseJwtSegment<{
+    alg?: string;
+    kid?: string;
+    typ?: string;
+  }>(headerSegment, "header");
+
+  if (header.alg !== "RS256") {
+    throw new AssistantRouteError(
+      HTTP_UNAUTHORIZED,
+      "invalid_app_check",
+      "Unexpected App Check token algorithm.",
+    );
+  }
+
+  if (header.typ !== "JWT") {
+    throw new AssistantRouteError(
+      HTTP_UNAUTHORIZED,
+      "invalid_app_check",
+      "Unexpected App Check token type.",
+    );
+  }
+
+  if (!header.kid) {
+    throw new AssistantRouteError(
+      HTTP_UNAUTHORIZED,
+      "invalid_app_check",
+      "App Check token key id missing.",
+    );
+  }
+
+  return header.kid;
+}
+
+async function assertTokenSignature(
+  token: string,
+  kid: string,
+  dependencies: AppCheckVerificationDependencies,
+) {
+  const keysById = await getJwks(dependencies);
+  const key = keysById.get(kid);
+
+  if (!key || !verifyJwtSignature(token, key)) {
+    throw new AssistantRouteError(
+      HTTP_UNAUTHORIZED,
+      "invalid_app_check",
+      "App Check token signature is invalid.",
+    );
+  }
+}
+
+function assertAllowedAppId(allowedAppIds: string[], appId: string | undefined) {
+  if (allowedAppIds.length > 0 && appId && !allowedAppIds.includes(appId)) {
+    throw new AssistantRouteError(
+      HTTP_FORBIDDEN,
+      "app_check_forbidden",
+      "App Check token app id is not allowlisted.",
+    );
+  }
 }
 
 function assertAppCheckClaims(payload: AppCheckTokenPayload, projectNumber: string, now: number) {
@@ -212,16 +311,6 @@ export async function assertValidAppCheckToken(
     return null;
   }
 
-  const token = readAppCheckToken(request);
-
-  if (!token) {
-    throw new AssistantRouteError(
-      HTTP_UNAUTHORIZED,
-      "app_check_required",
-      "App Check token is required.",
-    );
-  }
-
   if (!firebaseProjectNumber) {
     throw new AssistantRouteError(
       HTTP_INTERNAL_ERROR,
@@ -230,67 +319,16 @@ export async function assertValidAppCheckToken(
     );
   }
 
-  const [headerSegment, payloadSegment, signatureSegment] = token.split(".");
+  const { token, headerSegment, payloadSegment } = validateAppCheckToken(
+    readAppCheckToken(request),
+  );
+  const kid = validateAppCheckHeader(headerSegment);
 
-  if (!headerSegment || !payloadSegment || !signatureSegment) {
-    throw new AssistantRouteError(
-      HTTP_UNAUTHORIZED,
-      "invalid_app_check",
-      "Malformed App Check token.",
-    );
-  }
-
-  const header = parseJwtSegment<{
-    alg?: string;
-    kid?: string;
-    typ?: string;
-  }>(headerSegment, "header");
-
-  if (header.alg !== "RS256") {
-    throw new AssistantRouteError(
-      HTTP_UNAUTHORIZED,
-      "invalid_app_check",
-      "Unexpected App Check token algorithm.",
-    );
-  }
-
-  if (header.typ !== "JWT") {
-    throw new AssistantRouteError(
-      HTTP_UNAUTHORIZED,
-      "invalid_app_check",
-      "Unexpected App Check token type.",
-    );
-  }
-
-  if (!header.kid) {
-    throw new AssistantRouteError(
-      HTTP_UNAUTHORIZED,
-      "invalid_app_check",
-      "App Check token key id missing.",
-    );
-  }
-
-  const keysById = await getJwks(dependencies);
-  const key = keysById.get(header.kid);
-
-  if (!key || !verifyJwtSignature(token, key)) {
-    throw new AssistantRouteError(
-      HTTP_UNAUTHORIZED,
-      "invalid_app_check",
-      "App Check token signature is invalid.",
-    );
-  }
+  await assertTokenSignature(token, kid, dependencies);
 
   const payload = parseJwtSegment<AppCheckTokenPayload>(payloadSegment, "payload");
   assertAppCheckClaims(payload, firebaseProjectNumber, (dependencies.now ?? (() => Date.now()))());
-
-  if (allowedAppIds.length > 0 && payload.sub && !allowedAppIds.includes(payload.sub)) {
-    throw new AssistantRouteError(
-      HTTP_FORBIDDEN,
-      "app_check_forbidden",
-      "App Check token app id is not allowlisted.",
-    );
-  }
+  assertAllowedAppId(allowedAppIds, payload.sub);
 
   return {
     appId: payload.sub ?? null,

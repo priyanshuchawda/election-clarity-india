@@ -114,64 +114,77 @@ function normalizeSessionTitle(value: string, fallbackIndex: number) {
   return `${collapsed.slice(0, sessionTitleMaxLength - 3)}...`;
 }
 
-function isAssistantResponse(value: unknown): value is AssistantResponse {
+function isStringArray(value: unknown): value is string[] {
+  return Array.isArray(value) && value.every((item) => typeof item === "string");
+}
+
+function isCitationRecord(value: unknown) {
   if (!value || typeof value !== "object") {
     return false;
   }
 
-  const summary = Reflect.get(value, "summary");
-  const title = Reflect.get(value, "title");
-  const mode = Reflect.get(value, "mode");
-  const runtime = Reflect.get(value, "runtime");
-  const steps = Reflect.get(value, "steps");
-  const citations = Reflect.get(value, "citations");
-  const usedLiveModel = Reflect.get(value, "usedLiveModel");
-  const safetyNotice = Reflect.get(value, "safetyNotice");
-  const lastUpdated = Reflect.get(value, "lastUpdated");
+  return (
+    typeof Reflect.get(value, "label") === "string" && typeof Reflect.get(value, "url") === "string"
+  );
+}
 
-  if (
-    typeof summary !== "string" ||
-    typeof title !== "string" ||
-    typeof mode !== "string" ||
-    typeof safetyNotice !== "string" ||
-    typeof lastUpdated !== "string" ||
-    typeof usedLiveModel !== "boolean"
-  ) {
-    return false;
+function asRecord(value: unknown): Record<string, unknown> | null {
+  if (!value || typeof value !== "object" || Array.isArray(value)) {
+    return null;
   }
 
-  if (!Array.isArray(steps) || steps.some((step) => typeof step !== "string")) {
+  return value as Record<string, unknown>;
+}
+
+function hasValidAssistantRuntime(runtime: unknown) {
+  const runtimeRecord = asRecord(runtime);
+  if (!runtimeRecord) {
     return false;
   }
-
-  if (
-    !Array.isArray(citations) ||
-    citations.some((citation) => {
-      if (!citation || typeof citation !== "object") {
-        return true;
-      }
-
-      return (
-        typeof Reflect.get(citation, "label") !== "string" ||
-        typeof Reflect.get(citation, "url") !== "string"
-      );
-    })
-  ) {
-    return false;
-  }
-
-  if (!runtime || typeof runtime !== "object") {
-    return false;
-  }
-
-  const source = Reflect.get(runtime, "source");
-  const attemptedModels = Reflect.get(runtime, "attemptedModels");
 
   return (
-    typeof source === "string" &&
-    Array.isArray(attemptedModels) &&
-    attemptedModels.every((model) => typeof model === "string")
+    typeof Reflect.get(runtimeRecord, "source") === "string" &&
+    isStringArray(Reflect.get(runtimeRecord, "attemptedModels"))
   );
+}
+
+function hasAssistantResponseTextFields(value: Record<string, unknown>) {
+  return (
+    typeof Reflect.get(value, "summary") === "string" &&
+    typeof Reflect.get(value, "title") === "string" &&
+    typeof Reflect.get(value, "mode") === "string" &&
+    typeof Reflect.get(value, "safetyNotice") === "string" &&
+    typeof Reflect.get(value, "lastUpdated") === "string" &&
+    typeof Reflect.get(value, "usedLiveModel") === "boolean"
+  );
+}
+
+function hasAssistantResponseCollections(value: Record<string, unknown>) {
+  const steps = Reflect.get(value, "steps");
+  const citations = Reflect.get(value, "citations");
+
+  return (
+    isStringArray(steps) &&
+    Array.isArray(citations) &&
+    citations.every((citation) => isCitationRecord(citation))
+  );
+}
+
+function isAssistantResponse(value: unknown): value is AssistantResponse {
+  const responseRecord = asRecord(value);
+  if (!responseRecord) {
+    return false;
+  }
+
+  if (!hasAssistantResponseTextFields(responseRecord)) {
+    return false;
+  }
+
+  if (!hasAssistantResponseCollections(responseRecord)) {
+    return false;
+  }
+
+  return hasValidAssistantRuntime(Reflect.get(responseRecord, "runtime"));
 }
 
 function sanitizeHistoryEntry(value: unknown): SimulatorHistoryEntry | null {
