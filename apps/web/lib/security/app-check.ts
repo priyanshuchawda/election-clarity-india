@@ -9,6 +9,11 @@ import { getValidatedRuntimeEnvironment } from "@/lib/config/runtime-env";
 
 const APP_CHECK_JWKS_URL = "https://firebaseappcheck.googleapis.com/v1/jwks";
 const DEFAULT_JWKS_CACHE_TTL_MS = 21_600_000;
+const HTTP_UNAUTHORIZED = 401;
+const HTTP_FORBIDDEN = 403;
+const HTTP_INTERNAL_ERROR = 500;
+const HTTP_BAD_GATEWAY = 502;
+const MS_PER_SECOND = 1000;
 
 type JsonWebKeyWithKid = CryptoJsonWebKey & {
   kid?: string;
@@ -49,7 +54,7 @@ function parseJwtSegment<TValue>(segment: string, tokenType: "header" | "payload
     return JSON.parse(decodeBase64Url(segment).toString("utf8")) as TValue;
   } catch {
     throw new AssistantRouteError(
-      401,
+      HTTP_UNAUTHORIZED,
       "invalid_app_check",
       `Malformed App Check token ${tokenType}.`,
     );
@@ -64,10 +69,10 @@ function parseCacheMaxAge(cacheControl: string | null) {
   const match = cacheControl.match(/max-age=(\d+)/i);
   const maxAgeSeconds = match
     ? Number.parseInt(match[1] ?? "0", 10)
-    : DEFAULT_JWKS_CACHE_TTL_MS / 1000;
+    : DEFAULT_JWKS_CACHE_TTL_MS / MS_PER_SECOND;
 
   return Number.isFinite(maxAgeSeconds) && maxAgeSeconds > 0
-    ? maxAgeSeconds * 1000
+    ? maxAgeSeconds * MS_PER_SECOND
     : DEFAULT_JWKS_CACHE_TTL_MS;
 }
 
@@ -110,7 +115,7 @@ async function getJwks({
     response = await fetchImpl(APP_CHECK_JWKS_URL);
   } catch {
     throw new AssistantRouteError(
-      502,
+      HTTP_BAD_GATEWAY,
       "app_check_unavailable",
       "Unable to fetch App Check signing keys.",
     );
@@ -118,7 +123,7 @@ async function getJwks({
 
   if (!response.ok) {
     throw new AssistantRouteError(
-      502,
+      HTTP_BAD_GATEWAY,
       "app_check_unavailable",
       "Unable to fetch App Check signing keys.",
     );
@@ -130,7 +135,7 @@ async function getJwks({
     payload = (await response.json()) as { keys?: JsonWebKeyWithKid[] };
   } catch {
     throw new AssistantRouteError(
-      502,
+      HTTP_BAD_GATEWAY,
       "app_check_unavailable",
       "App Check signing keys payload was invalid.",
     );
@@ -146,7 +151,7 @@ async function getJwks({
 
   if (keysById.size === 0) {
     throw new AssistantRouteError(
-      502,
+      HTTP_BAD_GATEWAY,
       "app_check_unavailable",
       "App Check signing keys payload was empty.",
     );
@@ -167,19 +172,31 @@ function readAppCheckToken(request: Request) {
 
 function assertAppCheckClaims(payload: AppCheckTokenPayload, projectNumber: string, now: number) {
   const issuer = `https://firebaseappcheck.googleapis.com/${projectNumber}`;
-  const expiry = typeof payload.exp === "number" ? payload.exp * 1000 : 0;
+  const expiry = typeof payload.exp === "number" ? payload.exp * MS_PER_SECOND : 0;
   const audience = normalizeAudience(payload.aud);
 
   if (payload.iss !== issuer) {
-    throw new AssistantRouteError(401, "invalid_app_check", "App Check token issuer mismatch.");
+    throw new AssistantRouteError(
+      HTTP_UNAUTHORIZED,
+      "invalid_app_check",
+      "App Check token issuer mismatch.",
+    );
   }
 
   if (expiry <= now) {
-    throw new AssistantRouteError(401, "invalid_app_check", "App Check token has expired.");
+    throw new AssistantRouteError(
+      HTTP_UNAUTHORIZED,
+      "invalid_app_check",
+      "App Check token has expired.",
+    );
   }
 
   if (!audience.includes(`projects/${projectNumber}`)) {
-    throw new AssistantRouteError(401, "invalid_app_check", "App Check token audience mismatch.");
+    throw new AssistantRouteError(
+      HTTP_UNAUTHORIZED,
+      "invalid_app_check",
+      "App Check token audience mismatch.",
+    );
   }
 }
 
@@ -198,12 +215,16 @@ export async function assertValidAppCheckToken(
   const token = readAppCheckToken(request);
 
   if (!token) {
-    throw new AssistantRouteError(401, "app_check_required", "App Check token is required.");
+    throw new AssistantRouteError(
+      HTTP_UNAUTHORIZED,
+      "app_check_required",
+      "App Check token is required.",
+    );
   }
 
   if (!firebaseProjectNumber) {
     throw new AssistantRouteError(
-      500,
+      HTTP_INTERNAL_ERROR,
       "app_check_not_configured",
       "FIREBASE_PROJECT_NUMBER is required for App Check verification.",
     );
@@ -212,7 +233,11 @@ export async function assertValidAppCheckToken(
   const [headerSegment, payloadSegment, signatureSegment] = token.split(".");
 
   if (!headerSegment || !payloadSegment || !signatureSegment) {
-    throw new AssistantRouteError(401, "invalid_app_check", "Malformed App Check token.");
+    throw new AssistantRouteError(
+      HTTP_UNAUTHORIZED,
+      "invalid_app_check",
+      "Malformed App Check token.",
+    );
   }
 
   const header = parseJwtSegment<{
@@ -223,18 +248,26 @@ export async function assertValidAppCheckToken(
 
   if (header.alg !== "RS256") {
     throw new AssistantRouteError(
-      401,
+      HTTP_UNAUTHORIZED,
       "invalid_app_check",
       "Unexpected App Check token algorithm.",
     );
   }
 
   if (header.typ !== "JWT") {
-    throw new AssistantRouteError(401, "invalid_app_check", "Unexpected App Check token type.");
+    throw new AssistantRouteError(
+      HTTP_UNAUTHORIZED,
+      "invalid_app_check",
+      "Unexpected App Check token type.",
+    );
   }
 
   if (!header.kid) {
-    throw new AssistantRouteError(401, "invalid_app_check", "App Check token key id missing.");
+    throw new AssistantRouteError(
+      HTTP_UNAUTHORIZED,
+      "invalid_app_check",
+      "App Check token key id missing.",
+    );
   }
 
   const keysById = await getJwks(dependencies);
@@ -242,7 +275,7 @@ export async function assertValidAppCheckToken(
 
   if (!key || !verifyJwtSignature(token, key)) {
     throw new AssistantRouteError(
-      401,
+      HTTP_UNAUTHORIZED,
       "invalid_app_check",
       "App Check token signature is invalid.",
     );
@@ -253,7 +286,7 @@ export async function assertValidAppCheckToken(
 
   if (allowedAppIds.length > 0 && payload.sub && !allowedAppIds.includes(payload.sub)) {
     throw new AssistantRouteError(
-      403,
+      HTTP_FORBIDDEN,
       "app_check_forbidden",
       "App Check token app id is not allowlisted.",
     );
