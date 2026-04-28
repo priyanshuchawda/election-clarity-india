@@ -137,7 +137,7 @@ describe("assistant behavior baselines", () => {
       {
         config,
         generateText: async (model: string) => {
-          if (model === config.primaryModel) {
+          if (model !== config.modelChain.at(-1)) {
             throw new Error('{"error":{"code":503,"status":"UNAVAILABLE"}}');
           }
 

@@ -20,6 +20,12 @@ Run live-model evals (used by nightly workflow):
 pnpm test:evals:live
 ```
 
+Run the direct Gemini connectivity smoke intentionally:
+
+```bash
+pnpm test:gemini:live
+```
+
 ## Behavior baselines
 
 For the highest-risk stable assistant envelopes, use:
@@ -64,6 +70,7 @@ Add or update evals when:
 - safety policy changes
 - official-source-backed answer templates change
 - Gemini runtime fallback behavior changes in a way that affects output shape
+- configured Gemini model chain changes
 
 ## Current limitation
 

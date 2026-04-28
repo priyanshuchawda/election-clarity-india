@@ -62,7 +62,8 @@ describe("CI workflow configuration", () => {
   // Issue #67: API smoke test in CI
   it("should include api health smoke test after build", () => {
     expect(content).toContain("API health smoke test");
-    expect(content).toContain("pnpm start");
+    expect(content).toContain("node scripts/prepare-standalone-static.mjs");
+    expect(content).toContain("node apps/web/.next/standalone/apps/web/server.js");
     expect(content).toContain("/api/health");
   });
 });

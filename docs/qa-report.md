@@ -1,6 +1,6 @@
 # QA Report
 
-_Last updated: 2026-04-22_
+_Last updated: 2026-04-28_
 
 ## Current status
 
@@ -12,7 +12,7 @@ evidence recorded below instead of only expected-green gate descriptions.
 ### Core validation
 
 - `pnpm typecheck` -> pass
-- `pnpm test` -> pass (`53` test files, `188` tests)
+- `pnpm test` -> pass (`70` test files, `293` tests, `1` live Gemini test skipped)
 - `pnpm coverage` -> pass
 - `pnpm build` -> pass
 
@@ -20,10 +20,10 @@ evidence recorded below instead of only expected-green gate descriptions.
 
 Latest measured totals from `pnpm coverage`:
 
-- statements: `91.03%` (`193/212`)
-- branches: `84.61%` (`132/156`)
-- functions: `94.64%` (`53/56`)
-- lines: `90.95%` (`191/210`)
+- statements: `94.82%` (`275/290`)
+- branches: `85.94%` (`159/185`)
+- functions: `99%` (`100/101`)
+- lines: `95.27%` (`262/275`)
 
 These measured results exceed the current enforced minimums of `80/80/80/80`.
 
@@ -52,8 +52,8 @@ That run currently covers:
 Latest inspected client chunk sizes from `.next/static/chunks` after a successful
 build:
 
-- `02w4qkssok9p..js` -> `222.21 KiB`
-- `0g1wys6z~-e-w.js` -> `146.04 KiB`
+- `037dsqnx.zzly.js` -> `227.34 KiB`
+- `0w_8ohwo3v4l_.js` -> `146.87 KiB`
 - `03~yq9q893hmn.js` -> `109.96 KiB`
 
 These numbers are inspection evidence, not budgets. If performance work changes
@@ -93,6 +93,5 @@ Supporting sources:
 
 ## Known limitation
 
-- the Playwright harness still starts from `next start`, while local Cloud
-  Run-style runtime checks use `start:cloudrun`; this is acceptable for now but
-  still worth tightening later
+- Cloud Run smoke checks require `APP_CHECK_SMOKE_TOKEN` when production App
+  Check enforcement is enabled.

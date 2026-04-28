@@ -14,7 +14,8 @@ export default defineConfig({
     },
   ],
   webServer: {
-    command: "pnpm build && HOSTNAME=127.0.0.1 PORT=3000 pnpm start",
+    command:
+      "pnpm build && node scripts/prepare-standalone-static.mjs && HOSTNAME=127.0.0.1 PORT=3000 node apps/web/.next/standalone/apps/web/server.js",
     url: "http://localhost:3000",
     reuseExistingServer: !process.env.CI,
     timeout: 180_000,

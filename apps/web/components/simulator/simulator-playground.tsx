@@ -11,7 +11,6 @@ import {
   type FormEvent,
   type MutableRefObject,
 } from "react";
-import { useVirtualizer } from "@tanstack/react-virtual";
 
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -111,17 +110,6 @@ function useOutputHeadingFocus(result: unknown, error: string | null) {
   return outputHeadingRef;
 }
 
-function useSessionHistoryVirtualizer(entryCount: number) {
-  const scrollRef = useRef<HTMLDivElement>(null);
-  const virtualizer = useVirtualizer({
-    count: entryCount,
-    getScrollElement: () => scrollRef.current,
-    estimateSize: () => 120,
-  });
-
-  return { scrollRef, virtualizer };
-}
-
 async function runSimulatorQuestionSubmission({
   submittedQuestion,
   abortControllerRef,
@@ -190,7 +178,6 @@ export function SimulatorPlayground() {
   const { sessionState, currentSession, result, draftQuestion, reversedEntries } =
     useSimulatorSessionView();
   const outputHeadingRef = useOutputHeadingFocus(result, error);
-  const { scrollRef, virtualizer } = useSessionHistoryVirtualizer(reversedEntries.length);
 
   const outputStatusMessage = getOutputStatusMessage(isPending, error, result);
 
@@ -522,38 +509,21 @@ export function SimulatorPlayground() {
                 </span>
               </div>
               {currentSession.entries.length > 0 ? (
-                <div
-                  ref={scrollRef}
-                  className="max-h-[500px] overflow-y-auto w-full custom-scrollbar"
-                >
-                  <ol
-                    className="relative w-full"
-                    style={{ height: `${virtualizer.getTotalSize()}px` }}
-                  >
-                    {virtualizer.getVirtualItems().map((virtualItem) => {
-                      const entry = reversedEntries[virtualItem.index];
-                      return (
-                        <li
-                          key={entry.id}
-                          data-index={virtualItem.index}
-                          ref={virtualizer.measureElement}
-                          className="absolute top-0 left-0 w-full pb-3"
-                          style={{
-                            transform: `translateY(${virtualItem.start}px)`,
-                          }}
-                        >
-                          <div className="rounded-[1rem] border border-border bg-panel px-4 py-3 h-full">
-                            <p className="font-semibold text-foreground">{entry.question}</p>
-                            <p className="mt-2 text-sm leading-7 text-muted-foreground">
-                              {entry.response.summary}
-                            </p>
-                            <p className="mt-2 text-xs uppercase tracking-[0.14em] text-muted-foreground">
-                              {entry.response.runtime.source} · {formatTimestamp(entry.createdAt)}
-                            </p>
-                          </div>
-                        </li>
-                      );
-                    })}
+                <div className="max-h-[500px] w-full overflow-y-auto custom-scrollbar">
+                  <ol className="w-full space-y-3">
+                    {reversedEntries.map((entry) => (
+                      <li key={entry.id}>
+                        <div className="h-full rounded-[1rem] border border-border bg-panel px-4 py-3">
+                          <p className="font-semibold text-foreground">{entry.question}</p>
+                          <p className="mt-2 text-sm leading-7 text-muted-foreground">
+                            {entry.response.summary}
+                          </p>
+                          <p className="mt-2 text-xs uppercase tracking-[0.14em] text-muted-foreground">
+                            {entry.response.runtime.source} · {formatTimestamp(entry.createdAt)}
+                          </p>
+                        </div>
+                      </li>
+                    ))}
                   </ol>
                 </div>
               ) : (

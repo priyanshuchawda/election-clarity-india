@@ -104,6 +104,37 @@ describe("gemini runtime policy", () => {
     expect(response.runtime.attemptedModels).toEqual([config.primaryModel, config.fallbackModel]);
   });
 
+  it("falls back to the final model when primary and secondary fail", async () => {
+    const config = {
+      ...getGeminiRuntimeConfig(),
+      apiKey: "test-key",
+    };
+    const finalFallbackModel = config.modelChain[2];
+
+    const generateText = async (model: string) => {
+      if (model !== finalFallbackModel) {
+        throw new Error('{"error":{"code":503,"status":"UNAVAILABLE"}}');
+      }
+
+      return {
+        text: JSON.stringify({
+          title: "Final fallback narration",
+          summary: "Final fallback summary",
+        }),
+        usage: { promptTokenCount: 10, candidatesTokenCount: 20, totalTokenCount: 30 },
+      };
+    };
+
+    const response = await maybeEnhanceAssistantResponse("Explain VVPAT", baseResponse, {
+      config,
+      generateText,
+    });
+
+    expect(response.runtime.source).toBe("fallback");
+    expect(response.runtime.model).toBe(finalFallbackModel);
+    expect(response.runtime.attemptedModels).toEqual(config.modelChain);
+  });
+
   it("returns template mode when no API key exists", async () => {
     const response = await maybeEnhanceAssistantResponse("Explain VVPAT", baseResponse, {
       config: {
@@ -136,7 +167,7 @@ describe("gemini runtime policy", () => {
 
     expect(response.runtime.source).toBe("template");
     expect(response.runtime.failureReason).toBe("retryable");
-    expect(response.runtime.attemptedModels).toEqual([config.primaryModel, config.fallbackModel]);
+    expect(response.runtime.attemptedModels).toEqual(config.modelChain);
   });
 
   it("preserves deterministic core fields while applying Gemini narration", async () => {

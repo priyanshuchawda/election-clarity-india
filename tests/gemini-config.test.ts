@@ -14,9 +14,13 @@ describe("Gemini runtime config", () => {
 
     expect(getGeminiRuntimeConfig()).toEqual({
       apiKey: "test-key",
-      primaryModel: "gemini-3-flash-preview",
-      fallbackModel: "gemini-2.5-flash",
-      modelChain: ["gemini-3-flash-preview", "gemini-2.5-flash"],
+      primaryModel: "gemini-3.1-flash-lite-preview",
+      fallbackModel: "gemini-3-flash-preview",
+      modelChain: [
+        "gemini-3.1-flash-lite-preview",
+        "gemini-3-flash-preview",
+        "gemini-flash-lite-latest",
+      ],
     });
   });
 
@@ -25,9 +29,13 @@ describe("Gemini runtime config", () => {
 
     expect(getGeminiRuntimeConfig()).toEqual({
       apiKey: "",
-      primaryModel: "gemini-3-flash-preview",
-      fallbackModel: "gemini-2.5-flash",
-      modelChain: ["gemini-3-flash-preview", "gemini-2.5-flash"],
+      primaryModel: "gemini-3.1-flash-lite-preview",
+      fallbackModel: "gemini-3-flash-preview",
+      modelChain: [
+        "gemini-3.1-flash-lite-preview",
+        "gemini-3-flash-preview",
+        "gemini-flash-lite-latest",
+      ],
     });
   });
 });

@@ -1,4 +1,5 @@
 const baseUrl = process.env.CLOUD_RUN_URL?.trim();
+const appCheckToken = process.env.APP_CHECK_SMOKE_TOKEN?.trim();
 
 if (!baseUrl) {
   console.error("CLOUD_RUN_URL is required");
@@ -34,15 +35,27 @@ async function checkHealth() {
 }
 
 async function checkAssistant(question, assertion) {
+  const headers = {
+    "Content-Type": "application/json",
+  };
+
+  if (appCheckToken) {
+    headers["x-firebase-appcheck"] = appCheckToken;
+  }
+
   const response = await fetch(`${baseUrl}/api/assistant`, {
     method: "POST",
-    headers: {
-      "Content-Type": "application/json",
-    },
+    headers,
     body: JSON.stringify({ question }),
   });
 
   if (!response.ok) {
+    if (response.status === 401 && !appCheckToken) {
+      throw new Error(
+        `Assistant check failed for "${question}" with status 401. Set APP_CHECK_SMOKE_TOKEN for App Check-enforced deployments.`,
+      );
+    }
+
     throw new Error(`Assistant check failed for "${question}" with status ${response.status}`);
   }
 

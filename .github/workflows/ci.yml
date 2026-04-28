@@ -29,7 +29,6 @@ jobs:
       - name: Setup pnpm
         uses: pnpm/action-setup@v4
         with:
-          version: 10.33.0
 
       - name: Setup Node.js
         uses: actions/setup-node@v4
@@ -72,7 +71,6 @@ jobs:
       - name: Setup pnpm
         uses: pnpm/action-setup@v4
         with:
-          version: 10.33.0
 
       - name: Setup Node.js
         uses: actions/setup-node@v4
@@ -90,7 +88,8 @@ jobs:
         env:
           PORT: 3000
         run: |
-          pnpm start >/tmp/eci-start.log 2>&1 &
+          node scripts/prepare-standalone-static.mjs
+          HOSTNAME=127.0.0.1 PORT=3000 node apps/web/.next/standalone/apps/web/server.js >/tmp/eci-start.log 2>&1 &
           APP_PID=$!
           trap 'kill $APP_PID' EXIT
 
@@ -122,7 +121,6 @@ jobs:
       - name: Setup pnpm
         uses: pnpm/action-setup@v4
         with:
-          version: 10.33.0
 
       - name: Setup Node.js
         uses: actions/setup-node@v4

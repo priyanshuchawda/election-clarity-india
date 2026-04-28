@@ -17,8 +17,12 @@ const response: AssistantResponse = {
   usedLiveModel: true,
   runtime: {
     source: "fallback",
-    attemptedModels: ["gemini-3-flash-preview", "gemini-2.5-flash"],
-    model: "gemini-2.5-flash",
+    attemptedModels: [
+      "gemini-3.1-flash-lite-preview",
+      "gemini-3-flash-preview",
+      "gemini-flash-lite-latest",
+    ],
+    model: "gemini-flash-lite-latest",
     failureReason: "capacity",
   },
 };
@@ -29,9 +33,13 @@ describe("assistant telemetry", () => {
       type: "assistant_request",
       mode: "myth_check",
       runtimeSource: "fallback",
-      runtimeModel: "gemini-2.5-flash",
+      runtimeModel: "gemini-flash-lite-latest",
       failureReason: "capacity",
-      attemptedModels: ["gemini-3-flash-preview", "gemini-2.5-flash"],
+      attemptedModels: [
+        "gemini-3.1-flash-lite-preview",
+        "gemini-3-flash-preview",
+        "gemini-flash-lite-latest",
+      ],
       questionLength: 30,
       isRefusal: false,
     });

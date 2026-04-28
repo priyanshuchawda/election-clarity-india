@@ -4,27 +4,39 @@ import type {
   AssistantRuntimeMetadata,
 } from "./types";
 
-const PRIMARY_GEMINI_MODEL = "gemini-3-flash-preview";
-const FALLBACK_GEMINI_MODEL = "gemini-2.5-flash";
+const PRIMARY_GEMINI_MODEL = "gemini-3.1-flash-lite-preview";
+const FALLBACK_GEMINI_MODEL = "gemini-3-flash-preview";
+const FINAL_FALLBACK_GEMINI_MODEL = "gemini-flash-lite-latest";
+
+export type GeminiModelChain = readonly [string, string, ...string[]];
 
 export interface GeminiRuntimeConfig {
   apiKey: string;
   primaryModel: string;
   fallbackModel: string;
-  modelChain: [string, string];
+  modelChain: GeminiModelChain;
 }
 
 export function createGeminiRuntimeConfig(
-  overrides?: Partial<Pick<GeminiRuntimeConfig, "apiKey" | "primaryModel" | "fallbackModel">>,
+  overrides?: Partial<
+    Pick<GeminiRuntimeConfig, "apiKey" | "primaryModel" | "fallbackModel" | "modelChain">
+  >,
 ): GeminiRuntimeConfig {
-  const primaryModel = overrides?.primaryModel ?? PRIMARY_GEMINI_MODEL;
-  const fallbackModel = overrides?.fallbackModel ?? FALLBACK_GEMINI_MODEL;
+  const defaultPrimaryModel = overrides?.primaryModel ?? PRIMARY_GEMINI_MODEL;
+  const defaultFallbackModel = overrides?.fallbackModel ?? FALLBACK_GEMINI_MODEL;
+  const modelChain = overrides?.modelChain ?? [
+    defaultPrimaryModel,
+    defaultFallbackModel,
+    FINAL_FALLBACK_GEMINI_MODEL,
+  ];
+  const primaryModel = overrides?.primaryModel ?? modelChain[0];
+  const fallbackModel = overrides?.fallbackModel ?? modelChain[1];
 
   return {
     apiKey: overrides?.apiKey ?? "",
     primaryModel,
     fallbackModel,
-    modelChain: [primaryModel, fallbackModel],
+    modelChain,
   };
 }
 

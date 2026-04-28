@@ -1,7 +1,16 @@
-import { readdirSync, statSync } from "node:fs";
+import { existsSync, readdirSync, statSync } from "node:fs";
 import { join } from "node:path";
 
-const chunksDir = join(process.cwd(), ".next", "static", "chunks");
+const chunkDirCandidates = [
+  join(process.cwd(), "apps", "web", ".next", "static", "chunks"),
+  join(process.cwd(), ".next", "static", "chunks"),
+];
+const chunksDir = chunkDirCandidates.find((candidate) => existsSync(candidate));
+
+if (!chunksDir) {
+  console.log("No client chunks directory found. Run `pnpm build` first.");
+  process.exit(0);
+}
 
 const chunkFiles = readdirSync(chunksDir)
   .filter((file) => file.endsWith(".js"))
