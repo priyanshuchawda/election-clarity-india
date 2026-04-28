@@ -66,6 +66,8 @@ Cloud Run should receive:
 - `PUBLIC_ORIGIN` set to the public service origin
 - `TRUST_PROXY=true` when relying on Cloud Run forwarded host/proto headers
 - `REDIS_RATE_LIMIT_REQUIRED=true` with `REDIS_REST_URL` and `REDIS_REST_TOKEN`
+- `APP_CHECK_REQUIRED=true` for production assistant API protection
+- `APP_CHECK_SMOKE_TOKEN` available to release smoke checks when App Check is enforced
 
 The GitHub release workflow also expects repository configuration for:
 
@@ -103,7 +105,7 @@ It is **not** the primary hosting/runtime target for this app.
 
 Cloud Run is already live for this project, but future deployments should still
 follow the smoke-check and rollback guidance in
-[cloudrun-confidence.md](/home/priyanshuchawda/Desktop/pr/docs/cloudrun-confidence.md).
+[cloudrun-confidence.md](./cloudrun-confidence.md).
 
 ## Release Workflow
 

@@ -29,6 +29,16 @@ describe("cost tracker", () => {
   });
 
   describe("calculateCost", () => {
+    it("calculates cost for known gemini-3.1-flash-lite-preview model", () => {
+      const cost = calculateCost("gemini-3.1-flash-lite-preview", {
+        inputTokens: 1_000_000,
+        outputTokens: 1_000_000,
+      });
+
+      // gemini-3.1-flash-lite-preview: input $0.05/M, output $0.20/M
+      expect(cost).toBeCloseTo(0.25, 6);
+    });
+
     it("calculates cost for known gemini-3-flash-preview model", () => {
       const cost = calculateCost("gemini-3-flash-preview", {
         inputTokens: 1_000_000,
@@ -39,14 +49,14 @@ describe("cost tracker", () => {
       expect(cost).toBeCloseTo(0.375, 6);
     });
 
-    it("calculates cost for known gemini-2.5-flash model", () => {
-      const cost = calculateCost("gemini-2.5-flash", {
+    it("calculates cost for known gemini-flash-lite-latest model", () => {
+      const cost = calculateCost("gemini-flash-lite-latest", {
         inputTokens: 1_000_000,
         outputTokens: 1_000_000,
       });
 
-      // gemini-2.5-flash: input $0.10/M, output $0.40/M
-      expect(cost).toBeCloseTo(0.5, 6);
+      // gemini-flash-lite-latest: input $0.05/M, output $0.20/M
+      expect(cost).toBeCloseTo(0.25, 6);
     });
 
     it("falls back to default pricing for unknown models", () => {
@@ -107,14 +117,14 @@ describe("cost tracker", () => {
         inputTokens: 100,
         outputTokens: 50,
       });
-      tracker.recordUsage("gemini-2.5-flash", {
+      tracker.recordUsage("gemini-flash-lite-latest", {
         inputTokens: 200,
         outputTokens: 100,
       });
 
       const usage = tracker.getTotalUsage();
       expect(usage["gemini-3-flash-preview"].inputTokens).toBe(100);
-      expect(usage["gemini-2.5-flash"].inputTokens).toBe(200);
+      expect(usage["gemini-flash-lite-latest"].inputTokens).toBe(200);
     });
 
     it("computes total cost across all models", () => {
@@ -124,13 +134,13 @@ describe("cost tracker", () => {
         inputTokens: 1_000_000,
         outputTokens: 1_000_000,
       });
-      tracker.recordUsage("gemini-2.5-flash", {
+      tracker.recordUsage("gemini-flash-lite-latest", {
         inputTokens: 1_000_000,
         outputTokens: 1_000_000,
       });
 
-      // 0.375 + 0.5 = 0.875
-      expect(tracker.getTotalCost()).toBeCloseTo(0.875, 6);
+      // 0.375 + 0.25 = 0.625
+      expect(tracker.getTotalCost()).toBeCloseTo(0.625, 6);
     });
 
     it("resets all tracked usage", () => {

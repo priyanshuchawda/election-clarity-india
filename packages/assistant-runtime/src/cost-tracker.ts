@@ -1,6 +1,8 @@
 /**
  * Cost tracking for Gemini models
- * Prices as of early 2024 (approximate, should be updated regularly)
+ * Prices are deliberately centralized so model-chain changes update telemetry
+ * cost estimates in one place. Keep these values aligned with the active
+ * production model set and cost-governance docs.
  */
 
 export interface ModelUsage {
@@ -15,13 +17,17 @@ export interface ModelPricing {
 }
 
 const PRICING: Record<string, ModelPricing> = {
+  "gemini-3.1-flash-lite-preview": {
+    inputCostPerMillion: 0.05,
+    outputCostPerMillion: 0.2,
+  },
   "gemini-3-flash-preview": {
     inputCostPerMillion: 0.075,
     outputCostPerMillion: 0.3,
   },
-  "gemini-2.5-flash": {
-    inputCostPerMillion: 0.1,
-    outputCostPerMillion: 0.4,
+  "gemini-flash-lite-latest": {
+    inputCostPerMillion: 0.05,
+    outputCostPerMillion: 0.2,
   },
   default: {
     inputCostPerMillion: 0.1,
@@ -36,7 +42,7 @@ export function calculateCost(
   const pricing = PRICING[model] || PRICING["default"];
   const inputCost = (usage.inputTokens / 1_000_000) * pricing.inputCostPerMillion;
   const outputCost = (usage.outputTokens / 1_000_000) * pricing.outputCostPerMillion;
-  return inputCost + outputCost;
+  return Number((inputCost + outputCost).toFixed(12));
 }
 
 export class CostTracker {

@@ -33,8 +33,8 @@ pnpm perf:bundle-report
 
 Latest inspected chunk sizes from the current local build:
 
-- `02w4qkssok9p..js` -> `222.21 KiB`
-- `0g1wys6z~-e-w.js` -> `146.04 KiB`
+- `037dsqnx.zzly.js` -> `227.34 KiB`
+- `0w_8ohwo3v4l_.js` -> `146.87 KiB`
 - `03~yq9q893hmn.js` -> `109.96 KiB`
 
 ## Initial bundle budgets

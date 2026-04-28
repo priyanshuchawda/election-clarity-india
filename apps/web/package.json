@@ -1,7 +1,5 @@
 {
   "name": "@election-clarity/web",
   "private": true,
-  "dependencies": {
-    "@tanstack/react-virtual": "^3.13.24"
-  }
+  "dependencies": {}
 }

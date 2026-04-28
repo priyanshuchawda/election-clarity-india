@@ -18,8 +18,8 @@ describe("performance docs", () => {
   });
 
   it("records current measured bundle evidence", () => {
-    expect(performanceDoc).toContain("222.21 KiB");
-    expect(performanceDoc).toContain("146.04 KiB");
+    expect(performanceDoc).toContain("227.34 KiB");
+    expect(performanceDoc).toContain("146.87 KiB");
     expect(performanceDoc).toContain("109.96 KiB");
     expect(performanceDoc).toContain("[docs/qa-report.md](./qa-report.md)");
   });

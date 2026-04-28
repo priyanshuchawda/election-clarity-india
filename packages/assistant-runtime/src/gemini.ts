@@ -309,7 +309,14 @@ async function processModelChainAttempts({
         policyChain,
       });
       generation.failureReason = failure.failureReason;
-      if (!failure.shouldContinue) return;
+      if (!failure.shouldContinue) {
+        const hasUnattemptedModels = generation.attemptedModels.length < modelChain.length;
+        if (hasUnattemptedModels && generation.failureReason !== "invalid_config") {
+          continue;
+        }
+
+        return;
+      }
     }
   }
 }

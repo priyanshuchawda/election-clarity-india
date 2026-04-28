@@ -3,6 +3,8 @@ import { expect, it, describe } from "vitest";
 import { maybeEnhanceAssistantResponse } from "../packages/assistant-runtime/src/gemini";
 import type { AssistantResponse } from "../packages/assistant-runtime/src/types";
 
+const describeLiveGemini = process.env.RUN_LIVE_GEMINI === "true" ? describe : describe.skip;
+
 const baseResponse: AssistantResponse = {
   mode: "guide",
   title: "Guide",
@@ -23,12 +25,11 @@ const baseResponse: AssistantResponse = {
   },
 };
 
-describe("Live Gemini Connection", () => {
-  it("successfully connects and gets a response from gemini-3-flash-preview", async () => {
+describeLiveGemini("Live Gemini Connection", () => {
+  it("successfully connects and gets a response from the configured Gemini chain", async () => {
     const apiKey = process.env.GEMINI_API_KEY;
     if (!apiKey) {
-      console.warn("Skipping live test: GEMINI_API_KEY is not set.");
-      return;
+      throw new Error("GEMINI_API_KEY is required when RUN_LIVE_GEMINI=true.");
     }
 
     console.log("Starting live Gemini test...");
@@ -39,9 +40,13 @@ describe("Live Gemini Connection", () => {
       {
         config: {
           apiKey,
-          primaryModel: "gemini-3-flash-preview",
-          fallbackModel: "gemini-2.5-flash",
-          modelChain: ["gemini-3-flash-preview", "gemini-2.5-flash"],
+          primaryModel: "gemini-3.1-flash-lite-preview",
+          fallbackModel: "gemini-3-flash-preview",
+          modelChain: [
+            "gemini-3.1-flash-lite-preview",
+            "gemini-3-flash-preview",
+            "gemini-flash-lite-latest",
+          ],
         },
       },
     );
@@ -54,7 +59,11 @@ describe("Live Gemini Connection", () => {
     console.log("Usage:", response.runtime.usage);
 
     expect(["primary", "fallback"]).toContain(response.runtime.source);
-    expect(["gemini-3-flash-preview", "gemini-2.5-flash"]).toContain(response.runtime.model);
+    expect([
+      "gemini-3.1-flash-lite-preview",
+      "gemini-3-flash-preview",
+      "gemini-flash-lite-latest",
+    ]).toContain(response.runtime.model);
     expect(response.title).toBeDefined();
     expect(response.summary).toBeDefined();
   }, 30000); // give it a 30s timeout

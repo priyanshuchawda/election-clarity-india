@@ -29,6 +29,7 @@
 - `FIREBASE_PROJECT_NUMBER`
 - `NEXT_PUBLIC_FIREBASE_APPCHECK_SITE_KEY`
 - `APP_CHECK_REQUIRED`
+- `APP_CHECK_SMOKE_TOKEN` for Cloud Run smoke checks against App Check-enforced deployments
 - `APP_CHECK_ALLOWED_APP_IDS`
 
 ## Optional future trust-boundary env vars

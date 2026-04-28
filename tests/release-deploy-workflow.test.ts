@@ -26,6 +26,8 @@ describe("release deploy workflow", () => {
     expect(workflow).toContain("--source .");
     expect(workflow).toContain("PUBLIC_ORIGIN");
     expect(workflow).toContain("REDIS_REST_TOKEN");
+    expect(workflow).toContain('APP_CHECK_REQUIRED: "${APP_CHECK_REQUIRED:-true}"');
+    expect(workflow).toContain("APP_CHECK_SMOKE_TOKEN");
     expect(workflow).toContain("node scripts/cloudrun-smoke.mjs");
     expect(workflow).toContain("gcloud run services describe");
   });
