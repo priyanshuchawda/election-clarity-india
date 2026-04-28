@@ -67,12 +67,16 @@ const eslintConfig = defineConfig([
     },
   },
 
-  // Override default ignores
+  // Ignore generated output across packages/apps in the monorepo.
   globalIgnores([
     ".next/**",
+    "**/.next/**",
     "out/**",
+    "**/out/**",
     "build/**",
+    "**/build/**",
     "coverage/**",
+    "**/coverage/**",
     "test-results/**",
     "playwright-report/**",
     "next-env.d.ts",

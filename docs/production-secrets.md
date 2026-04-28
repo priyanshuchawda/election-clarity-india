@@ -16,6 +16,8 @@
 
 - `GEMINI_API_KEY`
 - `ALLOWED_ORIGINS`
+- `PUBLIC_ORIGIN`
+- `TRUST_PROXY`
 - `NEXT_PUBLIC_FIREBASE_API_KEY`
 - `NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN`
 - `NEXT_PUBLIC_FIREBASE_PROJECT_ID`
@@ -26,7 +28,6 @@
 - `NEXT_PUBLIC_APP_ENV`
 - `FIREBASE_PROJECT_NUMBER`
 - `NEXT_PUBLIC_FIREBASE_APPCHECK_SITE_KEY`
-- `NEXT_PUBLIC_FIREBASE_APPCHECK_DEBUG_TOKEN`
 - `APP_CHECK_REQUIRED`
 - `APP_CHECK_ALLOWED_APP_IDS`
 
@@ -51,5 +52,6 @@ trigger conditions before enabling them.
 - fail fast on invalid production config rather than silently degrading
 - keep App Check enabled in production unless there is an explicit emergency
   rollback decision
+- do not configure App Check debug tokens in hosted environments
 - do not enable Firebase Auth/Firestore trust-boundary flags without first
   defining the protected flow they are meant to protect

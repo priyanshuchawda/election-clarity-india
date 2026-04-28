@@ -3,9 +3,7 @@ import { readFileSync } from "fs";
 import { resolve } from "path";
 
 describe("verify script", () => {
-  const pkg = JSON.parse(
-    readFileSync(resolve(__dirname, "../package.json"), "utf-8"),
-  );
+  const pkg = JSON.parse(readFileSync(resolve(__dirname, "../package.json"), "utf-8"));
 
   it("should have a verify script in package.json", () => {
     expect(pkg.scripts.verify).toBeDefined();

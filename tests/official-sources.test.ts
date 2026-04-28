@@ -13,7 +13,9 @@ describe("official election dataset", () => {
     expect(officialElectionDataset.resources.length).toBeGreaterThan(3);
 
     for (const resource of officialElectionDataset.resources) {
-      expect(resource.url).toMatch(/^https:\/\/(www\.)?(eci\.gov\.in|voters\.eci\.gov\.in|electoralsearch\.eci\.gov\.in|affidavit\.eci\.gov\.in)/);
+      expect(resource.url).toMatch(
+        /^https:\/\/(www\.)?(eci\.gov\.in|voters\.eci\.gov\.in|electoralsearch\.eci\.gov\.in|affidavit\.eci\.gov\.in)/,
+      );
       expect(resource.lastCheckedAt).toBe("2026-04-21");
     }
   });
@@ -28,18 +30,15 @@ describe("official election dataset", () => {
   });
 
   it("can update selected resource freshness without mutating others", () => {
-    const updatedRegistry = updateFreshnessRegistry(
-      ["eci-home"],
-      "2026-05-01",
-    );
+    const updatedRegistry = updateFreshnessRegistry(["eci-home"], "2026-05-01");
     const resources = normalizeOfficialResources(updatedRegistry);
 
     expect(resources.find((resource) => resource.id === "eci-home")?.lastCheckedAt).toBe(
       "2026-05-01",
     );
-    expect(
-      resources.find((resource) => resource.id === "voters-portal")?.lastCheckedAt,
-    ).toBe("2026-04-21");
+    expect(resources.find((resource) => resource.id === "voters-portal")?.lastCheckedAt).toBe(
+      "2026-04-21",
+    );
   });
 
   it("detects stale official resources", () => {

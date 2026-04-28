@@ -22,4 +22,5 @@ test-results
 gemini-cli/
 scn/
 .agent/
-
+.claude/
+.kiro/

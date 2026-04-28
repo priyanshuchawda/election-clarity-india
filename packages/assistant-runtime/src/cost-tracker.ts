@@ -17,19 +17,22 @@ export interface ModelPricing {
 const PRICING: Record<string, ModelPricing> = {
   "gemini-3-flash-preview": {
     inputCostPerMillion: 0.075,
-    outputCostPerMillion: 0.30,
+    outputCostPerMillion: 0.3,
   },
   "gemini-2.5-flash": {
-    inputCostPerMillion: 0.10,
-    outputCostPerMillion: 0.40,
+    inputCostPerMillion: 0.1,
+    outputCostPerMillion: 0.4,
   },
-  "default": {
-    inputCostPerMillion: 0.10,
-    outputCostPerMillion: 0.40,
-  }
+  default: {
+    inputCostPerMillion: 0.1,
+    outputCostPerMillion: 0.4,
+  },
 };
 
-export function calculateCost(model: string, usage: { inputTokens: number; outputTokens: number }): number {
+export function calculateCost(
+  model: string,
+  usage: { inputTokens: number; outputTokens: number },
+): number {
   const pricing = PRICING[model] || PRICING["default"];
   const inputCost = (usage.inputTokens / 1_000_000) * pricing.inputCostPerMillion;
   const outputCost = (usage.outputTokens / 1_000_000) * pricing.outputCostPerMillion;
@@ -41,7 +44,7 @@ export class CostTracker {
 
   recordUsage(model: string, usage: { inputTokens: number; outputTokens: number }) {
     const cost = calculateCost(model, usage);
-    
+
     if (!this.totalUsage[model]) {
       this.totalUsage[model] = { inputTokens: 0, outputTokens: 0, costUSD: 0 };
     }

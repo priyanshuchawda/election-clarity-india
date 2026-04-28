@@ -11,6 +11,7 @@ const pillars = [
       "Break polling-day steps, required preparation, and common mistakes into plain language.",
     icon: Landmark,
     href: "/guide",
+    cta: "Read the Guide",
   },
   {
     title: "Election Timeline Tracker",
@@ -18,6 +19,7 @@ const pillars = [
       "Show where a voter is in the election lifecycle, from notification to counting and results.",
     icon: Route,
     href: "/timeline",
+    cta: "View Timeline",
   },
   {
     title: "Candidate Explorer",
@@ -25,6 +27,7 @@ const pillars = [
       "Point directly to official candidate-record sources and the declared fields voters can inspect there.",
     icon: FileSearch,
     href: "/candidates",
+    cta: "Explore Candidates",
   },
   {
     title: "Scenario Simulator",
@@ -32,6 +35,7 @@ const pillars = [
       "Ask common voter-process questions and get structured, safety-bounded answers backed by official source records.",
     icon: Waypoints,
     href: "/simulator",
+    cta: "Try the Simulator",
   },
 ];
 
@@ -82,7 +86,7 @@ export default function Home() {
             beginner-friendly guidance.
           </p>
         </div>
-        {pillars.map(({ title, description, icon: Icon, href }) => (
+        {pillars.map(({ title, description, icon: Icon, href, cta }) => (
           <Card key={title} className="border-border/80 bg-panel/95">
             <CardHeader className="space-y-4">
               <div className="flex size-11 items-center justify-center rounded-2xl bg-accent/12 text-accent">
@@ -93,7 +97,7 @@ export default function Home() {
             <CardContent>
               <p className="text-sm leading-7 text-muted-foreground">{description}</p>
               <Button asChild variant="outline" className="mt-5">
-                <Link href={href}>Open section</Link>
+                <Link href={href}>{cta}</Link>
               </Button>
             </CardContent>
           </Card>

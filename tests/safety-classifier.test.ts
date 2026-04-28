@@ -13,4 +13,3 @@ describe("safety classifier", () => {
     expect(result.refusal).toBe(false);
   });
 });
-

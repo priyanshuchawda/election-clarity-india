@@ -23,18 +23,18 @@ Instead, please email: **priyanshuchawda20@gmail.com**
 
 ## Supported Versions
 
-| Version | Supported |
-|---------|-----------|
-| latest  | ✅        |
-| < latest | ❌       |
+| Version  | Supported |
+| -------- | --------- |
+| latest   | ✅        |
+| < latest | ❌        |
 
 ## Security Measures
 
 This project implements the following security practices:
 
 - **No secrets in source**: API keys are managed via environment variables and cloud secret managers
-- **Dependency auditing**: `pnpm audit --prod` runs in CI on every PR
-- **CodeQL scanning**: Automated static analysis for JavaScript/TypeScript vulnerabilities
+- **Dependency auditing**: `pnpm audit --prod` runs as a blocking CI check on every PR
+- **Static analysis**: ESLint and import-boundary checks run in CI
 - **Dependabot**: Automated dependency update PRs for known vulnerabilities
 - **Input validation**: API endpoints validate request payloads
 - **CORS**: Origin-based request validation

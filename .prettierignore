@@ -5,3 +5,6 @@ pnpm-lock.yaml
 test-results
 playwright-report
 *.tsbuildinfo
+.agents
+.claude
+.kiro

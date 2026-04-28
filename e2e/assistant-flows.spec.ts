@@ -63,7 +63,7 @@ test("simulator returns a candidate-record response from the sample question", a
 test("simulator returns a myth-check response for a manual VVPAT question", async ({ page }) => {
   await page.goto("/simulator");
 
-  await page.getByLabel("Question").fill("Explain VVPAT in simple words.");
+  await page.getByRole("textbox", { name: "Question" }).fill("Explain VVPAT in simple words.");
   await page.getByRole("button", { name: /generate response/i }).click();
 
   await expect(

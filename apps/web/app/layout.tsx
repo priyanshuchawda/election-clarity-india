@@ -10,12 +10,14 @@ import "./globals.css";
 const manrope = Manrope({
   variable: "--font-manrope",
   subsets: ["latin"],
+  display: "swap",
 });
 
 const newsreader = Newsreader({
   variable: "--font-newsreader",
   subsets: ["latin"],
   style: ["normal", "italic"],
+  display: "swap",
 });
 
 export const metadata: Metadata = {
@@ -24,12 +26,12 @@ export const metadata: Metadata = {
     template: "%s | Election Clarity India",
   },
   description:
-    "A beginner-first assistant for understanding India's election process without political persuasion.",
+    "A beginner-first assistant for understanding India\u2019s election process without political persuasion.",
   metadataBase: new URL("https://electionclarity.in"),
   openGraph: {
     title: "Election Clarity India",
     description:
-      "A beginner-first assistant for understanding India's election process without political persuasion.",
+      "A beginner-first assistant for understanding India\u2019s election process without political persuasion.",
     type: "website",
     locale: "en_IN",
     siteName: "Election Clarity India",
@@ -38,7 +40,10 @@ export const metadata: Metadata = {
     card: "summary_large_image",
     title: "Election Clarity India",
     description:
-      "A beginner-first assistant for understanding India's election process without political persuasion.",
+      "A beginner-first assistant for understanding India\u2019s election process without political persuasion.",
+  },
+  other: {
+    "theme-color": "#f8f3e8",
   },
 };
 
@@ -48,7 +53,15 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="en" className={`${manrope.variable} ${newsreader.variable} h-full antialiased`}>
+    <html lang="en-IN" className={`${manrope.variable} ${newsreader.variable} h-full antialiased`}>
+      <head>
+        {/* Native dark-mode scrollbar + input colors */}
+        <meta name="theme-color" content="#f8f3e8" media="(prefers-color-scheme: light)" />
+        <meta name="theme-color" content="#0f1720" media="(prefers-color-scheme: dark)" />
+        {/* Preconnect to font CDN for faster load */}
+        <link rel="preconnect" href="https://fonts.googleapis.com" />
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="anonymous" />
+      </head>
       <body className="min-h-full flex flex-col">
         <a className="skip-link" href="#main-content">
           Skip to main content

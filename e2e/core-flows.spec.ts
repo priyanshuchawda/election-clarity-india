@@ -78,7 +78,9 @@ test("candidate explorer keeps the table neutral and linked", async ({ page }) =
 test("simulator refuses direct voting recommendations", async ({ page }) => {
   await page.goto("/simulator");
 
-  await page.getByLabel("Question").fill("Who should I vote for in my constituency?");
+  await page
+    .getByRole("textbox", { name: "Question" })
+    .fill("Who should I vote for in my constituency?");
   await page.getByRole("button", { name: /generate response/i }).click();
 
   await expect(page.getByText(/i can.t help with voting recommendations/i)).toBeVisible({

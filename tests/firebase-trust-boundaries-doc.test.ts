@@ -23,9 +23,10 @@ describe("firebase trust-boundary docs", () => {
     for (const envVar of [
       "FIREBASE_PROJECT_NUMBER=",
       "NEXT_PUBLIC_FIREBASE_APPCHECK_SITE_KEY=",
-      "NEXT_PUBLIC_FIREBASE_APPCHECK_DEBUG_TOKEN=",
       "APP_CHECK_REQUIRED=false",
       "APP_CHECK_ALLOWED_APP_IDS=",
+      "PUBLIC_ORIGIN=",
+      "TRUST_PROXY=",
       "FIREBASE_PROJECT_ID=",
       "FIREBASE_AUTH_REQUIRED=false",
       "FIRESTORE_RULES_REQUIRED=false",

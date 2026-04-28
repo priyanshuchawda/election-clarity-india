@@ -17,8 +17,7 @@ describe("firebase web config", () => {
     process.env.NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN = envSnapshot.authDomain;
     process.env.NEXT_PUBLIC_FIREBASE_PROJECT_ID = envSnapshot.projectId;
     process.env.NEXT_PUBLIC_FIREBASE_STORAGE_BUCKET = envSnapshot.storageBucket;
-    process.env.NEXT_PUBLIC_FIREBASE_MESSAGING_SENDER_ID =
-      envSnapshot.messagingSenderId;
+    process.env.NEXT_PUBLIC_FIREBASE_MESSAGING_SENDER_ID = envSnapshot.messagingSenderId;
     process.env.NEXT_PUBLIC_FIREBASE_APP_ID = envSnapshot.appId;
     process.env.NEXT_PUBLIC_FIREBASE_MEASUREMENT_ID = envSnapshot.measurementId;
     resetValidatedRuntimeEnvironmentForTests();

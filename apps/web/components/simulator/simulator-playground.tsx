@@ -282,7 +282,9 @@ export function SimulatorPlayground() {
                     <button
                       key={session.id}
                       type="button"
-                      className={`w-full rounded-[1.25rem] border px-4 py-4 text-left transition-colors ${
+                      aria-label={`Select session: ${session.title}${isCurrentSession ? " (current)" : ""}`}
+                      aria-pressed={isCurrentSession}
+                      className={`w-full rounded-[1.25rem] border px-4 py-4 text-left transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${
                         isCurrentSession
                           ? "border-accent bg-accent/10"
                           : "border-border bg-background/70 hover:bg-background"
@@ -302,9 +304,9 @@ export function SimulatorPlayground() {
                           </span>
                         ) : null}
                       </div>
-                      <p className="mt-2 text-sm text-muted-foreground">
+                      <p className="mt-2 tabular-nums text-sm text-muted-foreground">
                         {session.entries.length} saved answer
-                        {session.entries.length === 1 ? "" : "s"} · updated{" "}
+                        {session.entries.length === 1 ? "" : "s"} &middot; updated{" "}
                         {formatTimestamp(session.updatedAt)}
                       </p>
                     </button>
@@ -325,7 +327,8 @@ export function SimulatorPlayground() {
                       <button
                         key={checkpoint.id}
                         type="button"
-                        className="w-full rounded-[1rem] border border-border bg-panel px-4 py-3 text-left transition-colors hover:bg-background"
+                        aria-label={`Restore checkpoint: ${checkpoint.label} (${checkpoint.entryCount} answer${checkpoint.entryCount === 1 ? "" : "s"})`}
+                        className="w-full rounded-[1rem] border border-border bg-panel px-4 py-3 text-left transition-colors hover:bg-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                         onClick={() => {
                           setError(null);
                           updateSimulatorSessionSnapshot((previousState) =>
@@ -334,9 +337,9 @@ export function SimulatorPlayground() {
                         }}
                       >
                         <p className="font-semibold text-foreground">{checkpoint.label}</p>
-                        <p className="mt-1 text-sm text-muted-foreground">
-                          {checkpoint.entryCount} answer{checkpoint.entryCount === 1 ? "" : "s"} ·
-                          saved {formatTimestamp(checkpoint.createdAt)}
+                        <p className="mt-1 tabular-nums text-sm text-muted-foreground">
+                          {checkpoint.entryCount} answer{checkpoint.entryCount === 1 ? "" : "s"}{" "}
+                          &middot; saved {formatTimestamp(checkpoint.createdAt)}
                         </p>
                       </button>
                     ))}
@@ -362,6 +365,9 @@ export function SimulatorPlayground() {
                 </label>
                 <textarea
                   id="question"
+                  name="question"
+                  autoComplete="off"
+                  spellCheck={false}
                   className="min-h-36 w-full rounded-[1.25rem] border border-border bg-background px-4 py-3 text-sm leading-7 outline-none ring-ring/60 placeholder:text-muted-foreground focus:ring-4"
                   value={draftQuestion}
                   onChange={(event) => {
@@ -369,14 +375,15 @@ export function SimulatorPlayground() {
                       updateCurrentSessionDraft(previousState, event.target.value),
                     );
                   }}
-                  placeholder="Ask a process question"
+                  placeholder="Ask a voter-process question…"
                 />
                 <div className="flex flex-wrap gap-2">
                   {sampleQuestions.map((sample) => (
                     <button
                       key={sample}
                       type="button"
-                      className="rounded-full border border-border bg-background/80 px-3 py-2 text-xs font-semibold uppercase tracking-[0.14em] text-muted-foreground transition-colors hover:text-foreground"
+                      aria-label={`Use sample question: ${sample}`}
+                      className="rounded-full border border-border bg-background/80 px-3 py-2 text-xs font-semibold uppercase tracking-[0.14em] text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                       onClick={() => {
                         updateSimulatorSessionSnapshot((previousState) =>
                           updateCurrentSessionDraft(previousState, sample),

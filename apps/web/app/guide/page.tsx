@@ -53,10 +53,10 @@ export default function GuidePage() {
                     return (
                       <a
                         key={resource.id}
-                        className="rounded-full border border-border bg-panel px-3 py-2 text-xs font-semibold uppercase tracking-[0.14em] text-accent"
+                        className="rounded-full border border-border bg-panel px-3 py-2 text-xs font-semibold uppercase tracking-[0.14em] text-accent underline-offset-4 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                         href={resource.url}
                         target="_blank"
-                        rel="noreferrer"
+                        rel="noopener noreferrer"
                       >
                         {resource.title}
                       </a>
@@ -73,7 +73,7 @@ export default function GuidePage() {
           className="rounded-[2rem] border border-border/80 bg-[#1b2430] p-8 text-white"
         >
           <h2 id="polling-checklist-heading" className="font-serif text-3xl">
-            Official sources in this flow
+            Official Sources in This Flow
           </h2>
           <ul className="mt-5 space-y-4 text-sm leading-7 text-slate-100">
             {officialElectionDataset.resources.map((resource) => (
@@ -82,15 +82,15 @@ export default function GuidePage() {
                 className="rounded-[1.25rem] border border-white/10 bg-white/6 px-4 py-4"
               >
                 <a
-                  className="font-semibold text-cyan-100 underline-offset-4 hover:underline"
+                  className="font-semibold text-cyan-100 underline-offset-4 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/40 rounded-sm"
                   href={resource.url}
                   target="_blank"
-                  rel="noreferrer"
+                  rel="noopener noreferrer"
                 >
                   {resource.title}
                 </a>
                 <p className="mt-1 text-slate-300">{resource.description}</p>
-                <p className="mt-2 text-xs uppercase tracking-[0.16em] text-slate-400">
+                <p className="mt-2 tabular-nums text-xs uppercase tracking-[0.16em] text-slate-400">
                   Last checked {resource.lastCheckedAt}
                 </p>
               </li>

@@ -18,4 +18,3 @@ describe("Timeline page", () => {
     expect(screen.getByText(/last checked: 2026-04-21/i)).toBeInTheDocument();
   });
 });
-

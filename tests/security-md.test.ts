@@ -23,7 +23,7 @@ describe("SECURITY.md", () => {
   it("should document security measures", () => {
     const content = readFileSync(secPath, "utf-8");
     expect(content).toContain("Security Measures");
-    expect(content).toContain("CodeQL");
+    expect(content).toContain("Static analysis");
     expect(content).toContain("Dependabot");
   });
 });

@@ -2,6 +2,8 @@ export interface RuntimeEnvironment {
   appEnv: "development" | "production" | "test";
   geminiApiKey: string | null;
   allowedOrigins: string[];
+  trustedProxy: boolean;
+  publicOrigin: string | null;
   rateLimit: {
     redisRestUrl: string | null;
     redisRestToken: string | null;
@@ -17,7 +19,6 @@ export interface RuntimeEnvironment {
     firebaseProjectNumber: string | null;
     allowedAppIds: string[];
     siteKey: string | null;
-    debugToken: string | null;
   };
   assistantRequestPolicy: {
     maxBodyBytes: number;
@@ -164,7 +165,7 @@ export function getRuntimeEnvironment(): RuntimeEnvironment {
   const appEnv = resolveAppEnv();
   const redisRequired = parseBooleanEnvValue(
     process.env.REDIS_RATE_LIMIT_REQUIRED,
-    false,
+    appEnv === "production",
     "REDIS_RATE_LIMIT_REQUIRED",
   );
   const operatorAuthRequired = parseBooleanEnvValue(
@@ -182,6 +183,12 @@ export function getRuntimeEnvironment(): RuntimeEnvironment {
     appEnv,
     geminiApiKey: normalizeOptionalValue(process.env.GEMINI_API_KEY),
     allowedOrigins: parseCsvEnvValue(process.env.ALLOWED_ORIGINS),
+    trustedProxy: parseBooleanEnvValue(
+      process.env.TRUST_PROXY,
+      appEnv === "production",
+      "TRUST_PROXY",
+    ),
+    publicOrigin: normalizeOptionalValue(process.env.PUBLIC_ORIGIN),
     rateLimit: {
       redisRestUrl: normalizeOptionalValue(process.env.REDIS_REST_URL),
       redisRestToken: normalizeOptionalValue(process.env.REDIS_REST_TOKEN),
@@ -198,7 +205,6 @@ export function getRuntimeEnvironment(): RuntimeEnvironment {
       firebaseProjectNumber: normalizeOptionalValue(process.env.FIREBASE_PROJECT_NUMBER),
       allowedAppIds: resolveAppCheckAllowedAppIds(),
       siteKey: normalizeOptionalValue(process.env.NEXT_PUBLIC_FIREBASE_APPCHECK_SITE_KEY),
-      debugToken: normalizeOptionalValue(process.env.NEXT_PUBLIC_FIREBASE_APPCHECK_DEBUG_TOKEN),
     },
     assistantRequestPolicy: resolveAssistantRequestPolicy(),
     operatorRequestPolicy: resolveOperatorRequestPolicy(),
@@ -277,6 +283,22 @@ function assertProductionAppCheckSiteKey(runtimeEnvironment: RuntimeEnvironment)
   }
 }
 
+function assertPublicOrigin(runtimeEnvironment: RuntimeEnvironment) {
+  if (!runtimeEnvironment.publicOrigin && runtimeEnvironment.appEnv !== "production") {
+    return;
+  }
+
+  if (!runtimeEnvironment.publicOrigin) {
+    throw new Error("Production requires PUBLIC_ORIGIN to be provided.");
+  }
+
+  try {
+    new URL(runtimeEnvironment.publicOrigin);
+  } catch {
+    throw new Error("PUBLIC_ORIGIN must be a valid URL when provided.");
+  }
+}
+
 function assertAllowedOrigins(runtimeEnvironment: RuntimeEnvironment) {
   for (const origin of runtimeEnvironment.allowedOrigins) {
     try {
@@ -296,6 +318,7 @@ export function validateRuntimeEnvironment(
   assertRedisRateLimitConfig(runtimeEnvironment);
   assertOperatorAuthConfig(runtimeEnvironment);
   assertProductionAppCheckSiteKey(runtimeEnvironment);
+  assertPublicOrigin(runtimeEnvironment);
   assertAllowedOrigins(runtimeEnvironment);
 
   return runtimeEnvironment;

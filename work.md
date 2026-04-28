@@ -495,10 +495,9 @@ WITHOUT breaking existing functionality.
 
 STRICT RULES:
 
-1. Do NOT touch low-priority issues unless directly required while fixing medium issues.  
+1. Do NOT touch low-priority issues unless directly required while fixing medium issues.
 
-2. Focus only on these files:  
-
+2. Focus only on these files:
 
 - apps/web/lib/security/rate-limit.ts
 - packages/shared/src/assistant-contracts.ts
@@ -516,8 +515,7 @@ STRICT RULES:
 - apps/web/lib/election/source-service.ts
 - apps/web/lib/google-services/maps-places.ts
 - apps/web/lib/election/official-sources.ts
-- apps/web/lib/security/audit.ts  
-
+- apps/web/lib/security/audit.ts
 
 and medium-priority tests only if required:
 
@@ -529,8 +527,7 @@ and medium-priority tests only if required:
 - tests/gemini-runtime.test.ts
 - evals/assistant-evals.test.ts
 - tests/api-docs.test.ts
-- tests/error-boundaries.test.tsx  
-
+- tests/error-boundaries.test.tsx
 
 OBJECTIVES:
 
@@ -541,30 +538,26 @@ OBJECTIVES:
 - Preserve all existing behavior.
 - Preserve existing API contracts.
 - Preserve UI behavior.
-- Preserve environment variable compatibility.  
-
+- Preserve environment variable compatibility.
 
 GEMINI / ENV RULES:
 
 - You may use values from `.env`, `.env.local`, or environment configs for testing.
 - If Gemini API integration is affected, validate requests using the Gemini docs in:  
   C:\Users\Admin\Desktop\eci\gemini_docs
-- Ensure retry logic, model fallback, and request formatting remain functional.  
-
+- Ensure retry logic, model fallback, and request formatting remain functional.
 
 TESTING RULES:
 
 After EACH file or logical module update:
 
-1. Run targeted tests for that module.  
-
+1. Run targeted tests for that module.
 
 Examples:
 
 - npm test -- operator-auth
 - npm test -- app-check
-- npm test -- gemini-runtime  
-
+- npm test -- gemini-runtime
 
 After completing all changes:
 
@@ -573,15 +566,13 @@ Run full validation:
 - npm run lint
 - npm run type-check
 - npm run test
-- npm run build  
-
+- npm run build
 
 If any test fails:
 
 - Investigate root cause.
 - Fix issue.
-- Re-run tests until passing.  
-
+- Re-run tests until passing.
 
 IF TEST COVERAGE IS MISSING:
 
@@ -597,8 +588,7 @@ SAFETY RULES:
 - Do not reduce rate-limiting/security strictness.
 - Do not weaken validation.
 - Do not change API response formats.
-- Do not introduce breaking changes.  
-
+- Do not introduce breaking changes.
 
 WORKFLOW:
 
@@ -606,8 +596,7 @@ WORKFLOW:
 2. Understand dependencies/import graph.
 3. Refactor incrementally.
 4. Run tests after each change.
-5. Commit safe, isolated improvements.  
-
+5. Commit safe, isolated improvements.
 
 OUTPUT FORMAT:
 
@@ -617,8 +606,7 @@ For every major change provide:
 2. What was improved
 3. Tests run
 4. Result
-5. Remaining concerns (if any)  
-
+5. Remaining concerns (if any)
 
 Goal: reduce all medium-priority findings to zero while keeping the app stable and production-safe.
 

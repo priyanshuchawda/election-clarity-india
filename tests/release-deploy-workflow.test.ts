@@ -1,9 +1,9 @@
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 
-describe.skip("release deploy workflow", () => {
+describe("release deploy workflow", () => {
   const workflow = readFileSync(
-    resolve(__dirname, "../.github/workflows/release-deploy.yml.disabled"),
+    resolve(__dirname, "../.github/workflows/release-deploy.yml"),
     "utf-8",
   );
 
@@ -24,6 +24,8 @@ describe.skip("release deploy workflow", () => {
   it("deploys with the gcloud cli and runs the Cloud Run smoke script", () => {
     expect(workflow).toContain("gcloud run deploy");
     expect(workflow).toContain("--source .");
+    expect(workflow).toContain("PUBLIC_ORIGIN");
+    expect(workflow).toContain("REDIS_REST_TOKEN");
     expect(workflow).toContain("node scripts/cloudrun-smoke.mjs");
     expect(workflow).toContain("gcloud run services describe");
   });

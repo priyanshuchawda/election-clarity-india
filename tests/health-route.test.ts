@@ -5,6 +5,10 @@ describe("health route", () => {
   const envSnapshot = {
     appEnv: process.env.NEXT_PUBLIC_APP_ENV,
     geminiApiKey: process.env.GEMINI_API_KEY,
+    publicOrigin: process.env.PUBLIC_ORIGIN,
+    redisRestUrl: process.env.REDIS_REST_URL,
+    redisRestToken: process.env.REDIS_REST_TOKEN,
+    redisRateLimitRequired: process.env.REDIS_RATE_LIMIT_REQUIRED,
     appCheckRequired: process.env.APP_CHECK_REQUIRED,
     firebaseProjectNumber: process.env.FIREBASE_PROJECT_NUMBER,
     firebaseAppCheckSiteKey: process.env.NEXT_PUBLIC_FIREBASE_APPCHECK_SITE_KEY,
@@ -20,6 +24,10 @@ describe("health route", () => {
   afterEach(() => {
     process.env.NEXT_PUBLIC_APP_ENV = envSnapshot.appEnv;
     process.env.GEMINI_API_KEY = envSnapshot.geminiApiKey;
+    process.env.PUBLIC_ORIGIN = envSnapshot.publicOrigin;
+    process.env.REDIS_REST_URL = envSnapshot.redisRestUrl;
+    process.env.REDIS_REST_TOKEN = envSnapshot.redisRestToken;
+    process.env.REDIS_RATE_LIMIT_REQUIRED = envSnapshot.redisRateLimitRequired;
     process.env.APP_CHECK_REQUIRED = envSnapshot.appCheckRequired;
     process.env.FIREBASE_PROJECT_NUMBER = envSnapshot.firebaseProjectNumber;
     process.env.NEXT_PUBLIC_FIREBASE_APPCHECK_SITE_KEY = envSnapshot.firebaseAppCheckSiteKey;
@@ -36,6 +44,10 @@ describe("health route", () => {
   it("returns runtime readiness details", async () => {
     process.env.NEXT_PUBLIC_APP_ENV = "production";
     process.env.GEMINI_API_KEY = "test-key";
+    process.env.PUBLIC_ORIGIN = "https://example.com";
+    process.env.REDIS_REST_URL = "https://example-redis.upstash.io";
+    process.env.REDIS_REST_TOKEN = "token";
+    process.env.REDIS_RATE_LIMIT_REQUIRED = "true";
     process.env.APP_CHECK_REQUIRED = "false";
     process.env.NEXT_PUBLIC_FIREBASE_API_KEY = "firebase-key";
     process.env.NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN = "example.firebaseapp.com";
@@ -50,9 +62,6 @@ describe("health route", () => {
 
     expect(payload).toEqual({
       status: "ok",
-      appEnv: "production",
-      hasGeminiKey: true,
-      hasFirebaseWebConfig: true,
     });
   });
 });

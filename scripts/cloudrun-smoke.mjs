@@ -43,9 +43,7 @@ async function checkAssistant(question, assertion) {
   });
 
   if (!response.ok) {
-    throw new Error(
-      `Assistant check failed for "${question}" with status ${response.status}`,
-    );
+    throw new Error(`Assistant check failed for "${question}" with status ${response.status}`);
   }
 
   const payload = await response.json();

@@ -23,4 +23,3 @@ maintainer rather than posting exploit details in a public issue immediately.
   - optional origin allowlisting
 - refusal and myth-check behavior are covered by smoke checks, evals, and
   baseline tests
-

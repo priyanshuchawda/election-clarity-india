@@ -47,9 +47,7 @@ describe("ESLint configuration", () => {
   });
 
   it("typescript-eslint should be in devDependencies", () => {
-    const pkg = JSON.parse(
-      readFileSync(resolve(__dirname, "../package.json"), "utf-8"),
-    );
+    const pkg = JSON.parse(readFileSync(resolve(__dirname, "../package.json"), "utf-8"));
     expect(pkg.devDependencies["typescript-eslint"]).toBeDefined();
   });
 });

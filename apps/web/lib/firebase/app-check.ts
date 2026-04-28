@@ -7,7 +7,7 @@ import {
   initializeAppCheck,
 } from "firebase/app-check";
 
-import { getValidatedRuntimeEnvironment } from "@/lib/config/runtime-env";
+import { getPublicRuntimeEnvironment } from "@/lib/config/public-env";
 import { getFirebaseApp } from "@/lib/firebase/client";
 
 let appCheckInstance: AppCheck | null | undefined;
@@ -19,20 +19,12 @@ function getFirebaseAppCheck() {
 
   const app = getFirebaseApp();
   const {
-    appCheck: { siteKey, debugToken },
-  } = getValidatedRuntimeEnvironment();
+    appCheck: { siteKey },
+  } = getPublicRuntimeEnvironment();
 
   if (!app || !siteKey) {
     appCheckInstance = null;
     return appCheckInstance;
-  }
-
-  if (debugToken && process.env.NODE_ENV !== "production") {
-    (
-      globalThis as typeof globalThis & {
-        FIREBASE_APPCHECK_DEBUG_TOKEN?: string;
-      }
-    ).FIREBASE_APPCHECK_DEBUG_TOKEN = debugToken;
   }
 
   appCheckInstance = initializeAppCheck(app, {

@@ -1,4 +1,4 @@
-import { getValidatedRuntimeEnvironment } from "@/lib/config/runtime-env";
+import { getPublicRuntimeEnvironment } from "@/lib/config/public-env";
 
 export interface FirebaseWebConfig {
   apiKey: string;
@@ -11,7 +11,7 @@ export interface FirebaseWebConfig {
 }
 
 export function getFirebaseWebConfig(): FirebaseWebConfig | null {
-  const runtimeEnvironment = getValidatedRuntimeEnvironment();
+  const runtimeEnvironment = getPublicRuntimeEnvironment();
 
   const config = {
     apiKey: runtimeEnvironment.firebaseWebConfig.apiKey ?? "",

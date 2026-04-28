@@ -63,6 +63,9 @@ Cloud Run should receive:
 - `NEXT_PUBLIC_FIREBASE_APP_ID`
 - `NEXT_PUBLIC_FIREBASE_MEASUREMENT_ID`
 - `NEXT_PUBLIC_APP_ENV=production`
+- `PUBLIC_ORIGIN` set to the public service origin
+- `TRUST_PROXY=true` when relying on Cloud Run forwarded host/proto headers
+- `REDIS_RATE_LIMIT_REQUIRED=true` with `REDIS_REST_URL` and `REDIS_REST_TOKEN`
 
 The GitHub release workflow also expects repository configuration for:
 
@@ -83,8 +86,8 @@ gcloud run deploy election-clarity-india \
   --image REGION-docker.pkg.dev/PROJECT_ID/REPO/election-clarity-india \
   --region REGION \
   --allow-unauthenticated \
-  --update-secrets=GEMINI_API_KEY=GEMINI_API_KEY:latest \
-  --set-env-vars=NEXT_PUBLIC_FIREBASE_PROJECT_ID=PROJECT_ID,NEXT_PUBLIC_APP_ENV=production
+  --update-secrets=GEMINI_API_KEY=GEMINI_API_KEY:latest,REDIS_REST_TOKEN=REDIS_REST_TOKEN:latest \
+  --set-env-vars=NEXT_PUBLIC_FIREBASE_PROJECT_ID=PROJECT_ID,NEXT_PUBLIC_APP_ENV=production,PUBLIC_ORIGIN=https://SERVICE_URL,TRUST_PROXY=true,REDIS_RATE_LIMIT_REQUIRED=true,REDIS_REST_URL=https://example-redis.upstash.io
 ```
 
 ## Firebase Usage In This App

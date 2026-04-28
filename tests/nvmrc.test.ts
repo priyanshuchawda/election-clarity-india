@@ -16,9 +16,7 @@ describe(".nvmrc", () => {
 
   it("should pin Node 22 (matching engines field in package.json)", () => {
     const nvmVersion = readFileSync(nvmrcPath, "utf-8").trim();
-    const pkg = JSON.parse(
-      readFileSync(resolve(__dirname, "../package.json"), "utf-8"),
-    );
+    const pkg = JSON.parse(readFileSync(resolve(__dirname, "../package.json"), "utf-8"));
 
     expect(nvmVersion).toBe("22");
     expect(pkg.engines.node).toContain(">=20");

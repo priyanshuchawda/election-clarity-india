@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect } from "react";
+import Link from "next/link";
 
 /**
  * Next.js App Router error boundary for all routes under the root layout.
@@ -34,8 +35,8 @@ export default function RouteError({
             </span>
           </div>
           <p className="text-sm leading-7 text-muted-foreground">
-            This page encountered an unexpected error. You can try loading it again or go back to
-            the home page.
+            This page encountered an unexpected error. You can try loading it again or return to the
+            home page.
           </p>
           <div className="flex flex-col gap-3 pt-2 sm:flex-row">
             <button
@@ -46,12 +47,13 @@ export default function RouteError({
             >
               Try again
             </button>
-            <a
+            {/* Use Next.js Link for client-side routing — not bare <a> */}
+            <Link
               href="/"
               className="inline-flex items-center justify-center rounded-lg bg-accent px-5 py-2.5 text-sm font-medium text-accent-foreground transition-colors hover:bg-accent/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
             >
-              Go to home page
-            </a>
+              Go to Home Page
+            </Link>
           </div>
         </div>
       </div>

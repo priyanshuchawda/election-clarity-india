@@ -15,6 +15,8 @@ describe("runtime environment validation", () => {
     redisRestUrl: process.env.REDIS_REST_URL,
     redisRestToken: process.env.REDIS_REST_TOKEN,
     redisRateLimitRequired: process.env.REDIS_RATE_LIMIT_REQUIRED,
+    publicOrigin: process.env.PUBLIC_ORIGIN,
+    trustProxy: process.env.TRUST_PROXY,
     geminiApiKey: process.env.GEMINI_API_KEY,
     firebaseAuthRequired: process.env.FIREBASE_AUTH_REQUIRED,
     firebaseProjectIdServer: process.env.FIREBASE_PROJECT_ID,
@@ -23,7 +25,6 @@ describe("runtime environment validation", () => {
     appCheckAllowedAppIds: process.env.APP_CHECK_ALLOWED_APP_IDS,
     firebaseProjectNumber: process.env.FIREBASE_PROJECT_NUMBER,
     firebaseAppCheckSiteKey: process.env.NEXT_PUBLIC_FIREBASE_APPCHECK_SITE_KEY,
-    firebaseAppCheckDebugToken: process.env.NEXT_PUBLIC_FIREBASE_APPCHECK_DEBUG_TOKEN,
     firebaseApiKey: process.env.NEXT_PUBLIC_FIREBASE_API_KEY,
     firebaseAuthDomain: process.env.NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN,
     firebaseProjectId: process.env.NEXT_PUBLIC_FIREBASE_PROJECT_ID,
@@ -43,6 +44,8 @@ describe("runtime environment validation", () => {
     process.env.REDIS_REST_URL = envSnapshot.redisRestUrl;
     process.env.REDIS_REST_TOKEN = envSnapshot.redisRestToken;
     process.env.REDIS_RATE_LIMIT_REQUIRED = envSnapshot.redisRateLimitRequired;
+    process.env.PUBLIC_ORIGIN = envSnapshot.publicOrigin;
+    process.env.TRUST_PROXY = envSnapshot.trustProxy;
     process.env.GEMINI_API_KEY = envSnapshot.geminiApiKey;
     process.env.FIREBASE_AUTH_REQUIRED = envSnapshot.firebaseAuthRequired;
     process.env.FIREBASE_PROJECT_ID = envSnapshot.firebaseProjectIdServer;
@@ -51,7 +54,6 @@ describe("runtime environment validation", () => {
     process.env.APP_CHECK_ALLOWED_APP_IDS = envSnapshot.appCheckAllowedAppIds;
     process.env.FIREBASE_PROJECT_NUMBER = envSnapshot.firebaseProjectNumber;
     process.env.NEXT_PUBLIC_FIREBASE_APPCHECK_SITE_KEY = envSnapshot.firebaseAppCheckSiteKey;
-    process.env.NEXT_PUBLIC_FIREBASE_APPCHECK_DEBUG_TOKEN = envSnapshot.firebaseAppCheckDebugToken;
     process.env.NEXT_PUBLIC_FIREBASE_API_KEY = envSnapshot.firebaseApiKey;
     process.env.NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN = envSnapshot.firebaseAuthDomain;
     process.env.NEXT_PUBLIC_FIREBASE_PROJECT_ID = envSnapshot.firebaseProjectId;
@@ -108,6 +110,25 @@ describe("runtime environment validation", () => {
     expect(() => validateRuntimeEnvironment()).toThrow(/REDIS_REST_URL|REDIS_REST_TOKEN/i);
   });
 
+  it("requires redis connection details by default in production", () => {
+    process.env.NEXT_PUBLIC_APP_ENV = "production";
+    process.env.GEMINI_API_KEY = "test-key";
+    process.env.PUBLIC_ORIGIN = "https://example.com";
+    process.env.FIREBASE_PROJECT_NUMBER = "1234567890";
+    process.env.NEXT_PUBLIC_FIREBASE_APPCHECK_SITE_KEY = "site-key";
+    process.env.NEXT_PUBLIC_FIREBASE_API_KEY = "firebase-key";
+    process.env.NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN = "example.firebaseapp.com";
+    process.env.NEXT_PUBLIC_FIREBASE_PROJECT_ID = "project-id";
+    process.env.NEXT_PUBLIC_FIREBASE_STORAGE_BUCKET = "bucket.firebasestorage.app";
+    process.env.NEXT_PUBLIC_FIREBASE_MESSAGING_SENDER_ID = "123";
+    process.env.NEXT_PUBLIC_FIREBASE_APP_ID = "1:123:web:abc";
+    delete process.env.REDIS_RATE_LIMIT_REQUIRED;
+    delete process.env.REDIS_REST_URL;
+    delete process.env.REDIS_REST_TOKEN;
+
+    expect(() => validateRuntimeEnvironment()).toThrow(/REDIS_REST_URL|REDIS_REST_TOKEN/i);
+  });
+
   it("rejects production without a Gemini key", () => {
     process.env.NEXT_PUBLIC_APP_ENV = "production";
     delete process.env.GEMINI_API_KEY;
@@ -143,6 +164,10 @@ describe("runtime environment validation", () => {
     process.env.NEXT_PUBLIC_APP_ENV = "production";
     process.env.APP_CHECK_REQUIRED = "";
     process.env.GEMINI_API_KEY = "test-key";
+    process.env.PUBLIC_ORIGIN = "https://example.com";
+    process.env.REDIS_REST_URL = "https://example-redis.upstash.io";
+    process.env.REDIS_REST_TOKEN = "token";
+    process.env.REDIS_RATE_LIMIT_REQUIRED = "true";
     process.env.FIREBASE_PROJECT_NUMBER = "1234567890";
     process.env.NEXT_PUBLIC_FIREBASE_API_KEY = "firebase-key";
     process.env.NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN = "example.firebaseapp.com";
@@ -159,6 +184,7 @@ describe("runtime environment validation", () => {
     process.env.NEXT_PUBLIC_APP_ENV = "production";
     process.env.APP_CHECK_REQUIRED = "";
     process.env.GEMINI_API_KEY = "test-key";
+    process.env.PUBLIC_ORIGIN = "https://example.com";
     process.env.FIREBASE_AUTH_REQUIRED = "true";
     process.env.FIREBASE_PROJECT_ID = "project-id";
     process.env.OPERATOR_ROLE_COLLECTION = "operator-roles";
@@ -180,6 +206,8 @@ describe("runtime environment validation", () => {
     expect(validateRuntimeEnvironment()).toMatchObject({
       appEnv: "production",
       geminiApiKey: "test-key",
+      publicOrigin: "https://example.com",
+      trustedProxy: true,
       rateLimit: {
         redisRestUrl: "https://example-redis.upstash.io",
         redisRestToken: "token",

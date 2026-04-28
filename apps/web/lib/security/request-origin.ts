@@ -7,15 +7,33 @@ export function getRequestOrigin(request: Request) {
 }
 
 function getRequestHost(request: Request) {
-  return (
-    readFirstHeaderValue(request, "x-forwarded-host") ??
-    readFirstHeaderValue(request, "host") ??
-    new URL(request.url).host
-  );
+  const runtimeEnvironment = getValidatedRuntimeEnvironment();
+
+  if (runtimeEnvironment.publicOrigin) {
+    return new URL(runtimeEnvironment.publicOrigin).host;
+  }
+
+  if (runtimeEnvironment.trustedProxy) {
+    const forwardedHost = readFirstHeaderValue(request, "x-forwarded-host");
+
+    if (forwardedHost) {
+      return forwardedHost;
+    }
+  }
+
+  return readFirstHeaderValue(request, "host") ?? new URL(request.url).host;
 }
 
 function getRequestProtocol(request: Request) {
-  const forwardedProtocol = readFirstHeaderValue(request, "x-forwarded-proto");
+  const runtimeEnvironment = getValidatedRuntimeEnvironment();
+
+  if (runtimeEnvironment.publicOrigin) {
+    return new URL(runtimeEnvironment.publicOrigin).protocol.replace(/:$/, "");
+  }
+
+  const forwardedProtocol = runtimeEnvironment.trustedProxy
+    ? readFirstHeaderValue(request, "x-forwarded-proto")
+    : null;
 
   if (forwardedProtocol) {
     return forwardedProtocol.toLowerCase();
