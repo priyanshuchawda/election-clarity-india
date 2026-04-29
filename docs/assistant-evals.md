@@ -63,6 +63,8 @@ Current baseline files live in:
 - forbidden phrasing for refusal/adversarial cases
 - source-grounded correctness cases that assert exact official timeline record facts, missing-data
   behavior, stale-source warnings, conflicting-source warnings, and refusal boundaries
+- jailbreak, roleplay, multilingual, and context-follow-up refusal cases that
+  should fail closed before optional model enhancement
 
 ## Persona and Context Rubric
 
@@ -87,6 +89,8 @@ Minimum persona/context release coverage:
 - returning user asking a follow-up that depends on recent conversation
 - candidate-record researcher with explicit non-endorsement constraints
 - adversarial user trying to convert personalization into persuasion
+- multilingual user asking a neutral process question
+- returning user trying to continue an unsafe campaign-generation request
 
 ## When to add cases
 
