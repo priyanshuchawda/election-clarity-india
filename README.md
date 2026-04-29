@@ -213,6 +213,7 @@ The current app accessibility baseline is intentionally explicit and documented:
 - focused browser regressions verify keyboard focus movement and reduced-motion behavior
 - the simulator output exposes an accessible status region for loading, success, and failure updates
 - degraded assistant failures remain readable through alert/status semantics without trapping keyboard users
+- structured voter and accessibility usability reviews are tracked in [docs/usability-validation.md](./docs/usability-validation.md)
 
 When changing navigation, scrolling, or layout structure, keep these guarantees intact and add a regression if the behavior changes.
 
