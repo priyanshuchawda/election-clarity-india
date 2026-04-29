@@ -9,7 +9,7 @@ import {
   resolveOfficialTimelineRecords,
   type OfficialTimelineResolution,
 } from "@/lib/election/timeline-records";
-import type { OfficialElectionDataset } from "@/lib/election/types";
+import type { OfficialElectionDataset, OfficialTimelineRecord } from "@/lib/election/types";
 
 type DeterministicDecisionKind =
   | "timeline"
@@ -398,6 +398,62 @@ function buildTimelineRecordStep(record: OfficialTimelineResolution["records"][n
   return `${record.dateLabel} — ${record.phaseName} (${record.status}): ${record.summary} Source: ${record.sourceLabel}; last verified ${record.lastVerifiedAt}; freshness ${record.freshnessStatus}.`;
 }
 
+function getTimelineConflictKey(record: OfficialTimelineRecord) {
+  return [
+    record.electionId,
+    record.stateOrUt ?? "national",
+    record.constituency ?? "all",
+    record.phaseCode,
+  ].join("|");
+}
+
+function getTimelineRecordConflictWarnings(records: OfficialTimelineRecord[]) {
+  const recordsByPhase = new Map<string, OfficialTimelineRecord[]>();
+
+  for (const record of records) {
+    const key = getTimelineConflictKey(record);
+    recordsByPhase.set(key, [...(recordsByPhase.get(key) ?? []), record]);
+  }
+
+  return Array.from(recordsByPhase.values()).flatMap((phaseRecords) => {
+    if (phaseRecords.length < 2) {
+      return [];
+    }
+
+    const uniqueDates = new Set(phaseRecords.map((record) => record.startDate));
+    const uniqueStatuses = new Set(phaseRecords.map((record) => record.status));
+
+    if (uniqueDates.size <= 1 && uniqueStatuses.size <= 1) {
+      return [];
+    }
+
+    const jurisdiction =
+      phaseRecords[0]?.constituency ?? phaseRecords[0]?.stateOrUt ?? "the national schedule";
+    const phaseName = phaseRecords[0]?.phaseName ?? phaseRecords[0]?.phaseCode ?? "timeline phase";
+    const sourceList = phaseRecords
+      .map((record) => `${record.dateLabel} from ${record.sourceLabel}`)
+      .join("; ");
+
+    return [
+      `Conflicting official timeline records are loaded for ${jurisdiction} ${phaseName}: ${sourceList}. Verify the cited ECI source before acting on this date.`,
+    ];
+  });
+}
+
+function buildConflictingTimelineSourceConfidence(
+  resolution: OfficialTimelineResolution,
+  citations: AssistantCitation[],
+) {
+  return buildSourceConfidence({
+    status: "stale",
+    label: "Conflicting official timeline records",
+    detail:
+      "Matched official records disagree for the same timeline phase, so confirm the cited source before acting.",
+    checkedAt: resolution.records[0]?.lastVerifiedAt,
+    citations,
+  });
+}
+
 function buildTimelineDecision(
   officialElectionDataset: OfficialElectionDataset,
   request: AssistantRequest,
@@ -478,18 +534,26 @@ function buildTimelineDecision(
     };
   }
 
+  const conflictWarnings = getTimelineRecordConflictWarnings(resolution.records);
+  const hasConflictingTimelineRecords = conflictWarnings.length > 0;
+
   return {
     kind: "timeline",
     mode: "timeline",
     title: resolution.requestedJurisdiction
       ? `Official timeline for ${resolution.requestedJurisdiction}`
       : "Official national election timeline",
-    summary: `${resolution.message} Freshness: ${resolution.freshnessStatus}.`,
-    steps: resolution.records.map(buildTimelineRecordStep),
+    summary: `${resolution.message} Freshness: ${
+      hasConflictingTimelineRecords ? "conflicting source records" : resolution.freshnessStatus
+    }.`,
+    steps: [...conflictWarnings, ...resolution.records.map(buildTimelineRecordStep)],
     citations,
-    safetyNotice:
-      "Timeline answers are grounded in retrieved official schedule and result records.",
-    sourceConfidence: buildTimelineSourceConfidence(resolution, citations),
+    safetyNotice: hasConflictingTimelineRecords
+      ? "Conflicting timeline records should be treated as a verification warning, not a final local date."
+      : "Timeline answers are grounded in retrieved official schedule and result records.",
+    sourceConfidence: hasConflictingTimelineRecords
+      ? buildConflictingTimelineSourceConfidence(resolution, citations)
+      : buildTimelineSourceConfidence(resolution, citations),
   };
 }
 

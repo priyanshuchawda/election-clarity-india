@@ -61,6 +61,8 @@ Current baseline files live in:
 - required phrasing that proves the answer shape
 - anchor coverage threshold to catch significant response drift
 - forbidden phrasing for refusal/adversarial cases
+- source-grounded correctness cases that assert exact official timeline record facts, missing-data
+  behavior, stale-source warnings, conflicting-source warnings, and refusal boundaries
 
 ## Persona and Context Rubric
 
