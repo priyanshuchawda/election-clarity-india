@@ -1,3 +1,5 @@
+import { CandidateRecordExplorer } from "@/components/candidates/candidate-record-explorer";
+import { officialCandidateRecords } from "@/lib/election/candidate-records";
 import { getOfficialResourceById, getOfficialElectionDataset } from "@/lib/election/source-service";
 
 export default function CandidatesPage() {
@@ -13,13 +15,15 @@ export default function CandidatesPage() {
           Structured candidate information, kept neutral by design.
         </h1>
         <p className="mt-4 max-w-3xl text-lg leading-8 text-muted-foreground">
-          This page now points directly to official candidate-record surfaces and clearly lists the
-          fields that should be inspected there.
+          Search the official-record sample currently verified from ECI result pages, then open the
+          original source or affidavit portal for complete candidate filings.
         </p>
         <p className="mt-3 text-sm font-medium text-accent">
           Last checked: {officialElectionDataset.lastCheckedAt}
         </p>
       </section>
+
+      <CandidateRecordExplorer records={officialCandidateRecords} />
 
       <section className="grid gap-5 lg:grid-cols-2">
         {officialElectionDataset.candidateGuides.map((guide) => {
