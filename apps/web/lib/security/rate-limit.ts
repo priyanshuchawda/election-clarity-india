@@ -1,6 +1,6 @@
 import { AssistantRouteError } from "@/lib/assistant/request-guards";
 import { getValidatedRuntimeEnvironment } from "@/lib/config/runtime-env";
-import { getClientIdentity } from "@/lib/security/client-identity";
+import { getClientIdentity, type ClientIdentity } from "@/lib/security/client-identity";
 
 type RateLimitBucket = "assistant" | "operator";
 
@@ -17,6 +17,16 @@ type RateLimitState = {
 };
 
 type RateLimitHeaders = Record<string, string>;
+
+export interface RateLimitHealthEvent {
+  type: "rate_limit_health";
+  bucket: RateLimitBucket;
+  backend: "redis";
+  status: "unavailable";
+  redisRequired: boolean;
+  clientIdentitySource: ClientIdentity["source"];
+  errorName: string;
+}
 
 const memoryBuckets = new Map<string, MemoryBucket>();
 const RATE_LIMIT_UNAVAILABLE_MESSAGE = "Rate limit backend is unavailable.";
@@ -227,13 +237,19 @@ function throwRateLimitUnavailable() {
   throw new AssistantRouteError(503, "rate_limit_unavailable", RATE_LIMIT_UNAVAILABLE_MESSAGE);
 }
 
+function logRateLimitHealth(event: RateLimitHealthEvent) {
+  console.warn(JSON.stringify(event));
+}
+
 async function consumeRateLimitState({
   bucket,
   clientKey,
+  clientIdentitySource,
   now,
 }: {
   bucket: RateLimitBucket;
   clientKey: string;
+  clientIdentitySource: ClientIdentity["source"];
   now: number;
 }): Promise<RateLimitState> {
   const runtimeEnvironment = getValidatedRuntimeEnvironment();
@@ -247,7 +263,17 @@ async function consumeRateLimitState({
         clientKey,
         now,
       });
-    } catch {
+    } catch (error) {
+      logRateLimitHealth({
+        type: "rate_limit_health",
+        bucket,
+        backend: "redis",
+        status: "unavailable",
+        redisRequired: runtimeEnvironment.rateLimit.redisRequired,
+        clientIdentitySource,
+        errorName: error instanceof Error ? error.name : "UnknownError",
+      });
+
       if (runtimeEnvironment.rateLimit.redisRequired) {
         throwRateLimitUnavailable();
       }
@@ -285,10 +311,11 @@ function throwRateLimitedError(bucket: RateLimitBucket, headers: RateLimitHeader
 
 export async function assertRateLimit(bucket: RateLimitBucket, request: Request) {
   const now = Date.now();
-  const clientKey = getClientIdentity(request).key;
+  const clientIdentity = getClientIdentity(request);
   const state = await consumeRateLimitState({
     bucket,
-    clientKey,
+    clientKey: clientIdentity.key,
+    clientIdentitySource: clientIdentity.source,
     now,
   });
   const headers = buildRateLimitHeaders(state, now);

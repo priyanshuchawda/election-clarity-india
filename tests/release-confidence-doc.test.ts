@@ -14,7 +14,7 @@ describe("release confidence doc", () => {
   );
 
   function getSection(markdown: string, heading: string) {
-    const lines = markdown.split("\n");
+    const lines = markdown.split("\n").map((line) => line.trimEnd());
     const startIndex = lines.findIndex((line) => line === `## ${heading}`);
 
     expect(startIndex).toBeGreaterThanOrEqual(0);
