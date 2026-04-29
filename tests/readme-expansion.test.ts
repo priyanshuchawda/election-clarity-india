@@ -5,6 +5,28 @@ describe("expanded README", () => {
   const readmePath = resolve(__dirname, "../README.md");
   const readme = readFileSync(readmePath, "utf-8");
 
+  const getSection = (heading: string) => {
+    const lines = readme.split("\n");
+    const startIndex = lines.findIndex((line) => line === `## ${heading}`);
+
+    expect(startIndex).toBeGreaterThanOrEqual(0);
+
+    const endIndex = lines.findIndex((line, index) => index > startIndex && line.startsWith("## "));
+    return lines.slice(startIndex + 1, endIndex === -1 ? undefined : endIndex).join("\n");
+  };
+
+  const parseTableRows = (section: string) =>
+    section
+      .split("\n")
+      .filter((line) => line.trim().startsWith("|"))
+      .slice(2)
+      .map((line) =>
+        line
+          .split("|")
+          .slice(1, -1)
+          .map((cell) => cell.trim()),
+      );
+
   it("keeps the README at or above the documented expansion target", () => {
     expect(readme.trimEnd().split("\n").length).toBeGreaterThanOrEqual(250);
   });
@@ -13,6 +35,38 @@ describe("expanded README", () => {
     expect(readme).toContain("## Security Model");
     expect(readme).toContain("## Testing Strategy");
     expect(readme).toContain("## Contributing");
+  });
+
+  it("maps challenge requirements to concrete product evidence and assumptions", () => {
+    const section = getSection("Challenge Requirement Mapping");
+    const rows = parseTableRows(section);
+    const evidenceByRequirement = new Map(
+      rows.map(([requirement, evidence]) => [requirement, evidence]),
+    );
+
+    expect(Array.from(evidenceByRequirement.keys())).toEqual(
+      expect.arrayContaining([
+        "Election Process Education",
+        "Official-source grounding",
+        "Safety and neutrality",
+        "Accessibility and usability",
+        "Production readiness",
+      ]),
+    );
+
+    for (const requirement of evidenceByRequirement.keys()) {
+      expect(evidenceByRequirement.get(requirement)).toMatch(/.{40,}/);
+    }
+
+    expect(evidenceByRequirement.get("Election Process Education")).toMatch(
+      /registration checks|polling-day preparation|candidate affidavit lookup/i,
+    );
+    expect(evidenceByRequirement.get("Official-source grounding")).toMatch(/ECI|official/i);
+    expect(evidenceByRequirement.get("Safety and neutrality")).toMatch(/refuses|persuasion/i);
+
+    expect(section).toMatch(/Assumptions:.*Election Process Education/i);
+    expect(section).toMatch(/avoids legal advice/i);
+    expect(section).toMatch(/recommendation about who to vote for/i);
   });
 
   it("links readers to the trust and contribution references", () => {
