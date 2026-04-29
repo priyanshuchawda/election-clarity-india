@@ -1,4 +1,6 @@
 import freshnessRegistry from "@/data/official-source-freshness.json";
+import { officialCandidateRecords } from "@/lib/election/candidate-records";
+import { buildCivicElectionDomainModel } from "@/lib/election/domain-model";
 import { officialSourceSeeds } from "@/lib/election/official-source-seeds";
 import { officialTimelineRecords } from "@/lib/election/timeline-records";
 import type {
@@ -209,20 +211,29 @@ function buildOfficialElectionDataset(
   registry: FreshnessRegistry = defaultFreshnessRegistry,
 ): OfficialElectionDataset {
   const resources = normalizeOfficialResources(registry);
+  const timelineRecords = officialTimelineRecords;
+  const candidateRecords = officialCandidateRecords;
   const timestamps = resources
     .map((resource) => resource.lastCheckedAt)
     .sort()
     .reverse();
+  const lastCheckedAt = timestamps[0] ?? registry.defaultLastCheckedAt;
 
   return {
     label: "Official India Election Source Registry",
     disclaimer:
       "This phase replaces mock-facing guidance with normalized official ECI source records for targeted MVP flows.",
-    lastCheckedAt: timestamps[0] ?? registry.defaultLastCheckedAt,
+    lastCheckedAt,
     resources,
     guideSections: buildGuideSections(),
     lifecycleStages: buildLifecycleStages(),
-    timelineRecords: officialTimelineRecords,
+    timelineRecords,
+    domainModel: buildCivicElectionDomainModel({
+      generatedAt: lastCheckedAt,
+      resources,
+      timelineRecords,
+      candidateRecords,
+    }),
     candidateGuides: buildCandidateGuides(),
   };
 }

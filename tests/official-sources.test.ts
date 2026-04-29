@@ -46,11 +46,28 @@ describe("official election dataset", () => {
     const officialElectionDataset = getOfficialElectionDataset();
 
     expect(officialElectionDataset.timelineRecords.length).toBeGreaterThan(5);
+    expect(officialElectionDataset.domainModel.phases).toBe(
+      officialElectionDataset.timelineRecords,
+    );
     expect(officialElectionDataset.timelineRecords[0]).toMatchObject({
       electionId: "lok-sabha-2024",
       sourceLabel: "ECI Press Note 23, General Elections 2024",
       freshnessStatus: "verified",
     });
+  });
+
+  it("exposes a typed civic domain model from the shared election dataset", () => {
+    const officialElectionDataset = getOfficialElectionDataset();
+
+    expect(officialElectionDataset.domainModel).toMatchObject({
+      schemaVersion: "civic-election-domain/v1",
+      generatedAt: officialElectionDataset.lastCheckedAt,
+    });
+    expect(officialElectionDataset.domainModel.sources).toHaveLength(
+      officialElectionDataset.resources.length,
+    );
+    expect(officialElectionDataset.domainModel.candidates.length).toBeGreaterThan(0);
+    expect(officialElectionDataset.domainModel.deadlines.length).toBeGreaterThan(0);
   });
 
   it("can update selected resource freshness without mutating others", () => {

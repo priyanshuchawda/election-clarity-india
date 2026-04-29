@@ -22,7 +22,7 @@ export default function TimelinePage() {
         </p>
       </section>
 
-      <TimelineTracker records={officialElectionDataset.timelineRecords} />
+      <TimelineTracker records={officialElectionDataset.domainModel.phases} />
     </main>
   );
 }

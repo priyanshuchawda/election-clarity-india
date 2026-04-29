@@ -112,6 +112,122 @@ export interface OfficialTimelineRecord {
   freshnessReason: string;
 }
 
+export type OfficialCandidateFreshnessStatus = "verified" | "stale";
+
+export interface OfficialCandidateField {
+  label: string;
+  value: string;
+}
+
+export interface OfficialCandidateRecord {
+  id: string;
+  name: string;
+  party: string;
+  stateOrUt: string;
+  constituency: string;
+  election: string;
+  resultStatus: string;
+  sourceLabel: string;
+  sourceUrl: string;
+  affidavitPortalUrl: string;
+  lastVerifiedAt: string;
+  freshnessStatus: OfficialCandidateFreshnessStatus;
+  fields: OfficialCandidateField[];
+}
+
+export type CivicEntityFreshnessStatus =
+  | OfficialSourceFreshnessStatus
+  | OfficialTimelineFreshnessStatus
+  | OfficialCandidateFreshnessStatus;
+
+export interface CivicCitation {
+  id: string;
+  label: string;
+  url: string;
+  sourceType: "official_registry" | "official_notice" | "result_record" | "candidate_affidavit";
+}
+
+export interface CivicFreshnessState {
+  ownerType: "source" | "phase" | "candidate";
+  ownerId: string;
+  status: CivicEntityFreshnessStatus;
+  lastVerifiedAt: string;
+  provenance: string;
+  reason?: string;
+}
+
+export interface CivicJurisdiction {
+  id: string;
+  name: string;
+  kind: "country" | "state_or_ut" | "constituency";
+  parentId?: string;
+}
+
+export interface CivicConstituency {
+  id: string;
+  name: string;
+  stateOrUt: string;
+  jurisdictionId: string;
+  electionIds: string[];
+}
+
+export interface CivicElection {
+  id: string;
+  name: string;
+  level: "national" | "state" | "local";
+  jurisdictionIds: string[];
+  phaseIds: string[];
+  candidateIds: string[];
+  citationIds: string[];
+}
+
+export interface CivicElectionDeadline {
+  id: string;
+  electionId: string;
+  jurisdictionId?: string;
+  phaseId: string;
+  label: string;
+  date: string;
+  status: OfficialTimelineStatus;
+  citationIds: string[];
+}
+
+export interface CivicOfficialNotice {
+  id: string;
+  electionId: string;
+  label: string;
+  url: string;
+  noticeType: "schedule" | "result" | "service" | "candidate";
+  citationIds: string[];
+  freshnessIds: string[];
+}
+
+export interface CivicPollingWorkflow {
+  id: string;
+  electionId: string;
+  jurisdictionId?: string;
+  title: string;
+  steps: string[];
+  sourceIds: string[];
+  citationIds: string[];
+}
+
+export interface CivicElectionDomainModel {
+  schemaVersion: "civic-election-domain/v1";
+  generatedAt: string;
+  elections: CivicElection[];
+  jurisdictions: CivicJurisdiction[];
+  constituencies: CivicConstituency[];
+  phases: OfficialTimelineRecord[];
+  deadlines: CivicElectionDeadline[];
+  candidates: OfficialCandidateRecord[];
+  sources: OfficialResource[];
+  citations: CivicCitation[];
+  freshness: CivicFreshnessState[];
+  officialNotices: CivicOfficialNotice[];
+  pollingWorkflows: CivicPollingWorkflow[];
+}
+
 export interface CandidateSourceGuide {
   title: string;
   description: string;
@@ -127,5 +243,6 @@ export interface OfficialElectionDataset {
   guideSections: OfficialGuideSection[];
   lifecycleStages: OfficialTimelineStage[];
   timelineRecords: OfficialTimelineRecord[];
+  domainModel: CivicElectionDomainModel;
   candidateGuides: CandidateSourceGuide[];
 }

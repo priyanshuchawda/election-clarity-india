@@ -1,25 +1,10 @@
-export type OfficialCandidateFreshnessStatus = "verified" | "stale";
+import type { OfficialCandidateRecord } from "@/lib/election/types";
 
-export interface OfficialCandidateField {
-  label: string;
-  value: string;
-}
-
-export interface OfficialCandidateRecord {
-  id: string;
-  name: string;
-  party: string;
-  stateOrUt: string;
-  constituency: string;
-  election: string;
-  resultStatus: string;
-  sourceLabel: string;
-  sourceUrl: string;
-  affidavitPortalUrl: string;
-  lastVerifiedAt: string;
-  freshnessStatus: OfficialCandidateFreshnessStatus;
-  fields: OfficialCandidateField[];
-}
+export type {
+  OfficialCandidateField,
+  OfficialCandidateFreshnessStatus,
+  OfficialCandidateRecord,
+} from "@/lib/election/types";
 
 export const officialCandidateRecords: OfficialCandidateRecord[] = [
   {
