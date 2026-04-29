@@ -1,4 +1,8 @@
-import type { AssistantRequest, AssistantResponse } from "@/lib/ai/types";
+import type {
+  AssistantGroundingOfficialSource,
+  AssistantRequest,
+  AssistantResponse,
+} from "@/lib/ai/types";
 import {
   buildPollingGroundingMetadata,
   lookupPollingGuidancePlace,
@@ -27,17 +31,56 @@ function createBaseResponse(mode: AssistantResponse["mode"]): AssistantResponse 
   };
 }
 
+const officialEciDestination: AssistantGroundingOfficialSource = {
+  recordId: "eci-headquarters",
+  label: "Election Commission of India",
+  url: "https://www.eci.gov.in/",
+  destinationLabel: "Election Commission of India headquarters",
+  destinationAddress: "Nirvachan Sadan, Ashoka Road, New Delhi 110001, India",
+};
+
 describe("assistant places grounding", () => {
-  it("marks grounding allowed and required for explicit location questions", () => {
+  it("marks grounding allowed only for official destination records", () => {
     const request: AssistantRequest = {
       contractVersion: "2",
-      question: "Where is my nearest polling station in Delhi?",
+      question: "How do I reach the Election Commission of India office?",
       intent: "scenario",
     };
 
-    expect(resolvePollingGroundingPolicy(request, "scenario")).toEqual({
-      allowed: true,
+    expect(
+      resolvePollingGroundingPolicy(request, "scenario", createBaseResponse("scenario")),
+    ).toEqual(
+      expect.objectContaining({
+        allowed: true,
+        required: true,
+        shouldReport: true,
+        officialSource: officialEciDestination,
+      }),
+    );
+  });
+
+  it("keeps generic nearest polling-station prompts from invoking Places discovery", async () => {
+    const fetchImpl = async () => {
+      throw new Error("Places must not be called without an official destination record");
+    };
+
+    const grounding = await buildPollingGroundingMetadata(
+      {
+        contractVersion: "2",
+        question: "Where is my nearest polling station in Delhi?",
+        intent: "scenario",
+      },
+      createBaseResponse("scenario"),
+      {
+        apiKey: "test-key",
+        fetchImpl: fetchImpl as typeof fetch,
+      },
+    );
+
+    expect(grounding).toEqual({
+      provider: "google_places",
       required: true,
+      status: "not_allowed",
     });
   });
 
@@ -47,10 +90,13 @@ describe("assistant places grounding", () => {
       question: "Explain VVPAT in simple words.",
     };
 
-    expect(resolvePollingGroundingPolicy(request, "myth_check")).toEqual({
-      allowed: false,
-      required: false,
-    });
+    expect(resolvePollingGroundingPolicy(request, "myth_check")).toEqual(
+      expect.objectContaining({
+        allowed: false,
+        required: false,
+        shouldReport: false,
+      }),
+    );
   });
 
   it("returns invalid_input when lookup request fails strict validation", async () => {
@@ -60,8 +106,8 @@ describe("assistant places grounding", () => {
 
     const result = await lookupPollingGuidancePlace(
       {
-        contractVersion: "2",
-        question: "where?",
+        ...officialEciDestination,
+        destinationAddress: "",
       },
       {
         apiKey: "test-key",
@@ -79,23 +125,81 @@ describe("assistant places grounding", () => {
       throw new Error("network down");
     };
 
-    const result = await lookupPollingGuidancePlace(
-      {
-        contractVersion: "2",
-        question: "Where can I find my polling booth in Delhi?",
-      },
-      {
-        apiKey: "test-key",
-        fetchImpl: fetchImpl as typeof fetch,
-      },
-    );
+    const result = await lookupPollingGuidancePlace(officialEciDestination, {
+      apiKey: "test-key",
+      fetchImpl: fetchImpl as typeof fetch,
+    });
 
     expect(result).toEqual({
       status: "unavailable",
     });
   });
 
-  it("returns applied with normalized place payload on success", async () => {
+  it("returns applied with normalized place payload on success from official destination text", async () => {
+    const fetchImpl = async (_input: RequestInfo | URL, init?: RequestInit) => {
+      expect(String(init?.body)).toContain("Election Commission of India headquarters");
+      expect(String(init?.body)).toContain("Nirvachan Sadan, Ashoka Road");
+      expect(String(init?.body)).not.toContain("nearest polling station");
+
+      return new Response(
+        JSON.stringify({
+          places: [
+            {
+              id: "place-123",
+              displayName: {
+                text: "Election Commission of India",
+              },
+              formattedAddress: "Nirvachan Sadan, Ashoka Road, New Delhi, India",
+              googleMapsUri: "https://maps.google.com/?cid=123456",
+            },
+          ],
+        }),
+        {
+          status: 200,
+          headers: {
+            "Content-Type": "application/json",
+          },
+        },
+      );
+    };
+
+    const result = await lookupPollingGuidancePlace(officialEciDestination, {
+      apiKey: "test-key",
+      fetchImpl: fetchImpl as typeof fetch,
+    });
+
+    expect(result).toEqual({
+      status: "applied",
+      place: {
+        placeId: "place-123",
+        displayName: "Election Commission of India",
+        formattedAddress: "Nirvachan Sadan, Ashoka Road, New Delhi, India",
+        googleMapsUri: "https://maps.google.com/?cid=123456",
+      },
+    });
+  });
+
+  it("keeps deterministic fallback and exposes not_configured when key is missing", async () => {
+    const request: AssistantRequest = {
+      contractVersion: "2",
+      question: "Where is the ECI headquarters?",
+      intent: "scenario",
+    };
+
+    const grounding = await buildPollingGroundingMetadata(request, createBaseResponse("scenario"), {
+      apiKey: null,
+    });
+
+    expect(grounding).toEqual({
+      provider: "google_places",
+      required: true,
+      status: "not_configured",
+      officialSource: officialEciDestination,
+      place: undefined,
+    });
+  });
+
+  it("returns applied metadata with the official source record on success", async () => {
     const fetchImpl = async () =>
       new Response(
         JSON.stringify({
@@ -103,9 +207,9 @@ describe("assistant places grounding", () => {
             {
               id: "place-123",
               displayName: {
-                text: "Government Girls Senior Secondary School",
+                text: "Election Commission of India",
               },
-              formattedAddress: "Civil Lines, Delhi, India",
+              formattedAddress: "Nirvachan Sadan, Ashoka Road, New Delhi, India",
               googleMapsUri: "https://maps.google.com/?cid=123456",
             },
           ],
@@ -118,49 +222,30 @@ describe("assistant places grounding", () => {
         },
       );
 
-    const result = await lookupPollingGuidancePlace(
+    const grounding = await buildPollingGroundingMetadata(
       {
         contractVersion: "2",
-        question: "Where is my polling station in Civil Lines Delhi?",
-        timelineContext: {
-          electionLevel: "state",
-          stateOrUt: "Delhi",
-          constituency: "New Delhi",
-        },
+        question: "How do I reach the ECI headquarters?",
+        intent: "scenario",
       },
+      createBaseResponse("scenario"),
       {
         apiKey: "test-key",
         fetchImpl: fetchImpl as typeof fetch,
       },
     );
 
-    expect(result).toEqual({
-      status: "applied",
-      place: {
-        placeId: "place-123",
-        displayName: "Government Girls Senior Secondary School",
-        formattedAddress: "Civil Lines, Delhi, India",
-        googleMapsUri: "https://maps.google.com/?cid=123456",
-      },
-    });
-  });
-
-  it("keeps deterministic fallback and exposes not_configured when key is missing", async () => {
-    const request: AssistantRequest = {
-      contractVersion: "2",
-      question: "Where is my nearest polling station in Delhi?",
-      intent: "scenario",
-    };
-
-    const grounding = await buildPollingGroundingMetadata(request, createBaseResponse("scenario"), {
-      apiKey: null,
-    });
-
     expect(grounding).toEqual({
       provider: "google_places",
       required: true,
-      status: "not_configured",
-      place: undefined,
+      status: "applied",
+      officialSource: officialEciDestination,
+      place: {
+        placeId: "place-123",
+        displayName: "Election Commission of India",
+        formattedAddress: "Nirvachan Sadan, Ashoka Road, New Delhi, India",
+        googleMapsUri: "https://maps.google.com/?cid=123456",
+      },
     });
   });
 

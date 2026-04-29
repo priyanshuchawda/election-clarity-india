@@ -150,39 +150,12 @@ describe("assistant route", () => {
     expect(payload.mode).toBe("timeline");
   });
 
-  it("returns grounding metadata for location-sensitive polling guidance", async () => {
+  it("does not call Places for generic polling guidance without an official destination", async () => {
     process.env.GOOGLE_MAPS_API_KEY = "maps-key";
 
     const originalFetch = global.fetch;
-    global.fetch = (async (input, init) => {
-      if (
-        typeof input === "string" &&
-        input === "https://places.googleapis.com/v1/places:searchText" &&
-        init?.method === "POST"
-      ) {
-        return new Response(
-          JSON.stringify({
-            places: [
-              {
-                id: "place-123",
-                displayName: {
-                  text: "Government Girls Senior Secondary School",
-                },
-                formattedAddress: "Civil Lines, Delhi, India",
-                googleMapsUri: "https://maps.google.com/?cid=123456",
-              },
-            ],
-          }),
-          {
-            status: 200,
-            headers: {
-              "Content-Type": "application/json",
-            },
-          },
-        );
-      }
-
-      throw new Error("Unexpected fetch call");
+    global.fetch = (async () => {
+      throw new Error("Places must not be called without official destination data");
     }) as typeof fetch;
 
     try {
@@ -210,11 +183,84 @@ describe("assistant route", () => {
       expect(payload.grounding).toEqual({
         provider: "google_places",
         required: true,
+        status: "not_allowed",
+      });
+    } finally {
+      global.fetch = originalFetch;
+    }
+  });
+
+  it("returns grounding metadata for official destination navigation", async () => {
+    process.env.GOOGLE_MAPS_API_KEY = "maps-key";
+
+    const originalFetch = global.fetch;
+    global.fetch = (async (input, init) => {
+      if (
+        typeof input === "string" &&
+        input === "https://places.googleapis.com/v1/places:searchText" &&
+        init?.method === "POST"
+      ) {
+        expect(String(init.body)).toContain("Election Commission of India headquarters");
+        expect(String(init.body)).not.toContain("nearest polling station");
+
+        return new Response(
+          JSON.stringify({
+            places: [
+              {
+                id: "place-123",
+                displayName: {
+                  text: "Election Commission of India",
+                },
+                formattedAddress: "Nirvachan Sadan, Ashoka Road, New Delhi, India",
+                googleMapsUri: "https://maps.google.com/?cid=123456",
+              },
+            ],
+          }),
+          {
+            status: 200,
+            headers: {
+              "Content-Type": "application/json",
+            },
+          },
+        );
+      }
+
+      throw new Error("Unexpected fetch call");
+    }) as typeof fetch;
+
+    try {
+      const response = await POST(
+        new Request("http://localhost/api/assistant", {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+          },
+          body: JSON.stringify({
+            contractVersion: "2",
+            question: "How do I reach the ECI headquarters?",
+            intent: "scenario",
+          }),
+        }),
+      );
+
+      expect(response.status).toBe(200);
+      const payload = await response.json();
+      expect(payload.mode).toBe("scenario");
+      expect(payload.grounding).toEqual({
+        provider: "google_places",
+        required: true,
         status: "applied",
+        officialSource: {
+          recordId: "eci-headquarters",
+          label: "Election Commission of India",
+          url: "https://www.eci.gov.in/",
+          destinationLabel: "Election Commission of India headquarters",
+          destinationAddress: "Nirvachan Sadan, Ashoka Road, New Delhi 110001, India",
+        },
         place: {
           placeId: "place-123",
-          displayName: "Government Girls Senior Secondary School",
-          formattedAddress: "Civil Lines, Delhi, India",
+          displayName: "Election Commission of India",
+          formattedAddress: "Nirvachan Sadan, Ashoka Road, New Delhi, India",
           googleMapsUri: "https://maps.google.com/?cid=123456",
         },
       });

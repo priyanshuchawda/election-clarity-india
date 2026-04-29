@@ -3,14 +3,16 @@ import { z } from "zod";
 import type {
   AssistantGroundedPlace,
   AssistantGroundingMetadata,
+  AssistantGroundingOfficialSource,
   AssistantGroundingStatus,
   AssistantMode,
   AssistantRequest,
   AssistantResponse,
 } from "@/lib/ai/types";
+import { getOfficialResourceById } from "@/lib/election/source-service";
 
 const locationSensitivePattern =
-  /(polling station|polling booth|polling location|polling office|booth|where.*vote|where.*poll|election office|nearest election office|directions|navigate|route|location)/i;
+  /(polling station|polling booth|polling location|polling office|booth|where.*vote|where.*poll|where is.*(eci|election commission)|election office|nearest election office|how do i reach|get there|directions|navigate|route|location)/i;
 const requiredGroundingPattern =
   /(where is|where can i|nearest|how do i reach|get there|directions|navigate|route)/i;
 const officialCitationPattern =
@@ -20,6 +22,8 @@ const sanitizeQueryTextPattern = /[^a-zA-Z0-9\s,.'()-]/g;
 type PollingGroundingPolicy = {
   allowed: boolean;
   required: boolean;
+  shouldReport: boolean;
+  officialSource?: AssistantGroundingOfficialSource;
 };
 
 type PollingPlaceLookupResult = {
@@ -32,23 +36,25 @@ type PollingPlaceLookupOptions = {
   fetchImpl?: typeof fetch;
 };
 
+type OfficialGroundingDestinationRecord = {
+  recordId: string;
+  sourceResourceId: string;
+  destinationLabel: string;
+  destinationAddress: string;
+  aliases: string[];
+};
+
 const lookupInputSchema = z
   .object({
-    question: z.string().trim().min(12).max(300),
-    stateOrUt: z
+    recordId: z
       .string()
       .trim()
-      .min(2)
-      .max(64)
-      .regex(/^[a-zA-Z0-9\s,.'()-]+$/)
-      .optional(),
-    constituency: z
-      .string()
-      .trim()
-      .min(2)
-      .max(64)
-      .regex(/^[a-zA-Z0-9\s,.'()-]+$/)
-      .optional(),
+      .min(3)
+      .max(80)
+      .regex(/^[a-z0-9-]+$/),
+    destinationLabel: z.string().trim().min(3).max(120),
+    destinationAddress: z.string().trim().min(8).max(220),
+    sourceUrl: z.string().url(),
   })
   .strict();
 
@@ -84,6 +90,23 @@ function normalizeOptionalValue(value: string | undefined) {
   return trimmed;
 }
 
+const officialGroundingDestinations: OfficialGroundingDestinationRecord[] = [
+  {
+    recordId: "eci-headquarters",
+    sourceResourceId: "eci-home",
+    destinationLabel: "Election Commission of India headquarters",
+    destinationAddress: "Nirvachan Sadan, Ashoka Road, New Delhi 110001, India",
+    aliases: [
+      "election commission office",
+      "election commission of india office",
+      "election commission of india headquarters",
+      "eci office",
+      "eci headquarters",
+      "nirvachan sadan",
+    ],
+  },
+];
+
 export function resolveGoogleMapsApiKey() {
   return (
     normalizeOptionalValue(process.env.GOOGLE_MAPS_API_KEY) ??
@@ -103,6 +126,70 @@ function isLocationSensitiveQuestion(question: string) {
   return locationSensitivePattern.test(question);
 }
 
+function normalizeLookupText(value: string) {
+  return value
+    .normalize("NFKD")
+    .toLowerCase()
+    .replace(sanitizeQueryTextPattern, " ")
+    .replace(/\s+/g, " ")
+    .trim();
+}
+
+function questionReferencesOfficialDestination(
+  question: string,
+  destination: OfficialGroundingDestinationRecord,
+) {
+  const normalizedQuestion = normalizeLookupText(question);
+
+  return destination.aliases.some((alias) =>
+    ` ${normalizedQuestion} `.includes(` ${normalizeLookupText(alias)} `),
+  );
+}
+
+function responseCitesOfficialResource(
+  response: AssistantResponse,
+  destination: OfficialGroundingDestinationRecord,
+) {
+  const resource = getOfficialResourceById(destination.sourceResourceId);
+
+  return response.citations.some((citation) => citation.url === resource?.url);
+}
+
+function buildOfficialGroundingSource(
+  destination: OfficialGroundingDestinationRecord,
+): AssistantGroundingOfficialSource | undefined {
+  const resource = getOfficialResourceById(destination.sourceResourceId);
+
+  if (!resource) {
+    return undefined;
+  }
+
+  return {
+    recordId: destination.recordId,
+    label: resource.title,
+    url: resource.url,
+    destinationLabel: destination.destinationLabel,
+    destinationAddress: destination.destinationAddress,
+  };
+}
+
+function resolveOfficialDestinationSource(
+  request: AssistantRequest,
+  response: AssistantResponse,
+): AssistantGroundingOfficialSource | undefined {
+  const destination = officialGroundingDestinations.find(
+    (candidate) =>
+      questionReferencesOfficialDestination(request.question, candidate) &&
+      responseCitesOfficialResource(response, candidate),
+  );
+
+  if (!destination) {
+    return undefined;
+  }
+
+  return buildOfficialGroundingSource(destination);
+}
+
 export function resolvePollingGroundingPolicy(
   request: AssistantRequest,
   mode: AssistantMode,
@@ -110,26 +197,21 @@ export function resolvePollingGroundingPolicy(
 ): PollingGroundingPolicy {
   const isSupportedMode = supportsGroundingMode(mode);
   const hasLocationSignal = isLocationSensitiveQuestion(request.question);
-  const hasSourceLinkage = response ? hasOfficialSourceCitation(response) : true;
-  const allowed = isSupportedMode && hasLocationSignal && hasSourceLinkage;
+  const hasSourceLinkage = response ? hasOfficialSourceCitation(response) : false;
+  const officialSource = response ? resolveOfficialDestinationSource(request, response) : undefined;
+  const shouldReport = isSupportedMode && hasLocationSignal && hasSourceLinkage;
+  const allowed = shouldReport && officialSource !== undefined;
 
   return {
     allowed,
-    required: allowed && requiredGroundingPattern.test(request.question),
+    required: hasLocationSignal && requiredGroundingPattern.test(request.question),
+    shouldReport,
+    officialSource,
   };
 }
 
 function buildPlacesTextQuery(input: z.infer<typeof lookupInputSchema>) {
-  const normalizedQuestion = input.question
-    .replace(sanitizeQueryTextPattern, " ")
-    .replace(/\s+/g, " ")
-    .trim();
-
-  const pollingHint = /polling|booth|vote/i.test(normalizedQuestion) ? null : "polling station";
-
-  return [normalizedQuestion, pollingHint, input.constituency, input.stateOrUt, "India"]
-    .filter((value): value is string => Boolean(value))
-    .join(", ");
+  return [input.destinationLabel, input.destinationAddress].join(", ");
 }
 
 function invalidInputResult(): PollingPlaceLookupResult {
@@ -144,11 +226,12 @@ function notConfiguredResult(): PollingPlaceLookupResult {
   return { status: "not_configured" };
 }
 
-function resolvePollingLookupInput(request: AssistantRequest) {
+function resolvePollingLookupInput(officialSource: AssistantGroundingOfficialSource) {
   return lookupInputSchema.safeParse({
-    question: request.question,
-    stateOrUt: request.timelineContext?.stateOrUt,
-    constituency: request.timelineContext?.constituency,
+    recordId: officialSource.recordId,
+    destinationLabel: officialSource.destinationLabel,
+    destinationAddress: officialSource.destinationAddress,
+    sourceUrl: officialSource.url,
   });
 }
 
@@ -205,10 +288,10 @@ function parsePlaceLookupResponse(payload: unknown) {
 }
 
 export async function lookupPollingGuidancePlace(
-  request: AssistantRequest,
+  officialSource: AssistantGroundingOfficialSource,
   options: PollingPlaceLookupOptions = {},
 ): Promise<PollingPlaceLookupResult> {
-  const parsedInput = resolvePollingLookupInput(request);
+  const parsedInput = resolvePollingLookupInput(officialSource);
 
   if (!parsedInput.success) {
     return invalidInputResult();
@@ -245,16 +328,25 @@ export async function buildPollingGroundingMetadata(
 ): Promise<AssistantGroundingMetadata | undefined> {
   const policy = resolvePollingGroundingPolicy(request, response.mode, response);
 
-  if (!policy.allowed) {
+  if (!policy.shouldReport) {
     return undefined;
   }
 
-  const lookup = await lookupPollingGuidancePlace(request, options);
+  if (!policy.allowed || !policy.officialSource) {
+    return {
+      provider: "google_places",
+      required: policy.required,
+      status: "not_allowed",
+    };
+  }
+
+  const lookup = await lookupPollingGuidancePlace(policy.officialSource, options);
 
   return {
     provider: "google_places",
     required: policy.required,
     status: lookup.status,
+    officialSource: policy.officialSource,
     place: lookup.place,
   };
 }

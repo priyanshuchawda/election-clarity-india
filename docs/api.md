@@ -174,10 +174,17 @@ Status: `200 OK`
     "provider": "google_places",
     "required": true,
     "status": "applied",
+    "officialSource": {
+      "recordId": "eci-headquarters",
+      "label": "Election Commission of India",
+      "url": "https://www.eci.gov.in/",
+      "destinationLabel": "Election Commission of India headquarters",
+      "destinationAddress": "Nirvachan Sadan, Ashoka Road, New Delhi 110001, India"
+    },
     "place": {
       "placeId": "ChIJi8MeVwS5j4AR3f8wM6v3G8A",
-      "displayName": "Government Girls Senior Secondary School",
-      "formattedAddress": "Civil Lines, Delhi, India",
+      "displayName": "Election Commission of India",
+      "formattedAddress": "Nirvachan Sadan, Ashoka Road, New Delhi, India",
       "googleMapsUri": "https://maps.google.com/?cid=1234567890"
     }
   }
@@ -203,12 +210,17 @@ Status: `200 OK`
     `missing_api_key`, `capacity`, `quota`, `retryable`, `invalid_config`,
     `terminal`, or `unknown`
 - `grounding`: optional Google Places grounding metadata for location-sensitive
-  polling guidance
+  guidance. Places is navigation augmentation only; it must enrich an official
+  destination record and must not discover civic destinations from free-text
+  user prompts.
   - `provider`: currently `google_places`
   - `required`: whether the request required location grounding to satisfy
     "where/directions" intent
-  - `status`: one of `applied`, `invalid_input`, `unavailable`, or
-    `not_configured`
+  - `status`: one of `not_allowed`, `applied`, `invalid_input`,
+    `unavailable`, or `not_configured`
+  - `officialSource`: included when an official destination record permits
+    lookup; contains the record id, source URL, destination label, and official
+    address used for the Places query
   - `place`: included when `status=applied`, contains `displayName`,
     `formattedAddress`, `googleMapsUri`, and optional `placeId`
 
