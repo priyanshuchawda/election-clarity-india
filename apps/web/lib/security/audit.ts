@@ -27,17 +27,22 @@ function resolveSecurityEventType(code: string) {
   return SECURITY_EVENT_BY_CODE[code] ?? null;
 }
 
-function buildSecurityAuditContext(request: Request) {
+function buildSecurityAuditContext(request: Request, requestId?: string) {
   const clientIdentity = getClientIdentity(request);
-
-  return {
+  const context: Pick<SecurityAuditEvent, "requestId" | "clientIp" | "userAgent" | "origin"> = {
     clientIp: clientIdentity.ip,
     userAgent: request.headers.get("user-agent"),
     origin: getRequestOrigin(request),
   };
+
+  if (requestId) {
+    context.requestId = requestId;
+  }
+
+  return context;
 }
 
-export function logSecurityFailure(request: Request, error: unknown) {
+export function logSecurityFailure(request: Request, error: unknown, requestId?: string) {
   if (!(error instanceof AssistantRouteError)) {
     return;
   }
@@ -49,7 +54,7 @@ export function logSecurityFailure(request: Request, error: unknown) {
       type: "security_audit",
       eventType,
       reason: error.code,
-      ...buildSecurityAuditContext(request),
+      ...buildSecurityAuditContext(request, requestId),
     });
   }
 }
@@ -58,6 +63,7 @@ export function auditAssistantResponse(
   request: Request,
   response: AssistantResponse,
   question?: string,
+  requestId?: string,
 ) {
   if (response.mode === "refusal") {
     const safety = question ? classifyQuestion(question) : null;
@@ -66,7 +72,7 @@ export function auditAssistantResponse(
       type: "security_audit",
       eventType: "safety_refusal",
       reason: response.runtime.failureReason || "safety_policy_violation",
-      ...buildSecurityAuditContext(request),
+      ...buildSecurityAuditContext(request, requestId),
     };
 
     if (safety) {

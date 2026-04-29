@@ -86,9 +86,30 @@ describe("assistant route", () => {
       "camera=(), microphone=(), geolocation=()",
     );
     expect(response.headers.get("content-security-policy")).toContain("default-src 'none'");
+    expect(response.headers.get("x-request-id")).toMatch(/^req-/);
     expect(response.headers.get("ratelimit-limit")).toBeTruthy();
     expect(response.headers.get("ratelimit-remaining")).toBeTruthy();
     expect(response.headers.get("ratelimit-reset")).toBeTruthy();
+  });
+
+  it("returns request ids on validation errors for log correlation", async () => {
+    const response = await POST(
+      new Request("http://localhost/api/assistant", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+          question: "",
+        }),
+      }),
+    );
+
+    expect(response.status).toBe(400);
+    expect(response.headers.get("x-request-id")).toMatch(/^req-/);
+
+    const payload = await response.json();
+    expect(payload.requestId).toBe(response.headers.get("x-request-id"));
   });
 
   it("accepts context-aware contract payloads", async () => {

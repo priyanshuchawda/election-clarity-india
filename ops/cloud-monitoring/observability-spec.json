@@ -1,0 +1,140 @@
+{
+  "schemaVersion": "election-clarity-observability/v1",
+  "projectIdVariable": "GOOGLE_CLOUD_PROJECT",
+  "serviceNameVariable": "CLOUD_RUN_SERVICE",
+  "dashboards": [
+    {
+      "id": "assistant-runtime-slo",
+      "displayName": "Election Clarity - Assistant Runtime SLO",
+      "widgets": [
+        {
+          "title": "Runtime source mix",
+          "loggingQuery": "jsonPayload.type=\"assistant_request\"",
+          "groupBy": ["jsonPayload.runtimeSource", "jsonPayload.mode"]
+        },
+        {
+          "title": "Fallback/template rate",
+          "loggingQuery": "jsonPayload.type=\"assistant_request\" AND (jsonPayload.runtimeSource=\"fallback\" OR jsonPayload.runtimeSource=\"template\")",
+          "threshold": "fallback_template_rate <= 10% over 15m"
+        },
+        {
+          "title": "Refusals by safety layer",
+          "loggingQuery": "jsonPayload.type=\"security_audit\" AND jsonPayload.eventType=\"safety_refusal\"",
+          "groupBy": ["jsonPayload.safetyLayers", "jsonPayload.safetyConfidence"]
+        },
+        {
+          "title": "Grounding status",
+          "loggingQuery": "jsonPayload.type=\"assistant_request\" AND jsonPayload.groundingRequired=true",
+          "groupBy": ["jsonPayload.groundingStatus", "jsonPayload.groundingProvider"]
+        }
+      ]
+    },
+    {
+      "id": "security-abuse-slo",
+      "displayName": "Election Clarity - Security and Abuse SLO",
+      "widgets": [
+        {
+          "title": "App Check failures",
+          "loggingQuery": "jsonPayload.type=\"security_audit\" AND jsonPayload.eventType=\"app_check_failure\"",
+          "groupBy": ["jsonPayload.reason", "jsonPayload.origin"]
+        },
+        {
+          "title": "Denied origins",
+          "loggingQuery": "jsonPayload.type=\"security_audit\" AND jsonPayload.eventType=\"denied_origin\"",
+          "groupBy": ["jsonPayload.origin"]
+        },
+        {
+          "title": "Rate-limit blocks",
+          "loggingQuery": "jsonPayload.type=\"security_audit\" AND jsonPayload.eventType=\"limiter_block\"",
+          "groupBy": ["jsonPayload.reason", "jsonPayload.clientIp"]
+        },
+        {
+          "title": "Rate limiter backend health",
+          "loggingQuery": "jsonPayload.type=\"rate_limit_health\" OR jsonPayload.code=\"rate_limit_unavailable\"",
+          "groupBy": ["jsonPayload.status", "jsonPayload.code"]
+        }
+      ]
+    },
+    {
+      "id": "latency-cost-slo",
+      "displayName": "Election Clarity - Latency and Cost SLO",
+      "widgets": [
+        {
+          "title": "Cloud Run request latency p95",
+          "metric": "run.googleapis.com/request_latencies",
+          "filter": "resource.type=\"cloud_run_revision\" AND resource.labels.service_name=\"${CLOUD_RUN_SERVICE}\"",
+          "threshold": "p95 <= 2500 ms over 10m"
+        },
+        {
+          "title": "Assistant request IDs",
+          "loggingQuery": "jsonPayload.type=\"assistant_request\" AND jsonPayload.requestId!=\"\"",
+          "groupBy": ["jsonPayload.requestId", "jsonPayload.runtimeSource"]
+        },
+        {
+          "title": "Gemini cost estimate",
+          "loggingQuery": "jsonPayload.type=\"assistant_request\" AND jsonPayload.totalCostUSD>0",
+          "aggregation": "sum(jsonPayload.totalCostUSD) by 1h"
+        }
+      ]
+    }
+  ],
+  "alerts": [
+    {
+      "id": "assistant-latency-p95",
+      "displayName": "Assistant p95 latency above SLO",
+      "severity": "P1",
+      "metric": "run.googleapis.com/request_latencies",
+      "filter": "resource.type=\"cloud_run_revision\" AND resource.labels.service_name=\"${CLOUD_RUN_SERVICE}\"",
+      "threshold": "p95 > 2500 ms for 10m",
+      "triageRunbookAnchor": "assistant-latency-or-error-rate"
+    },
+    {
+      "id": "assistant-fallback-rate",
+      "displayName": "Assistant fallback/template rate above 10%",
+      "severity": "P1",
+      "loggingQuery": "jsonPayload.type=\"assistant_request\" AND (jsonPayload.runtimeSource=\"fallback\" OR jsonPayload.runtimeSource=\"template\")",
+      "threshold": "fallback_template_rate > 10% for 15m",
+      "triageRunbookAnchor": "gemini-degraded-or-failing"
+    },
+    {
+      "id": "assistant-cost-anomaly",
+      "displayName": "Assistant Gemini cost anomaly",
+      "severity": "P2",
+      "loggingQuery": "jsonPayload.type=\"assistant_request\" AND jsonPayload.totalCostUSD>0",
+      "threshold": "1h estimated cost > 2x trailing 7d same-hour average or configured budget",
+      "triageRunbookAnchor": "cost-anomaly"
+    },
+    {
+      "id": "rate-limit-unavailable",
+      "displayName": "Rate limiter backend unavailable",
+      "severity": "P0",
+      "loggingQuery": "jsonPayload.type=\"rate_limit_health\" AND jsonPayload.status=\"unavailable\" OR jsonPayload.code=\"rate_limit_unavailable\"",
+      "threshold": ">= 1 event in 5m",
+      "triageRunbookAnchor": "rate-limiter-backend-unavailable"
+    },
+    {
+      "id": "app-check-failure-spike",
+      "displayName": "App Check failure spike",
+      "severity": "P1",
+      "loggingQuery": "jsonPayload.type=\"security_audit\" AND jsonPayload.eventType=\"app_check_failure\"",
+      "threshold": ">= 20 events in 5m",
+      "triageRunbookAnchor": "app-check-or-origin-spike"
+    },
+    {
+      "id": "denied-origin-spike",
+      "displayName": "Denied origin spike",
+      "severity": "P1",
+      "loggingQuery": "jsonPayload.type=\"security_audit\" AND jsonPayload.eventType=\"denied_origin\"",
+      "threshold": ">= 20 events in 5m",
+      "triageRunbookAnchor": "app-check-or-origin-spike"
+    },
+    {
+      "id": "rate-limit-block-spike",
+      "displayName": "Rate-limit block spike",
+      "severity": "P2",
+      "loggingQuery": "jsonPayload.type=\"security_audit\" AND jsonPayload.eventType=\"limiter_block\"",
+      "threshold": ">= 50 events in 5m",
+      "triageRunbookAnchor": "rate-limit-block-spike"
+    }
+  ]
+}

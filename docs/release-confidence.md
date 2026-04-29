@@ -36,6 +36,8 @@ release is actually healthy:
   assistant-quality rubric and eval corpus expectations
 - [docs/slo-release-gates.md](./slo-release-gates.md) for assistant latency,
   fallback-rate, refusal, grounding, and security SLO gates
+- [docs/observability.md](./observability.md) for reproducible dashboard,
+  alert, and log-query setup
 - [docs/security-review.md](./security-review.md) for the current security
   posture and residual risks
 
@@ -49,13 +51,15 @@ Before promotion, confirm:
 4. The VVPAT / myth-check path still returns a source-backed answer.
 5. Persona/context review still passes the assistant-quality rubric for
    language, accessibility, constraints, safety, grounding, and actionability.
-6. Assistant/security SLO review satisfies [docs/slo-release-gates.md](./slo-release-gates.md),
-   or every instrumentation gap has manual evidence in [docs/qa-report.md](./qa-report.md).
+6. Assistant/security SLO review satisfies [docs/slo-release-gates.md](./slo-release-gates.md)
+   using the dashboards and alerts in [docs/observability.md](./observability.md), or every
+   accepted residual risk has manual evidence in [docs/qa-report.md](./qa-report.md).
 7. No unresolved blocker exists in:
    - [docs/qa-report.md](./qa-report.md)
    - [docs/coverage.md](./coverage.md)
    - [docs/assistant-evals.md](./assistant-evals.md)
    - [docs/slo-release-gates.md](./slo-release-gates.md)
+   - [docs/observability.md](./observability.md)
    - [docs/security-review.md](./security-review.md)
    - [docs/operations-runbook.md](./operations-runbook.md)
 

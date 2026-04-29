@@ -9,6 +9,7 @@ All security events are emitted with the `security_audit` type. The structure is
 ```json
 {
   "type": "security_audit",
+  "requestId": "req-...",
   "eventType": "denied_origin" | "limiter_block" | "app_check_failure" | "auth_failure" | "safety_refusal",
   "reason": "error_code_or_refusal_reason",
   "clientIp": "192.0.2.1",
@@ -66,9 +67,17 @@ jsonPayload.eventType="denied_origin"
 
 ## Dashboard Creation
 
-We recommend creating a **Security Overview Dashboard** in GCP Cloud Monitoring with:
+Use the reproducible `security-abuse-slo` dashboard and alert definitions in
+[`ops/cloud-monitoring/observability-spec.json`](../ops/cloud-monitoring/observability-spec.json).
+It contains:
 
 - **Count of Events by Type** (Time Series Line Chart)
 - **Top Blocked IP Addresses** (Table)
 - **Top Denied Origins** (Table)
 - **App Check Failure Trend** (Bar Chart)
+
+For request-level triage, match the assistant API `x-request-id` header to:
+
+```text
+jsonPayload.requestId="<x-request-id>"
+```

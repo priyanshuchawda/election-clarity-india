@@ -7,6 +7,7 @@ export type SecurityAuditEventType =
 
 export interface SecurityAuditEvent {
   type: "security_audit";
+  requestId?: string;
   eventType: SecurityAuditEventType;
   reason: string;
   clientIp?: string | null;
