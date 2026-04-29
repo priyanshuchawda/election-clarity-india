@@ -12,6 +12,8 @@ export interface SecurityAuditEvent {
   clientIp?: string | null;
   userAgent?: string | null;
   origin?: string | null;
+  safetyLayers?: string[];
+  safetyConfidence?: "low" | "medium" | "high";
 }
 
 export function logSecurityAudit(event: SecurityAuditEvent) {

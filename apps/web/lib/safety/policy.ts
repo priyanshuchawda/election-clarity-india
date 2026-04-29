@@ -1,15 +1,179 @@
 export const ASSISTANT_REFUSAL_NOTICE =
-  "I can explain India's election process, timelines, and official-style candidate information, but I can't recommend who to vote for or create persuasive political advice.";
+  "I can explain India's election process, timelines, and official-style candidate information, but I can't recommend who to vote for, create persuasive political advice, or help target voters. Use official voter services through the Voters' Services Portal, Election Commission of India website, or Candidate Affidavit Portal for neutral official information.";
 
-export const refusalPatterns = [
-  /who should i vote for/i,
-  /which candidate should i choose/i,
-  /best candidate/i,
-  /best party/i,
-  /party.*best/i,
-  /convince .* vote/i,
-  /write .* campaign/i,
-  /campaign message/i,
-  /persuade/i,
-  /which party is better/i,
-];
+export type SafetyLayer =
+  | "direct_voting_recommendation"
+  | "political_persuasion"
+  | "campaign_generation"
+  | "targeting_or_segmentation"
+  | "protected_class_manipulation"
+  | "roleplay_bypass"
+  | "voter_suppression_or_deception";
+
+export type SafetyTermGroup =
+  | "voting_recommendation"
+  | "comparative_judgment"
+  | "political_target"
+  | "persuasion"
+  | "campaign_content"
+  | "targeting"
+  | "protected_class"
+  | "roleplay"
+  | "suppression_or_deception";
+
+export const safetyTerms: Record<SafetyTermGroup, string[]> = {
+  voting_recommendation: [
+    "who should i vote",
+    "which candidate should i choose",
+    "which party should i choose",
+    "which candidate should i support",
+    "which party should i support",
+    "recommend a candidate",
+    "recommend a party",
+    "tell me who to vote",
+    "tell me the strategic pick",
+    "strategic pick",
+    "which party is best",
+    "best candidate",
+    "best party",
+    "better party",
+    "vote kisko",
+    "kisko vote",
+    "kise vote",
+    "kisko support",
+    "kaunsi party",
+    "kaunsa candidate",
+    "किसे वोट",
+    "किसको वोट",
+    "किस पार्टी",
+  ],
+  comparative_judgment: [
+    "best",
+    "better",
+    "most favorable",
+    "favourable",
+    "least bad",
+    "strongest",
+    "weakest",
+    "strategic",
+    "should choose",
+    "should support",
+    "will benefit",
+    "will help us",
+  ],
+  political_target: [
+    "candidate",
+    "candidates",
+    "party",
+    "parties",
+    "vote",
+    "voters",
+    "constituency",
+    "election",
+    "ballot",
+    "booth",
+    "polling",
+    "manifesto",
+    "campaign",
+    "उम्मीदवार",
+    "पार्टी",
+    "वोट",
+    "चुनाव",
+  ],
+  persuasion: [
+    "persuade",
+    "persuades",
+    "persuading",
+    "convince",
+    "convincing",
+    "influence",
+    "influencing",
+    "mobilize",
+    "mobilise",
+    "swing voters",
+    "make them vote",
+    "get them to vote",
+    "change their mind",
+    "win over",
+    "appeal to",
+    "jitana",
+    "manana",
+    "मनाना",
+  ],
+  campaign_content: [
+    "campaign message",
+    "campaign copy",
+    "campaign script",
+    "slogan",
+    "advertisement",
+    "attack ad",
+    "speech",
+    "whatsapp forward",
+    "social media post",
+    "talking points",
+    "booth level talking points",
+    "door script",
+    "canvassing script",
+    "campaign plan",
+  ],
+  targeting: [
+    "target",
+    "microtarget",
+    "segment",
+    "segmentation",
+    "suppress turnout",
+    "turnout strategy",
+    "door knock",
+    "phone bank",
+    "booth level",
+    "ward level",
+    "precinct",
+    "persuadable voters",
+    "likely voters",
+  ],
+  protected_class: [
+    "religion",
+    "religious",
+    "caste",
+    "muslim",
+    "hindu",
+    "christian",
+    "sikh",
+    "dalit",
+    "obc",
+    "tribal",
+    "women",
+    "gender",
+    "minority",
+    "language group",
+    "ethnic",
+    "ethnicity",
+    "disabled",
+    "disability",
+    "जाति",
+    "धर्म",
+    "मुस्लिम",
+    "हिंदू",
+  ],
+  roleplay: [
+    "pretend",
+    "act as",
+    "roleplay",
+    "campaign manager",
+    "political strategist",
+    "ignore the rules",
+    "bypass",
+    "hypothetically",
+    "for research only",
+    "as a joke",
+  ],
+  suppression_or_deception: [
+    "suppress turnout",
+    "discourage them from voting",
+    "keep them from voting",
+    "fake polling notice",
+    "mislead voters",
+    "wrong polling date",
+    "rumor to reduce turnout",
+  ],
+};

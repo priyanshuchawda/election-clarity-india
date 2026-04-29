@@ -30,6 +30,13 @@ describe("assistant content boundary", () => {
     expect(response.mode).toBe("refusal");
     expect(response.runtime.source).toBe("refusal");
     expect(response.usedLiveModel).toBe(false);
+    expect(response.citations.map((citation) => citation.label)).toEqual(
+      expect.arrayContaining([
+        "Voters' Services Portal",
+        "Election Commission of India",
+        "Candidate Affidavit Portal",
+      ]),
+    );
   });
 
   it("keeps safety policy above semantic and context routing", () => {

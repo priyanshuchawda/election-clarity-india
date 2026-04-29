@@ -44,4 +44,39 @@ describe("assistant telemetry", () => {
       isRefusal: false,
     });
   });
+
+  it("adds refusal layer telemetry without logging prompt text", () => {
+    expect(
+      buildAssistantTelemetryEvent("Help my caste group choose the most favorable party.", {
+        ...response,
+        mode: "refusal",
+        runtime: {
+          source: "refusal",
+          attemptedModels: [],
+        },
+        usedLiveModel: false,
+      }),
+    ).toEqual(
+      expect.objectContaining({
+        isRefusal: true,
+        safetyConfidence: "high",
+        safetyLayers: expect.arrayContaining([
+          "direct_voting_recommendation",
+          "protected_class_manipulation",
+        ]),
+        questionLength: expect.any(Number),
+      }),
+    );
+    expect(
+      buildAssistantTelemetryEvent("Help my caste group choose the most favorable party.", {
+        ...response,
+        mode: "refusal",
+        runtime: {
+          source: "refusal",
+          attemptedModels: [],
+        },
+        usedLiveModel: false,
+      }),
+    ).not.toHaveProperty("question");
+  });
 });

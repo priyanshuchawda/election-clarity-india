@@ -18,6 +18,16 @@ export function getSharedAssistantCitations() {
     }));
 }
 
+function getSafetyRedirectCitations() {
+  return ["voters-portal", "eci-home", "candidate-affidavit"]
+    .map((resourceId) => getOfficialResourceById(resourceId))
+    .filter((resource) => resource !== undefined)
+    .map((resource) => ({
+      label: resource.title,
+      url: resource.url,
+    }));
+}
+
 function normalizeAssistantRequest(requestOrQuestion: AssistantRequest | string): AssistantRequest {
   if (typeof requestOrQuestion === "string") {
     return {
@@ -47,9 +57,9 @@ export function buildBaseAssistantResponse(
       summary: safety.notice,
       steps: [
         "Ask about election timelines, polling-day steps, or official candidate information instead.",
-        "Use the guide, timeline, or candidate explorer to understand the process safely.",
+        "Use official voter services, ECI notices, or the candidate affidavit portal for neutral records.",
       ],
-      citations: getSharedAssistantCitations(),
+      citations: getSafetyRedirectCitations(),
       lastUpdated: officialElectionDataset.lastCheckedAt,
       safetyNotice: safety.notice,
       usedLiveModel: false,
