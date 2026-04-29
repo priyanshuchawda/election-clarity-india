@@ -20,6 +20,10 @@ describe("official election dataset", () => {
     }
   });
 
+  it("reuses the default official dataset instead of rebuilding static guidance", () => {
+    expect(getOfficialElectionDataset()).toBe(getOfficialElectionDataset());
+  });
+
   it("resolves source ids used by guide and candidate flows", () => {
     expect(getOfficialResourceById("candidate-affidavit")?.url).toBe(
       "https://affidavit.eci.gov.in/",

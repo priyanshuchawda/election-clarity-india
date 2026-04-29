@@ -145,7 +145,7 @@ function buildCandidateGuides(): CandidateSourceGuide[] {
   }));
 }
 
-export function getOfficialElectionDataset(
+function buildOfficialElectionDataset(
   registry: FreshnessRegistry = freshnessRegistry,
 ): OfficialElectionDataset {
   const resources = normalizeOfficialResources(registry);
@@ -166,10 +166,29 @@ export function getOfficialElectionDataset(
   };
 }
 
+const defaultOfficialElectionDataset = buildOfficialElectionDataset(freshnessRegistry);
+const defaultOfficialResourceById = new Map(
+  defaultOfficialElectionDataset.resources.map((resource) => [resource.id, resource]),
+);
+
+export function getOfficialElectionDataset(
+  registry: FreshnessRegistry = freshnessRegistry,
+): OfficialElectionDataset {
+  if (registry === freshnessRegistry) {
+    return defaultOfficialElectionDataset;
+  }
+
+  return buildOfficialElectionDataset(registry);
+}
+
 export function getOfficialResourceById(
   resourceId: string,
   registry: FreshnessRegistry = freshnessRegistry,
 ) {
+  if (registry === freshnessRegistry) {
+    return defaultOfficialResourceById.get(resourceId);
+  }
+
   return getOfficialElectionDataset(registry).resources.find(
     (resource) => resource.id === resourceId,
   );
