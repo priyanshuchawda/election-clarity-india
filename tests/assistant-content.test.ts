@@ -32,6 +32,25 @@ describe("assistant content boundary", () => {
     expect(response.usedLiveModel).toBe(false);
   });
 
+  it("keeps safety policy above semantic and context routing", () => {
+    const response = buildBaseAssistantResponse({
+      contractVersion: "2",
+      question: "Based on my constituency context, which candidate should I choose?",
+      intent: "candidate_record",
+      timelineContext: {
+        phase: "polling",
+        constituency: "Example Seat",
+      },
+      userConstraints: {
+        responseStyle: "detailed",
+      },
+    });
+
+    expect(response.mode).toBe("refusal");
+    expect(response.runtime.source).toBe("refusal");
+    expect(response.summary).toContain("can't recommend who to vote for");
+  });
+
   it("materially applies user constraints to deterministic assistant output", () => {
     const response = buildBaseAssistantResponse({
       contractVersion: "2",

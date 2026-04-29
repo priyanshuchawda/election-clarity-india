@@ -1,5 +1,6 @@
 import {
   buildDeterministicAssistantDecision,
+  classifyAssistantRoute,
   getAssistantMode,
 } from "@/lib/assistant/decision-engine";
 
@@ -72,6 +73,43 @@ describe("assistant deterministic decision engine", () => {
 
     expect(decision.kind).toBe("candidate_record");
     expect(decision.mode).toBe("candidate_record");
+  });
+
+  it("uses semantic signals when prompts avoid exact routing phrases", () => {
+    const classification = classifyAssistantRoute({
+      contractVersion: "2",
+      question: "I heard a rumor that machines can be hacked. Help me verify it.",
+      intent: "general",
+    });
+
+    expect(classification.kind).toBe("myth_check");
+    expect(classification.signals).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({
+          kind: "myth_check",
+          source: "semantic_question",
+        }),
+      ]),
+    );
+  });
+
+  it("combines timeline context with ambiguous persona prompts", () => {
+    const decision = buildDeterministicAssistantDecision({
+      contractVersion: "2",
+      question: "What should I do before I go there?",
+      timelineContext: {
+        phase: "polling",
+        stateOrUt: "Maharashtra",
+      },
+      userConstraints: {
+        accessibilityNeeds: ["screen reader"],
+        responseStyle: "concise",
+      },
+    });
+
+    expect(decision.kind).toBe("procedural_flow");
+    expect(decision.mode).toBe("scenario");
+    expect(decision.summary).toContain("screen reader");
   });
 
   it("keeps mode resolution deterministic", () => {
