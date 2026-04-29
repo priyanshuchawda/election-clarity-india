@@ -79,4 +79,41 @@ describe("assistant telemetry", () => {
       }),
     ).not.toHaveProperty("question");
   });
+
+  it("adds Google Places grounding quality signals without logging addresses", () => {
+    const telemetry = buildAssistantTelemetryEvent("How do I reach the ECI headquarters?", {
+      ...response,
+      mode: "scenario",
+      grounding: {
+        provider: "google_places",
+        required: true,
+        status: "applied",
+        officialSource: {
+          recordId: "eci-headquarters",
+          label: "Election Commission of India",
+          url: "https://www.eci.gov.in/",
+          destinationLabel: "Election Commission of India headquarters",
+          destinationAddress: "Nirvachan Sadan, Ashoka Road, New Delhi 110001, India",
+        },
+        place: {
+          placeId: "place-123",
+          displayName: "Election Commission of India",
+          formattedAddress: "Nirvachan Sadan, Ashoka Road, New Delhi, India",
+          googleMapsUri: "https://maps.google.com/?cid=123456",
+        },
+      },
+    });
+
+    expect(telemetry).toEqual(
+      expect.objectContaining({
+        groundingProvider: "google_places",
+        groundingStatus: "applied",
+        groundingRequired: true,
+        groundingOfficialRecordId: "eci-headquarters",
+        groundingHasPlace: true,
+      }),
+    );
+    expect(telemetry).not.toHaveProperty("destinationAddress");
+    expect(telemetry).not.toHaveProperty("formattedAddress");
+  });
 });

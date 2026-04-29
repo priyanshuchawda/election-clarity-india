@@ -108,3 +108,28 @@ navigation augmentation layer, with deterministic policy gates:
    - deterministic election guidance remains the authority
    - grounding metadata records degraded status (`not_allowed`,
      `invalid_input`, `not_configured`, `unavailable`)
+
+## Implemented deep workflow: official destination navigation
+
+The current deep Google-service workflow is the assistant navigation path for an
+official destination:
+
+1. the assistant first builds a deterministic response from retrieved official
+   records
+2. the Places policy checks that the user asked a location-sensitive question,
+   that the mode is `guide` or `scenario`, and that the response cites an
+   official ECI source
+3. the destination must match a curated official destination record, such as
+   `eci-headquarters`; generic "nearest polling station" discovery is blocked
+4. Google Places Text Search runs only for that official destination label and
+   address
+5. the assistant response carries `grounding` metadata for the UI, including
+   the official source, Places status, and degraded state when unavailable
+6. Cloud Run logs receive redacted grounding quality signals:
+   `groundingProvider`, `groundingStatus`, `groundingRequired`,
+   `groundingOfficialRecordId`, and `groundingHasPlace`
+
+This improves a real user task end to end: "How do I reach the ECI
+headquarters?" can return official-source-backed navigation metadata, while
+"Where is my nearest polling station?" still degrades safely until an official
+destination record exists.

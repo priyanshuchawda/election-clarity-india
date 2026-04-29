@@ -15,6 +15,11 @@ export interface AssistantTelemetryEvent {
   totalCostUSD?: number;
   safetyLayers?: string[];
   safetyConfidence?: "low" | "medium" | "high";
+  groundingProvider?: NonNullable<AssistantResponse["grounding"]>["provider"];
+  groundingStatus?: NonNullable<AssistantResponse["grounding"]>["status"];
+  groundingRequired?: boolean;
+  groundingOfficialRecordId?: string;
+  groundingHasPlace?: boolean;
 }
 
 export function buildAssistantTelemetryEvent(
@@ -40,6 +45,14 @@ export function buildAssistantTelemetryEvent(
   if (safety) {
     event.safetyLayers = safety.layers;
     event.safetyConfidence = safety.confidence;
+  }
+
+  if (response.grounding) {
+    event.groundingProvider = response.grounding.provider;
+    event.groundingStatus = response.grounding.status;
+    event.groundingRequired = response.grounding.required;
+    event.groundingOfficialRecordId = response.grounding.officialSource?.recordId;
+    event.groundingHasPlace = Boolean(response.grounding.place);
   }
 
   return event;
