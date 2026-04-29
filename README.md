@@ -109,6 +109,8 @@ Google-services limit for the current prototype:
   sources
 - Firebase App Check is client-integrity evidence for public assistant requests,
   not voter identity or civic eligibility
+- Cloud Run logs receive redacted assistant runtime and Places grounding quality
+  signals, not raw voter questions or destination addresses
 
 ## Getting Started
 

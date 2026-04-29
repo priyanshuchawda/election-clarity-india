@@ -56,6 +56,7 @@ describe("expanded README", () => {
     expect(roadmap).toContain("expand official election data ingestion");
     expect(roadmap).toContain("[docs/qa-report.md](./docs/qa-report.md)");
     expect(architecture).toContain("seed service with freshness metadata");
+    expect(readme).toMatch(/Places grounding quality\s+signals/);
   });
 
   it("maps challenge requirements to concrete product evidence and assumptions", () => {

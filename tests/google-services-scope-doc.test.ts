@@ -43,4 +43,14 @@ describe("google services scope doc", () => {
     expect(scopeDoc).toContain("degraded behavior");
     expect(scopeDoc).toContain("Acceptance criteria for the follow-up implementation issue");
   });
+
+  it("documents the implemented deep Places grounding workflow and telemetry", () => {
+    expect(scopeDoc).toContain("Implemented deep workflow: official destination navigation");
+    expect(scopeDoc).toMatch(/retrieved official\s+records/);
+    expect(scopeDoc).toContain('generic "nearest polling station" discovery is blocked');
+    expect(scopeDoc).toContain("Google Places Text Search");
+    expect(scopeDoc).toContain("groundingStatus");
+    expect(scopeDoc).toContain("groundingOfficialRecordId");
+    expect(scopeDoc).toContain("degrades safely");
+  });
 });
