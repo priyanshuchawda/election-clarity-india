@@ -95,6 +95,24 @@ Security effect:
 - makes the route-level browser security posture explicit and reusable
 - improves incident debugging without expanding secret exposure
 
+### Page content security policy controls
+
+- production pages receive a request nonce from `apps/web/proxy.ts`
+- `script-src` uses `'nonce-...'` and `'strict-dynamic'` instead of
+  production `unsafe-inline`
+- `style-src` uses the same request nonce in production instead of
+  `unsafe-inline`
+- `unsafe-eval` is kept only for development, matching React/Next debugging
+  requirements
+- Firebase and Google sources are listed explicitly for the current client
+  integrations instead of allowing broad `*.googleapis.com`
+
+Security effect:
+
+- narrows the browser execution surface around model-influenced pages
+- keeps development ergonomics separate from production policy
+- makes each Google/Firebase CSP source auditable as integrations change
+
 ### Behavior and content safety controls
 
 - refusal logic blocks recommendation and persuasion requests
@@ -117,6 +135,8 @@ The current security posture is supported by local and CI-visible checks:
   enforcement, configurable guard settings, and rate limiting
 - assistant route tests verify structured success and failure behavior
   plus consistent response headers and preflight handling
+- production CSP tests verify nonce-based script/style directives and explicit
+  Firebase/Google domains for page routes
 - API documentation now records the public error contract for `/api/assistant`
 - Firebase trust-boundary docs now record why App Check/Auth/Firestore rules are
   split between active and deferred controls
