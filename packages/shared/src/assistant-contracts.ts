@@ -13,6 +13,21 @@ export interface AssistantCitation {
   url: string;
 }
 
+export type AssistantSourceConfidenceStatus =
+  | "fresh"
+  | "stale"
+  | "unavailable"
+  | "generic"
+  | "jurisdiction_mismatch";
+
+export interface AssistantSourceConfidence {
+  status: AssistantSourceConfidenceStatus;
+  label: string;
+  detail: string;
+  checkedAt?: string;
+  citationUrls: string[];
+}
+
 export type AssistantRuntimeSource = "refusal" | "template" | "primary" | "fallback";
 
 export type AssistantRuntimeFailureReason =
@@ -74,6 +89,7 @@ export interface AssistantResponse {
   citations: AssistantCitation[];
   lastUpdated: string;
   safetyNotice: string;
+  sourceConfidence?: AssistantSourceConfidence;
   usedLiveModel: boolean;
   runtime: AssistantRuntimeMetadata;
   grounding?: AssistantGroundingMetadata;
@@ -156,6 +172,24 @@ export const assistantResponseSchema = {
     },
     lastUpdated: { type: "string" },
     safetyNotice: { type: "string" },
+    sourceConfidence: {
+      type: "object",
+      properties: {
+        status: {
+          type: "string",
+          enum: ["fresh", "stale", "unavailable", "generic", "jurisdiction_mismatch"],
+        },
+        label: { type: "string" },
+        detail: { type: "string" },
+        checkedAt: { type: "string" },
+        citationUrls: {
+          type: "array",
+          items: { type: "string" },
+        },
+      },
+      required: ["status", "label", "detail", "citationUrls"],
+      additionalProperties: false,
+    },
     usedLiveModel: { type: "boolean" },
     runtime: {
       type: "object",
@@ -698,6 +732,56 @@ function parseAssistantCitations(citations: unknown) {
   }));
 }
 
+function validateAssistantSourceConfidence(sourceConfidence: unknown) {
+  if (sourceConfidence === undefined) {
+    return;
+  }
+
+  if (!sourceConfidence || typeof sourceConfidence !== "object") {
+    throw new Error("Assistant response source confidence metadata is invalid.");
+  }
+
+  const status = Reflect.get(sourceConfidence, "status");
+  const checkedAt = Reflect.get(sourceConfidence, "checkedAt");
+  const citationUrls = Reflect.get(sourceConfidence, "citationUrls");
+  const validStatuses = new Set<AssistantSourceConfidenceStatus>([
+    "fresh",
+    "stale",
+    "unavailable",
+    "generic",
+    "jurisdiction_mismatch",
+  ]);
+
+  if (
+    typeof status !== "string" ||
+    !validStatuses.has(status as AssistantSourceConfidenceStatus) ||
+    typeof Reflect.get(sourceConfidence, "label") !== "string" ||
+    typeof Reflect.get(sourceConfidence, "detail") !== "string" ||
+    (checkedAt !== undefined && typeof checkedAt !== "string") ||
+    !Array.isArray(citationUrls) ||
+    citationUrls.some((url) => typeof url !== "string")
+  ) {
+    throw new Error("Assistant response source confidence metadata is invalid.");
+  }
+}
+
+function parseAssistantSourceConfidence(
+  sourceConfidence: unknown,
+): AssistantSourceConfidence | undefined {
+  const sourceConfidenceObject = asObjectRecord(sourceConfidence);
+  if (!sourceConfidenceObject) {
+    return undefined;
+  }
+
+  return {
+    status: Reflect.get(sourceConfidenceObject, "status") as AssistantSourceConfidenceStatus,
+    label: Reflect.get(sourceConfidenceObject, "label") as string,
+    detail: Reflect.get(sourceConfidenceObject, "detail") as string,
+    checkedAt: Reflect.get(sourceConfidenceObject, "checkedAt") as string | undefined,
+    citationUrls: Reflect.get(sourceConfidenceObject, "citationUrls") as string[],
+  };
+}
+
 function parseAssistantRuntimeMetadata(runtime: unknown): AssistantResponse["runtime"] {
   const runtimeObject = runtime as object;
   const usageRaw = Reflect.get(runtimeObject, "usage");
@@ -731,6 +815,7 @@ export function parseAssistantResponse(value: unknown): AssistantResponse {
   const citations = Reflect.get(value, "citations");
   const lastUpdated = Reflect.get(value, "lastUpdated");
   const safetyNotice = Reflect.get(value, "safetyNotice");
+  const sourceConfidence = Reflect.get(value, "sourceConfidence");
   const usedLiveModel = Reflect.get(value, "usedLiveModel");
   const runtime = Reflect.get(value, "runtime");
   const grounding = Reflect.get(value, "grounding");
@@ -742,6 +827,7 @@ export function parseAssistantResponse(value: unknown): AssistantResponse {
   validateAssistantResponseMetadata(lastUpdated, safetyNotice, usedLiveModel);
   validateAssistantResponseRuntime(runtime);
   validateAssistantResponseGrounding(grounding);
+  validateAssistantSourceConfidence(sourceConfidence);
 
   const parsedResponse: AssistantResponse = {
     mode: mode as AssistantMode,
@@ -758,6 +844,11 @@ export function parseAssistantResponse(value: unknown): AssistantResponse {
   const parsedGrounding = parseAssistantGroundingMetadata(grounding);
   if (parsedGrounding) {
     parsedResponse.grounding = parsedGrounding;
+  }
+
+  const parsedSourceConfidence = parseAssistantSourceConfidence(sourceConfidence);
+  if (parsedSourceConfidence) {
+    parsedResponse.sourceConfidence = parsedSourceConfidence;
   }
 
   return parsedResponse;

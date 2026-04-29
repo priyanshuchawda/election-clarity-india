@@ -110,6 +110,13 @@ describe("assistant request contracts", () => {
       ],
       lastUpdated: "2026-04-26",
       safetyNotice: "Process guidance only.",
+      sourceConfidence: {
+        status: "fresh",
+        label: "Fresh official source match",
+        detail: "The answer is tied to verified official records.",
+        checkedAt: "2026-04-26",
+        citationUrls: ["https://voters.eci.gov.in/"],
+      },
       usedLiveModel: false,
       runtime: {
         source: "template",
@@ -152,6 +159,13 @@ describe("assistant request contracts", () => {
         formattedAddress: "Nirvachan Sadan, Ashoka Road, New Delhi, India",
         googleMapsUri: "https://maps.google.com/?cid=123456",
       },
+    });
+    expect(parsed.sourceConfidence).toEqual({
+      status: "fresh",
+      label: "Fresh official source match",
+      detail: "The answer is tied to verified official records.",
+      checkedAt: "2026-04-26",
+      citationUrls: ["https://voters.eci.gov.in/"],
     });
   });
 });

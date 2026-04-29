@@ -27,6 +27,12 @@ describe("SimulatorPlayground", () => {
         ],
         lastUpdated: "2026-04-22",
         safetyNotice: "Guide answers are educational.",
+        sourceConfidence: {
+          status: "generic",
+          label: "Generic official guidance",
+          detail: "This answer is not tied to a specific local jurisdiction.",
+          citationUrls: ["https://voters.eci.gov.in/"],
+        },
         usedLiveModel: false,
         runtime: {
           source: "template",
@@ -64,6 +70,10 @@ describe("SimulatorPlayground", () => {
       expect(screen.getByRole("heading", { name: /assistant output/i })).toHaveFocus();
     });
     expect(screen.getByText(/voters' services portal/i)).toBeInTheDocument();
+    expect(screen.getByRole("region", { name: /source confidence/i })).toHaveTextContent(
+      /generic official guidance/i,
+    );
+    expect(screen.getByText(/not tied to a specific local jurisdiction/i)).toBeInTheDocument();
     expect(screen.getByText(/template-backed/i)).toBeInTheDocument();
   });
 
