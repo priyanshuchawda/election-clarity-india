@@ -10,11 +10,11 @@ Clarity India.
 
 ## Endpoint Summary
 
-| Method | Path                    | Purpose                                             |
-| ------ | ----------------------- | --------------------------------------------------- |
-| `GET`  | `/api/health`           | Lightweight readiness and runtime-config visibility |
-| `POST` | `/api/assistant`        | Guardrailed election-process assistant response     |
-| `GET`  | `/api/operator/session` | Privileged operator identity + role session check   |
+| Method | Path                    | Purpose                                           |
+| ------ | ----------------------- | ------------------------------------------------- |
+| `GET`  | `/api/health`           | Lightweight readiness check                       |
+| `POST` | `/api/assistant`        | Guardrailed election-process assistant response   |
+| `GET`  | `/api/operator/session` | Privileged operator identity + role session check |
 
 ## `GET /api/health`
 
@@ -26,19 +26,13 @@ Status: `200 OK`
 
 ```json
 {
-  "status": "ok",
-  "appEnv": "development",
-  "hasGeminiKey": true,
-  "hasFirebaseWebConfig": true
+  "status": "ok"
 }
 ```
 
 ### Response fields
 
 - `status`: fixed readiness value, currently `ok`
-- `appEnv`: validated runtime environment name
-- `hasGeminiKey`: whether the server runtime has a Gemini key configured
-- `hasFirebaseWebConfig`: whether the required Firebase web config is present
 
 ## `POST /api/assistant`
 
