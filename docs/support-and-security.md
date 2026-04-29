@@ -19,7 +19,7 @@ maintainer rather than posting exploit details in a public issue immediately.
 - the assistant route now applies:
   - bounded JSON parsing
   - request-size limits
-  - a lightweight rate limiter
+  - distributed rate limiting in production with local/dev memory fallback
   - optional origin allowlisting
 - refusal and myth-check behavior are covered by smoke checks, evals, and
   baseline tests

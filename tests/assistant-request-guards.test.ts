@@ -10,8 +10,12 @@ const textEncoder = new TextEncoder();
 
 describe("assistant request guards", () => {
   const envSnapshot = {
+    appEnv: process.env.NEXT_PUBLIC_APP_ENV,
     maxBodyBytes: process.env.ASSISTANT_MAX_BODY_BYTES,
     rateLimitMaxRequests: process.env.ASSISTANT_RATE_LIMIT_MAX_REQUESTS,
+    redisRestUrl: process.env.REDIS_REST_URL,
+    redisRestToken: process.env.REDIS_REST_TOKEN,
+    redisRateLimitRequired: process.env.REDIS_RATE_LIMIT_REQUIRED,
     trustProxy: process.env.TRUST_PROXY,
     edgeClientIpHeader: process.env.EDGE_CLIENT_IP_HEADER,
     edgeClientIpSignatureHeader: process.env.EDGE_CLIENT_IP_SIGNATURE_HEADER,
@@ -19,8 +23,12 @@ describe("assistant request guards", () => {
   };
 
   afterEach(() => {
+    process.env.NEXT_PUBLIC_APP_ENV = envSnapshot.appEnv;
     process.env.ASSISTANT_MAX_BODY_BYTES = envSnapshot.maxBodyBytes;
     process.env.ASSISTANT_RATE_LIMIT_MAX_REQUESTS = envSnapshot.rateLimitMaxRequests;
+    process.env.REDIS_REST_URL = envSnapshot.redisRestUrl;
+    process.env.REDIS_REST_TOKEN = envSnapshot.redisRestToken;
+    process.env.REDIS_RATE_LIMIT_REQUIRED = envSnapshot.redisRateLimitRequired;
     process.env.TRUST_PROXY = envSnapshot.trustProxy;
     process.env.EDGE_CLIENT_IP_HEADER = envSnapshot.edgeClientIpHeader;
     process.env.EDGE_CLIENT_IP_SIGNATURE_HEADER = envSnapshot.edgeClientIpSignatureHeader;
@@ -218,6 +226,37 @@ describe("assistant request guards", () => {
       statusCode: 429,
       code: "rate_limited",
     });
+  });
+
+  it("falls back to memory rate limiting outside production when redis is optional", async () => {
+    process.env.NEXT_PUBLIC_APP_ENV = "development";
+    process.env.ASSISTANT_RATE_LIMIT_MAX_REQUESTS = "1";
+    process.env.REDIS_REST_URL = "https://example-redis.upstash.io";
+    process.env.REDIS_REST_TOKEN = "token";
+    process.env.REDIS_RATE_LIMIT_REQUIRED = "false";
+    resetValidatedRuntimeEnvironmentForTests();
+
+    const originalFetch = global.fetch;
+    global.fetch = (async () => {
+      throw new Error("redis down");
+    }) as typeof fetch;
+
+    const request = new Request("http://localhost/api/assistant", {
+      method: "POST",
+      headers: {
+        "x-forwarded-for": "10.0.0.1",
+      },
+    });
+
+    try {
+      await expect(assertAssistantRateLimit(request)).resolves.toBeTruthy();
+      await expect(assertAssistantRateLimit(request)).rejects.toMatchObject({
+        statusCode: 429,
+        code: "rate_limited",
+      });
+    } finally {
+      global.fetch = originalFetch;
+    }
   });
 
   it("uses the configured rate-limit max from env", async () => {

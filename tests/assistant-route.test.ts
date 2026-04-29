@@ -5,8 +5,17 @@ import { resetValidatedRuntimeEnvironmentForTests } from "@/lib/config/runtime-e
 describe("assistant route", () => {
   const envSnapshot = {
     allowedOrigins: process.env.ALLOWED_ORIGINS,
+    appEnv: process.env.NEXT_PUBLIC_APP_ENV,
     appCheckRequired: process.env.APP_CHECK_REQUIRED,
+    geminiApiKey: process.env.GEMINI_API_KEY,
+    publicOrigin: process.env.PUBLIC_ORIGIN,
     firebaseProjectNumber: process.env.FIREBASE_PROJECT_NUMBER,
+    firebaseApiKey: process.env.NEXT_PUBLIC_FIREBASE_API_KEY,
+    firebaseAuthDomain: process.env.NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN,
+    firebaseProjectId: process.env.NEXT_PUBLIC_FIREBASE_PROJECT_ID,
+    firebaseStorageBucket: process.env.NEXT_PUBLIC_FIREBASE_STORAGE_BUCKET,
+    firebaseMessagingSenderId: process.env.NEXT_PUBLIC_FIREBASE_MESSAGING_SENDER_ID,
+    firebaseAppId: process.env.NEXT_PUBLIC_FIREBASE_APP_ID,
     googleMapsApiKey: process.env.GOOGLE_MAPS_API_KEY,
     googlePlacesApiKey: process.env.GOOGLE_PLACES_API_KEY,
     redisRestUrl: process.env.REDIS_REST_URL,
@@ -16,8 +25,17 @@ describe("assistant route", () => {
 
   afterEach(() => {
     process.env.ALLOWED_ORIGINS = envSnapshot.allowedOrigins;
+    process.env.NEXT_PUBLIC_APP_ENV = envSnapshot.appEnv;
     process.env.APP_CHECK_REQUIRED = envSnapshot.appCheckRequired;
+    process.env.GEMINI_API_KEY = envSnapshot.geminiApiKey;
+    process.env.PUBLIC_ORIGIN = envSnapshot.publicOrigin;
     process.env.FIREBASE_PROJECT_NUMBER = envSnapshot.firebaseProjectNumber;
+    process.env.NEXT_PUBLIC_FIREBASE_API_KEY = envSnapshot.firebaseApiKey;
+    process.env.NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN = envSnapshot.firebaseAuthDomain;
+    process.env.NEXT_PUBLIC_FIREBASE_PROJECT_ID = envSnapshot.firebaseProjectId;
+    process.env.NEXT_PUBLIC_FIREBASE_STORAGE_BUCKET = envSnapshot.firebaseStorageBucket;
+    process.env.NEXT_PUBLIC_FIREBASE_MESSAGING_SENDER_ID = envSnapshot.firebaseMessagingSenderId;
+    process.env.NEXT_PUBLIC_FIREBASE_APP_ID = envSnapshot.firebaseAppId;
     process.env.GOOGLE_MAPS_API_KEY = envSnapshot.googleMapsApiKey;
     process.env.GOOGLE_PLACES_API_KEY = envSnapshot.googlePlacesApiKey;
     process.env.REDIS_REST_URL = envSnapshot.redisRestUrl;
@@ -26,6 +44,19 @@ describe("assistant route", () => {
     resetAssistantRateLimiterForTests();
     resetValidatedRuntimeEnvironmentForTests();
   });
+
+  function setMinimalProductionEnvironment() {
+    process.env.NEXT_PUBLIC_APP_ENV = "production";
+    process.env.APP_CHECK_REQUIRED = "false";
+    process.env.GEMINI_API_KEY = "test-key";
+    process.env.PUBLIC_ORIGIN = "https://example.com";
+    process.env.NEXT_PUBLIC_FIREBASE_API_KEY = "firebase-key";
+    process.env.NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN = "example.firebaseapp.com";
+    process.env.NEXT_PUBLIC_FIREBASE_PROJECT_ID = "project-id";
+    process.env.NEXT_PUBLIC_FIREBASE_STORAGE_BUCKET = "bucket.firebasestorage.app";
+    process.env.NEXT_PUBLIC_FIREBASE_MESSAGING_SENDER_ID = "123";
+    process.env.NEXT_PUBLIC_FIREBASE_APP_ID = "1:123:web:abc";
+  }
 
   it("returns structured JSON for a valid question", async () => {
     const response = await POST(
@@ -303,6 +334,30 @@ describe("assistant route", () => {
     } finally {
       global.fetch = originalFetch;
     }
+  });
+
+  it("fails closed in production when distributed rate-limit config is missing", async () => {
+    setMinimalProductionEnvironment();
+    process.env.REDIS_RATE_LIMIT_REQUIRED = "false";
+    delete process.env.REDIS_REST_URL;
+    delete process.env.REDIS_REST_TOKEN;
+    resetValidatedRuntimeEnvironmentForTests();
+
+    const response = await POST(
+      new Request("http://localhost/api/assistant", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+          question: "Explain VVPAT in simple words.",
+        }),
+      }),
+    );
+
+    expect(response.status).toBe(503);
+    const payload = await response.json();
+    expect(payload.code).toBe("rate_limit_unavailable");
   });
 
   it("requires app-check tokens when APP_CHECK_REQUIRED is enabled", async () => {

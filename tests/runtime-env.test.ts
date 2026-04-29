@@ -64,6 +64,19 @@ describe("runtime environment validation", () => {
     resetValidatedRuntimeEnvironmentForTests();
   });
 
+  function setMinimalProductionEnvironment() {
+    process.env.NEXT_PUBLIC_APP_ENV = "production";
+    process.env.GEMINI_API_KEY = "test-key";
+    process.env.PUBLIC_ORIGIN = "https://example.com";
+    process.env.APP_CHECK_REQUIRED = "false";
+    process.env.NEXT_PUBLIC_FIREBASE_API_KEY = "firebase-key";
+    process.env.NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN = "example.firebaseapp.com";
+    process.env.NEXT_PUBLIC_FIREBASE_PROJECT_ID = "project-id";
+    process.env.NEXT_PUBLIC_FIREBASE_STORAGE_BUCKET = "bucket.firebasestorage.app";
+    process.env.NEXT_PUBLIC_FIREBASE_MESSAGING_SENDER_ID = "123";
+    process.env.NEXT_PUBLIC_FIREBASE_APP_ID = "1:123:web:abc";
+  }
+
   it("defaults to development mode when the app env is unset", () => {
     delete process.env.NEXT_PUBLIC_APP_ENV;
 
@@ -111,21 +124,21 @@ describe("runtime environment validation", () => {
   });
 
   it("requires redis connection details by default in production", () => {
-    process.env.NEXT_PUBLIC_APP_ENV = "production";
-    process.env.GEMINI_API_KEY = "test-key";
-    process.env.PUBLIC_ORIGIN = "https://example.com";
-    process.env.FIREBASE_PROJECT_NUMBER = "1234567890";
-    process.env.NEXT_PUBLIC_FIREBASE_APPCHECK_SITE_KEY = "site-key";
-    process.env.NEXT_PUBLIC_FIREBASE_API_KEY = "firebase-key";
-    process.env.NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN = "example.firebaseapp.com";
-    process.env.NEXT_PUBLIC_FIREBASE_PROJECT_ID = "project-id";
-    process.env.NEXT_PUBLIC_FIREBASE_STORAGE_BUCKET = "bucket.firebasestorage.app";
-    process.env.NEXT_PUBLIC_FIREBASE_MESSAGING_SENDER_ID = "123";
-    process.env.NEXT_PUBLIC_FIREBASE_APP_ID = "1:123:web:abc";
+    setMinimalProductionEnvironment();
     delete process.env.REDIS_RATE_LIMIT_REQUIRED;
     delete process.env.REDIS_REST_URL;
     delete process.env.REDIS_REST_TOKEN;
 
+    expect(() => validateRuntimeEnvironment()).toThrow(/REDIS_REST_URL|REDIS_REST_TOKEN/i);
+  });
+
+  it("does not allow production to disable the distributed rate limiter", () => {
+    setMinimalProductionEnvironment();
+    process.env.REDIS_RATE_LIMIT_REQUIRED = "false";
+    delete process.env.REDIS_REST_URL;
+    delete process.env.REDIS_REST_TOKEN;
+
+    expect(getRuntimeEnvironment().rateLimit.redisRequired).toBe(true);
     expect(() => validateRuntimeEnvironment()).toThrow(/REDIS_REST_URL|REDIS_REST_TOKEN/i);
   });
 

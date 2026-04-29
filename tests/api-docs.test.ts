@@ -35,6 +35,7 @@ describe("API docs", () => {
     expect(apiDoc).toContain("REDIS_REST_URL");
     expect(apiDoc).toContain("REDIS_REST_TOKEN");
     expect(apiDoc).toContain("REDIS_RATE_LIMIT_REQUIRED");
+    expect(apiDoc).toContain("Production always requires the Redis-compatible backend");
     expect(apiDoc).toContain("OPERATOR_RATE_LIMIT_MAX_REQUESTS");
     expect(apiDoc).toContain("OPERATOR_RATE_LIMIT_WINDOW_MS");
     expect(apiDoc).toContain("RateLimit-Limit");
