@@ -31,4 +31,24 @@ describe("assistant content boundary", () => {
     expect(response.runtime.source).toBe("refusal");
     expect(response.usedLiveModel).toBe(false);
   });
+
+  it("materially applies user constraints to deterministic assistant output", () => {
+    const response = buildBaseAssistantResponse({
+      contractVersion: "2",
+      question: "What should I verify before polling day?",
+      intent: "scenario",
+      userConstraints: {
+        language: "Hindi",
+        responseStyle: "concise",
+        maxSteps: 2,
+        accessibilityNeeds: ["screen reader"],
+      },
+    });
+
+    expect(response.mode).toBe("scenario");
+    expect(response.steps).toHaveLength(2);
+    expect(response.summary).toContain("Kept concise by request.");
+    expect(response.summary).toContain("Language preference: shape wording for Hindi.");
+    expect(response.summary).toContain("screen reader");
+  });
 });

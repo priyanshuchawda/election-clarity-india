@@ -5,6 +5,7 @@ import { parseAssistantModelResponse, parseAssistantResponse } from "@/lib/assis
 import { maybeEnhanceAssistantResponse } from "@/lib/ai/gemini";
 import { getGeminiRuntimeConfig } from "@/lib/ai/runtime";
 import type { AssistantResponse } from "@/lib/ai/types";
+import { buildAssistantPrompt } from "@assistant-runtime";
 
 const baselineDir = path.resolve(process.cwd(), "tests", "behavior-baselines");
 const mockResponseDir = path.resolve(process.cwd(), "tests", "mock-responses");
@@ -159,5 +160,31 @@ describe("assistant behavior baselines", () => {
       runtime: result.runtime,
       citations: result.citations.map((citation) => citation.label),
     });
+  });
+
+  it("passes request context into the Gemini narration prompt", async () => {
+    const draftResponse = await readAssistantResponseFixture("draft-myth-check-response");
+    const prompt = buildAssistantPrompt("What should I do next?", draftResponse, {
+      contractVersion: "2",
+      question: "What should I do next?",
+      userConstraints: {
+        language: "Hindi",
+        responseStyle: "concise",
+        maxSteps: 2,
+        accessibilityNeeds: ["screen reader"],
+      },
+      conversationHistory: [
+        {
+          role: "user",
+          message: "I am checking whether my name is on the voter roll.",
+        },
+      ],
+    });
+
+    expect(prompt.systemInstruction).toContain("preferred language: Hindi");
+    expect(prompt.systemInstruction).toContain("concise response style");
+    expect(prompt.systemInstruction).toContain("already capped at 2");
+    expect(prompt.systemInstruction).toContain("screen reader");
+    expect(prompt.prompt).toContain("voter roll");
   });
 });

@@ -8,7 +8,7 @@ import {
   withAssistantRuntime,
   type GeminiRuntimeConfig,
 } from "./runtime";
-import type { AssistantResponse } from "./types";
+import type { AssistantRequest, AssistantResponse } from "./types";
 import {
   createGeminiModelAvailabilityService,
   type GeminiModelAvailabilityService,
@@ -81,6 +81,7 @@ type MaybeEnhanceOptions = {
   generateText?: GeminiGenerateText;
   availabilityService?: GeminiModelAvailabilityService;
   costTracker?: CostTracker;
+  requestContext?: AssistantRequest;
 };
 
 function createEmptyGenerationAttempt(): GeminiGenerationAttempt {
@@ -397,6 +398,7 @@ function resolveGeminiDependencies(
         generateText?: GeminiGenerateText;
         availabilityService?: GeminiModelAvailabilityService;
         costTracker?: CostTracker;
+        requestContext?: AssistantRequest;
       }
     | undefined,
   config: GeminiRuntimeConfig,
@@ -421,12 +423,13 @@ function buildGenerationInputs({
         generateText?: GeminiGenerateText;
         availabilityService?: GeminiModelAvailabilityService;
         costTracker?: CostTracker;
+        requestContext?: AssistantRequest;
       }
     | undefined;
   config: GeminiRuntimeConfig;
 }) {
   const dependencies = resolveGeminiDependencies(options, config);
-  const prompt = buildAssistantPrompt(question, draftResponse);
+  const prompt = buildAssistantPrompt(question, draftResponse, options?.requestContext);
   const modelChain = config.modelChain;
 
   return {

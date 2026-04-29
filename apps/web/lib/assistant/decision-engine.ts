@@ -26,6 +26,35 @@ const mythPattern = /(evm|vvp|myth|hackable|tamper)/i;
 const proceduralPattern = /(what happens if|missing|booth|polling day|slip|polling station)/i;
 const eligibilityPattern =
   /(eligible|eligibility|register|registration|enrol|enroll|roll|epic|voter id|name check)/i;
+const ambiguousFollowUpPattern =
+  /^(and\s+)?(what|how|where|when|why|can you|should i|do i|tell me|explain|next|then|that|this)\b/i;
+
+const languageLabels: Record<string, string> = {
+  bn: "Bengali",
+  bengali: "Bengali",
+  en: "English",
+  english: "English",
+  gu: "Gujarati",
+  gujarati: "Gujarati",
+  hi: "Hindi",
+  hindi: "Hindi",
+  kn: "Kannada",
+  kannada: "Kannada",
+  ml: "Malayalam",
+  malayalam: "Malayalam",
+  mr: "Marathi",
+  marathi: "Marathi",
+  or: "Odia",
+  odia: "Odia",
+  pa: "Punjabi",
+  punjabi: "Punjabi",
+  ta: "Tamil",
+  tamil: "Tamil",
+  te: "Telugu",
+  telugu: "Telugu",
+  ur: "Urdu",
+  urdu: "Urdu",
+};
 
 function toCitations(resourceIds: string[]): AssistantCitation[] {
   return resourceIds
@@ -193,10 +222,54 @@ function inferDecisionKindFromQuestion(question: string): DeterministicDecisionK
   return "guide";
 }
 
+function hasQuestionSpecificRoutingSignal(question: string) {
+  return (
+    candidatePattern.test(question) ||
+    timelinePattern.test(question) ||
+    mythPattern.test(question) ||
+    eligibilityPattern.test(question) ||
+    proceduralPattern.test(question)
+  );
+}
+
+function buildConversationSearchText(request: AssistantRequest) {
+  const historyText =
+    request.conversationHistory
+      ?.slice(-4)
+      .map((turn) => turn.message)
+      .join(" ") ?? "";
+
+  return `${historyText} ${request.question}`.trim();
+}
+
+function inferDecisionKindFromConversation(
+  request: AssistantRequest,
+): DeterministicDecisionKind | null {
+  if (!request.conversationHistory?.length) {
+    return null;
+  }
+
+  const questionHasSignal = hasQuestionSpecificRoutingSignal(request.question);
+  const isAmbiguousFollowUp = ambiguousFollowUpPattern.test(request.question.trim());
+
+  if (questionHasSignal && !isAmbiguousFollowUp) {
+    return null;
+  }
+
+  const conversationKind = inferDecisionKindFromQuestion(buildConversationSearchText(request));
+
+  return conversationKind === "guide" ? null : conversationKind;
+}
+
 function inferDecisionKind(request: AssistantRequest): DeterministicDecisionKind {
   const intentKind = inferDecisionKindFromIntent(request.intent);
   if (intentKind) {
     return intentKind;
+  }
+
+  const conversationKind = inferDecisionKindFromConversation(request);
+  if (conversationKind) {
+    return conversationKind;
   }
 
   if (request.intent === "guide" || request.intent === "general") {
@@ -204,6 +277,82 @@ function inferDecisionKind(request: AssistantRequest): DeterministicDecisionKind
   }
 
   return inferDecisionKindFromQuestion(request.question);
+}
+
+function normalizePreferredLanguage(language: string | undefined) {
+  if (!language) {
+    return null;
+  }
+
+  const normalized = language.trim().toLowerCase();
+  return languageLabels[normalized] ?? language.trim();
+}
+
+function describeAccessibilityNeeds(accessibilityNeeds: string[] | undefined) {
+  const needs = accessibilityNeeds?.map((need) => need.trim()).filter(Boolean);
+
+  if (!needs?.length) {
+    return null;
+  }
+
+  return needs.join(", ");
+}
+
+function capStepsForRequest(steps: string[], request: AssistantRequest) {
+  const requestedMaxSteps = request.userConstraints?.maxSteps;
+  const styleMaxSteps = request.userConstraints?.responseStyle === "concise" ? 3 : undefined;
+  const maxSteps =
+    typeof requestedMaxSteps === "number"
+      ? Math.min(requestedMaxSteps, styleMaxSteps ?? requestedMaxSteps)
+      : styleMaxSteps;
+
+  return maxSteps ? steps.slice(0, maxSteps) : steps;
+}
+
+function withRequestContext(
+  decision: DeterministicAssistantDecision,
+  request: AssistantRequest,
+): DeterministicAssistantDecision {
+  const userConstraints = request.userConstraints;
+
+  if (!userConstraints) {
+    return decision;
+  }
+
+  const preferredLanguage = normalizePreferredLanguage(userConstraints.language);
+  const accessibilityNeeds = describeAccessibilityNeeds(userConstraints.accessibilityNeeds);
+  const contextNotes: string[] = [];
+  let steps = [...decision.steps];
+
+  if (userConstraints.responseStyle === "concise") {
+    contextNotes.push("Kept concise by request.");
+  }
+
+  if (userConstraints.responseStyle === "detailed") {
+    contextNotes.push("Expanded with verification context by request.");
+    steps = [
+      ...steps,
+      "After each step, compare the result with the cited official source before acting on it.",
+    ];
+  }
+
+  if (preferredLanguage && preferredLanguage !== "English") {
+    contextNotes.push(`Language preference: shape wording for ${preferredLanguage}.`);
+  }
+
+  if (accessibilityNeeds) {
+    contextNotes.push(
+      `Accessibility preference: use ordered, plain-language steps suitable for ${accessibilityNeeds}.`,
+    );
+  }
+
+  steps = capStepsForRequest(steps, request);
+
+  return {
+    ...decision,
+    summary: [decision.summary, ...contextNotes].join(" "),
+    steps,
+  };
 }
 
 export function buildDeterministicAssistantDecision(
@@ -220,7 +369,7 @@ export function buildDeterministicAssistantDecision(
     guide: () => buildGuideDecision(officialElectionDataset),
   };
 
-  return builders[kind]();
+  return withRequestContext(builders[kind](), request);
 }
 
 export function getAssistantMode(question: string): AssistantMode {
