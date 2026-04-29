@@ -55,6 +55,7 @@ This repository includes a `Dockerfile` for this path.
 Cloud Run should receive:
 
 - `GEMINI_API_KEY` from Secret Manager
+- `GOOGLE_MAPS_API_KEY` from Secret Manager for server-side Places grounding
 - `NEXT_PUBLIC_FIREBASE_API_KEY`
 - `NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN`
 - `NEXT_PUBLIC_FIREBASE_PROJECT_ID`
@@ -82,6 +83,12 @@ The GitHub release workflow also expects repository configuration for:
 - variable: `GCP_REGION` (defaults to `us-central1` in the workflow if omitted)
 - variable: `CLOUD_RUN_SERVICE` (defaults to `election-clarity-india` in the workflow if omitted)
 - variable: each `NEXT_PUBLIC_FIREBASE_*` value used by the app
+- variable: `GOOGLE_MAPS_API_KEY_SECRET_NAME`, containing only the Secret
+  Manager secret name for the server-side Places key
+
+Do not put the raw Maps/Places key in GitHub repository variables or public
+client env vars. See [docs/google-maps-key-policy.md](./google-maps-key-policy.md)
+for required API restrictions, allowed Cloud Run callers, and rotation.
 
 For Cloud Run secrets, Google recommends Secret Manager and environment-variable
 references during deployment.
@@ -93,7 +100,7 @@ gcloud run deploy election-clarity-india \
   --image REGION-docker.pkg.dev/PROJECT_ID/REPO/election-clarity-india \
   --region REGION \
   --allow-unauthenticated \
-  --update-secrets=GEMINI_API_KEY=GEMINI_API_KEY:latest,REDIS_REST_TOKEN=REDIS_REST_TOKEN:latest \
+  --update-secrets=GEMINI_API_KEY=GEMINI_API_KEY:latest,GOOGLE_MAPS_API_KEY=GOOGLE_MAPS_API_KEY:latest,REDIS_REST_TOKEN=REDIS_REST_TOKEN:latest \
   --set-env-vars=NEXT_PUBLIC_FIREBASE_PROJECT_ID=PROJECT_ID,NEXT_PUBLIC_APP_ENV=production,PUBLIC_ORIGIN=https://SERVICE_URL,TRUST_PROXY=true,REDIS_RATE_LIMIT_REQUIRED=true,REDIS_REST_URL=https://example-redis.upstash.io
 ```
 

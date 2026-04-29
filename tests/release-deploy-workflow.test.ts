@@ -26,10 +26,19 @@ describe("release deploy workflow", () => {
     expect(workflow).toContain("--source .");
     expect(workflow).toContain("PUBLIC_ORIGIN");
     expect(workflow).toContain("REDIS_REST_TOKEN");
+    expect(workflow).toContain("GOOGLE_MAPS_API_KEY_SECRET_NAME");
+    expect(workflow).toContain("GOOGLE_MAPS_API_KEY=${GOOGLE_MAPS_API_KEY_SECRET_NAME}:latest");
     expect(workflow).toContain('APP_CHECK_REQUIRED: "${APP_CHECK_REQUIRED:-true}"');
     expect(workflow).toContain("APP_CHECK_SMOKE_TOKEN");
     expect(workflow).toContain("node scripts/cloudrun-smoke.mjs");
     expect(workflow).toContain("gcloud run services describe");
+  });
+
+  it("keeps the Google Maps key out of GitHub variables and env files", () => {
+    expect(workflow).not.toMatch(/\bGOOGLE_MAPS_API_KEY:\s*\$\{\{\s*vars\./);
+    expect(workflow).not.toContain('GOOGLE_MAPS_API_KEY: "${GOOGLE_MAPS_API_KEY}"');
+    expect(workflow).toContain("Missing required deployment configuration");
+    expect(workflow).toContain("GOOGLE_MAPS_API_KEY_SECRET_NAME");
   });
 
   it("creates a GitHub release after a successful deploy", () => {
