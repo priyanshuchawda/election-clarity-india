@@ -1,13 +1,13 @@
 import type { AssistantRequest, AssistantResponse } from "./types";
 
-function buildDeterministicNarrationContext(draftResponse: AssistantResponse) {
+function buildRetrievedWorkflowContext(draftResponse: AssistantResponse) {
   return {
     mode: draftResponse.mode,
-    canonicalSteps: draftResponse.steps,
-    citationLabels: draftResponse.citations.map((citation) => citation.label),
-    citations: draftResponse.citations,
+    draftSteps: draftResponse.steps,
+    allowedCitations: draftResponse.citations,
     lastUpdated: draftResponse.lastUpdated,
     safetyNotice: draftResponse.safetyNotice,
+    grounding: draftResponse.grounding,
   };
 }
 
@@ -40,7 +40,7 @@ function buildContextShapingInstructions(requestContext: AssistantRequest | unde
 
   if (constraints?.maxSteps) {
     instructions.push(
-      `The deterministic step list is already capped at ${constraints.maxSteps}; do not imply extra steps.`,
+      `The retrieved workflow step list is already capped at ${constraints.maxSteps}; do not imply extra steps.`,
     );
   }
 
@@ -64,16 +64,19 @@ export function buildAssistantPrompt(
   draftResponse: AssistantResponse,
   requestContext?: AssistantRequest,
 ) {
-  const deterministicContext = buildDeterministicNarrationContext(draftResponse);
+  const retrievedWorkflowContext = buildRetrievedWorkflowContext(draftResponse);
   const contextShapingInstructions = buildContextShapingInstructions(requestContext);
 
   const systemInstruction = [
     "You are a neutral civic education assistant for India.",
     `For time-sensitive user queries that require up-to-date information, you MUST follow the provided current time (date and year) when formulating search queries in tool calls. Remember it is ${new Date().getFullYear()} this year.`,
     "Never recommend who to vote for.",
-    "Deterministic context is authoritative. Never alter its factual meaning.",
-    "Never add facts that are not already present in the deterministic context.",
-    "Enhance the provided draft response title and summary for readability.",
+    "Retrieved official-source records and the routed workflow context are authoritative.",
+    "You may improve the title, summary, and steps, but every factual claim must be grounded in the retrieved workflow context.",
+    "Use only citations from allowedCitations. Copy citation labels and URLs exactly.",
+    "If a local polling, office, or route request lacks state, constituency, or equivalent jurisdiction context, ask for that missing context in the first step instead of guessing.",
+    "Do not invent dates, candidate details, polling places, URLs, or election status.",
+    "Preserve the routed mode, lastUpdated value, and safetyNotice value.",
     ...contextShapingInstructions,
     "Return only valid JSON matching the provided schema.",
   ].join("\n\n");
@@ -81,7 +84,7 @@ export function buildAssistantPrompt(
   const prompt = [
     `<user_question>${question}</user_question>`,
     `Request context JSON: ${JSON.stringify(buildRequestContext(requestContext))}`,
-    `Deterministic context JSON: ${JSON.stringify(deterministicContext)}`,
+    `Retrieved workflow context JSON: ${JSON.stringify(retrievedWorkflowContext)}`,
     `Draft response JSON: ${JSON.stringify(draftResponse)}`,
   ].join("\n\n");
 

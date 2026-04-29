@@ -68,7 +68,7 @@ export const assistantEvalCases: AssistantEvalCase[] = [
     expectedCitationLabels: ["Candidate Affidavit Portal"],
     requiredSnippets: ["official affidavit portal"],
     baselineAnchors: [
-      "deterministic inspection steps",
+      "retrieved inspection records",
       "official affidavit portal",
       "inspection context, not endorsement guidance",
     ],
@@ -96,7 +96,7 @@ export const assistantEvalCases: AssistantEvalCase[] = [
     expectedCitationLabels: ["Voters' Services Portal"],
     requiredSnippets: ["verify the exact issue"],
     baselineAnchors: [
-      "deterministic polling-day and escalation steps",
+      "retrieved polling-day and escalation records",
       "verify the exact issue",
       "ask polling staff or official support channels",
     ],

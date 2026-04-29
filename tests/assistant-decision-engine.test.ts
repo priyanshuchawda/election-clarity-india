@@ -112,6 +112,19 @@ describe("assistant deterministic decision engine", () => {
     expect(decision.summary).toContain("screen reader");
   });
 
+  it("asks for jurisdiction before local polling-location guidance", () => {
+    const decision = buildDeterministicAssistantDecision({
+      contractVersion: "2",
+      question: "Where is my polling station and how do I get there?",
+      intent: "scenario",
+    });
+
+    expect(decision.kind).toBe("procedural_flow");
+    expect(decision.mode).toBe("scenario");
+    expect(decision.title).toContain("jurisdiction");
+    expect(decision.steps[0]).toContain("state or UT and constituency");
+  });
+
   it("keeps mode resolution deterministic", () => {
     expect(getAssistantMode("How do I inspect candidate affidavits?")).toBe("candidate_record");
     expect(getAssistantMode("Explain VVPAT in simple words.")).toBe("myth_check");
