@@ -10,6 +10,20 @@ type DeterministicDecisionKind =
   | "myth_check"
   | "guide";
 
+type RoutingSignalSource =
+  | "intent"
+  | "policy_pattern"
+  | "semantic_question"
+  | "timeline_context"
+  | "conversation_context"
+  | "fallback";
+
+type RoutingSignal = {
+  kind: DeterministicDecisionKind;
+  source: RoutingSignalSource;
+  score: number;
+};
+
 export interface DeterministicAssistantDecision {
   kind: DeterministicDecisionKind;
   mode: AssistantMode;
@@ -55,6 +69,60 @@ const languageLabels: Record<string, string> = {
   ur: "Urdu",
   urdu: "Urdu",
 };
+
+const semanticRouteLexicon: Record<DeterministicDecisionKind, string[]> = {
+  candidate_record: [
+    "affidavit",
+    "asset",
+    "candidate",
+    "criminal",
+    "declared",
+    "nomination",
+    "candidate record",
+  ],
+  eligibility_steps: [
+    "address change",
+    "electoral roll",
+    "eligible",
+    "enrol",
+    "epic",
+    "registration",
+    "voter id",
+    "voter list",
+  ],
+  guide: ["beginner", "checklist", "explain", "guide", "help", "overview", "simple"],
+  myth_check: ["evm", "hack", "hoax", "myth", "rumor", "tamper", "vvpat"],
+  procedural_flow: [
+    "booth",
+    "carry",
+    "missing name",
+    "polling day",
+    "polling station",
+    "slip",
+    "what happens",
+  ],
+  timeline: ["campaign", "counting", "date", "notification", "phase", "result", "timeline"],
+};
+
+const timelinePhaseRouteHints: Record<
+  NonNullable<NonNullable<AssistantRequest["timelineContext"]>["phase"]>,
+  DeterministicDecisionKind
+> = {
+  campaign: "timeline",
+  counting: "timeline",
+  polling: "procedural_flow",
+  registration: "eligibility_steps",
+  results: "timeline",
+};
+
+const routingTieBreakOrder: DeterministicDecisionKind[] = [
+  "candidate_record",
+  "myth_check",
+  "eligibility_steps",
+  "procedural_flow",
+  "timeline",
+  "guide",
+];
 
 function toCitations(resourceIds: string[]): AssistantCitation[] {
   return resourceIds
@@ -212,24 +280,43 @@ function inferGuideIntentDecisionKind(question: string): DeterministicDecisionKi
   return "guide";
 }
 
-function inferDecisionKindFromQuestion(question: string): DeterministicDecisionKind {
-  if (candidatePattern.test(question)) return "candidate_record";
-  if (timelinePattern.test(question)) return "timeline";
-  if (mythPattern.test(question)) return "myth_check";
-  if (eligibilityPattern.test(question)) return "eligibility_steps";
-  if (proceduralPattern.test(question)) return "procedural_flow";
+function collectPolicyPatternSignals(question: string): RoutingSignal[] {
+  const signals: RoutingSignal[] = [];
 
-  return "guide";
+  if (candidatePattern.test(question)) {
+    signals.push({ kind: "candidate_record", score: 8, source: "policy_pattern" });
+  }
+
+  if (timelinePattern.test(question)) {
+    signals.push({ kind: "timeline", score: 8, source: "policy_pattern" });
+  }
+
+  if (mythPattern.test(question)) {
+    signals.push({ kind: "myth_check", score: 8, source: "policy_pattern" });
+  }
+
+  if (eligibilityPattern.test(question)) {
+    signals.push({ kind: "eligibility_steps", score: 8, source: "policy_pattern" });
+  }
+
+  if (proceduralPattern.test(question)) {
+    signals.push({ kind: "procedural_flow", score: 8, source: "policy_pattern" });
+  }
+
+  return signals;
+}
+
+function inferDecisionKindFromQuestion(question: string): DeterministicDecisionKind {
+  const signals = [
+    ...collectPolicyPatternSignals(question),
+    ...collectSemanticQuestionSignals(question, "semantic_question"),
+  ];
+
+  return chooseRoutingKind(signals);
 }
 
 function hasQuestionSpecificRoutingSignal(question: string) {
-  return (
-    candidatePattern.test(question) ||
-    timelinePattern.test(question) ||
-    mythPattern.test(question) ||
-    eligibilityPattern.test(question) ||
-    proceduralPattern.test(question)
-  );
+  return collectPolicyPatternSignals(question).length > 0;
 }
 
 function buildConversationSearchText(request: AssistantRequest) {
@@ -242,9 +329,7 @@ function buildConversationSearchText(request: AssistantRequest) {
   return `${historyText} ${request.question}`.trim();
 }
 
-function inferDecisionKindFromConversation(
-  request: AssistantRequest,
-): DeterministicDecisionKind | null {
+function inferDecisionKindFromConversation(request: AssistantRequest): RoutingSignal | null {
   if (!request.conversationHistory?.length) {
     return null;
   }
@@ -258,25 +343,137 @@ function inferDecisionKindFromConversation(
 
   const conversationKind = inferDecisionKindFromQuestion(buildConversationSearchText(request));
 
-  return conversationKind === "guide" ? null : conversationKind;
+  return conversationKind === "guide"
+    ? null
+    : {
+        kind: conversationKind,
+        score: isAmbiguousFollowUp ? 7 : 4,
+        source: "conversation_context",
+      };
+}
+
+function countSemanticMatches(text: string, terms: string[]) {
+  const normalizedText = text.toLowerCase();
+
+  return terms.reduce(
+    (count, term) => (normalizedText.includes(term.toLowerCase()) ? count + 1 : count),
+    0,
+  );
+}
+
+function collectSemanticQuestionSignals(
+  question: string,
+  source: RoutingSignalSource,
+): RoutingSignal[] {
+  return Object.entries(semanticRouteLexicon)
+    .map(([kind, terms]) => ({
+      kind: kind as DeterministicDecisionKind,
+      score: countSemanticMatches(question, terms),
+      source,
+    }))
+    .filter((signal) => signal.score > 0)
+    .map((signal) => ({
+      ...signal,
+      score: signal.score * 2,
+    }));
+}
+
+function collectTimelineContextSignal(request: AssistantRequest): RoutingSignal | null {
+  const phase = request.timelineContext?.phase;
+
+  if (!phase) {
+    return null;
+  }
+
+  return {
+    kind: timelinePhaseRouteHints[phase],
+    score: 4,
+    source: "timeline_context",
+  };
+}
+
+function collectIntentSignal(request: AssistantRequest): RoutingSignal | null {
+  const intentKind = inferDecisionKindFromIntent(request.intent);
+
+  if (!intentKind) {
+    return null;
+  }
+
+  return {
+    kind: intentKind,
+    score: 12,
+    source: "intent",
+  };
+}
+
+function chooseRoutingKind(signals: RoutingSignal[]) {
+  if (signals.length === 0) {
+    return "guide";
+  }
+
+  const scoreByKind = new Map<DeterministicDecisionKind, number>();
+
+  for (const signal of signals) {
+    scoreByKind.set(signal.kind, (scoreByKind.get(signal.kind) ?? 0) + signal.score);
+  }
+
+  return routingTieBreakOrder.reduce<{
+    kind: DeterministicDecisionKind;
+    score: number;
+  }>(
+    (winner, kind) => {
+      const score = scoreByKind.get(kind) ?? 0;
+      return score > winner.score ? { kind, score } : winner;
+    },
+    { kind: "guide", score: scoreByKind.get("guide") ?? 0 },
+  ).kind;
+}
+
+export function classifyAssistantRoute(request: AssistantRequest) {
+  const signals: RoutingSignal[] = [
+    ...collectPolicyPatternSignals(request.question),
+    ...collectSemanticQuestionSignals(request.question, "semantic_question"),
+  ];
+  const intentSignal = collectIntentSignal(request);
+  const timelineContextSignal = collectTimelineContextSignal(request);
+  const conversationSignal = inferDecisionKindFromConversation(request);
+
+  if (intentSignal) {
+    signals.push(intentSignal);
+  }
+
+  if (timelineContextSignal) {
+    signals.push(timelineContextSignal);
+  }
+
+  if (conversationSignal) {
+    signals.push(conversationSignal);
+  }
+
+  if ((request.intent === "guide" || request.intent === "general") && signals.length === 0) {
+    signals.push({
+      kind: inferGuideIntentDecisionKind(request.question),
+      score: 2,
+      source: "intent",
+    });
+  }
+
+  if (signals.length === 0) {
+    signals.push({
+      kind: "guide",
+      score: 1,
+      source: "fallback",
+    });
+  }
+
+  return {
+    kind: chooseRoutingKind(signals),
+    signals,
+  };
 }
 
 function inferDecisionKind(request: AssistantRequest): DeterministicDecisionKind {
-  const intentKind = inferDecisionKindFromIntent(request.intent);
-  if (intentKind) {
-    return intentKind;
-  }
-
-  const conversationKind = inferDecisionKindFromConversation(request);
-  if (conversationKind) {
-    return conversationKind;
-  }
-
-  if (request.intent === "guide" || request.intent === "general") {
-    return inferGuideIntentDecisionKind(request.question);
-  }
-
-  return inferDecisionKindFromQuestion(request.question);
+  return classifyAssistantRoute(request).kind;
 }
 
 function normalizePreferredLanguage(language: string | undefined) {

@@ -17,4 +17,16 @@ describe("assistant response builder", () => {
     expect(response.runtime.source).toBe("template");
     expect(response.citations.length).toBeGreaterThan(0);
   });
+
+  it("uses deterministic semantic routing when live classification is unavailable", async () => {
+    const response = await buildAssistantReply({
+      contractVersion: "2",
+      question: "I heard a rumor that machines can be hacked. Help me verify it.",
+      intent: "general",
+    });
+
+    expect(response.mode).toBe("myth_check");
+    expect(response.runtime.source).toBe("template");
+    expect(response.steps.join(" ")).toContain("official election references");
+  });
 });
