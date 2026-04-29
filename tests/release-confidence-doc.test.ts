@@ -8,6 +8,10 @@ describe("release confidence doc", () => {
   );
   const assistantEvalDoc = readFileSync(resolve(__dirname, "../docs/assistant-evals.md"), "utf-8");
   const qaReportDoc = readFileSync(resolve(__dirname, "../docs/qa-report.md"), "utf-8");
+  const sloReleaseGateDoc = readFileSync(
+    resolve(__dirname, "../docs/slo-release-gates.md"),
+    "utf-8",
+  );
 
   function getSection(markdown: string, heading: string) {
     const lines = markdown.split("\n");
@@ -37,6 +41,7 @@ describe("release confidence doc", () => {
     expect(releaseConfidenceDoc).toContain("[docs/qa-report.md](./qa-report.md)");
     expect(releaseConfidenceDoc).toContain("[docs/coverage.md](./coverage.md)");
     expect(releaseConfidenceDoc).toContain("[docs/assistant-evals.md](./assistant-evals.md)");
+    expect(releaseConfidenceDoc).toContain("[docs/slo-release-gates.md](./slo-release-gates.md)");
     expect(releaseConfidenceDoc).toContain("[docs/security-review.md](./security-review.md)");
   });
 
@@ -82,6 +87,48 @@ describe("release confidence doc", () => {
     expect(manualVerification).toContain("Persona/context review");
     expect(manualVerification).toContain("language, accessibility, constraints, safety");
     expect(manualVerification).toContain("[docs/assistant-evals.md](./assistant-evals.md)");
+  });
+
+  it("defines measurable assistant and security SLO release gates", () => {
+    const sloTable = getSection(sloReleaseGateDoc, "Release SLO Table");
+    const rows = getTableRows(sloTable);
+    const gateBySlo = new Map(rows.map(([slo, releaseGate]) => [slo, releaseGate]));
+
+    expect(Array.from(gateBySlo.keys())).toEqual(
+      expect.arrayContaining([
+        "Assistant latency",
+        "Gemini fallback rate",
+        "Refusal precision",
+        "Official-source grounding",
+        "Abuse-control availability",
+        "App Check and origin safety",
+      ]),
+    );
+
+    expect(gateBySlo.get("Assistant latency")).toContain("2500 ms");
+    expect(gateBySlo.get("Gemini fallback rate")).toContain("10%");
+    expect(gateBySlo.get("Refusal precision")).toContain("100%");
+    expect(gateBySlo.get("Official-source grounding")).toContain(">=95%");
+    expect(gateBySlo.get("Abuse-control availability")).toContain("rate_limit_unavailable");
+  });
+
+  it("connects SLO gates to telemetry and explicit instrumentation gaps", () => {
+    const sloTable = getSection(sloReleaseGateDoc, "Release SLO Table");
+
+    expect(sloTable).toContain("assistant_request.runtimeSource");
+    expect(sloTable).toContain('security_audit.eventType="safety_refusal"');
+    expect(sloTable).toContain("grounding.status");
+    expect(sloTable).toContain('security_audit.eventType="limiter_block"');
+    expect(sloTable).toContain("future instrumentation gap");
+  });
+
+  it("requires release confidence to gate on assistant and security SLOs", () => {
+    const manualVerification = getSection(releaseConfidenceDoc, "Manual verification");
+    const goNoGoRule = getSection(releaseConfidenceDoc, "Go / no-go rule");
+
+    expect(manualVerification).toContain("Assistant/security SLO review");
+    expect(manualVerification).toContain("[docs/slo-release-gates.md](./slo-release-gates.md)");
+    expect(goNoGoRule).toContain("assistant/security SLO gates");
   });
 
   it("keeps the qa report focused on measured verification evidence", () => {
