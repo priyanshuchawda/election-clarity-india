@@ -1,8 +1,13 @@
 import type { AssistantResponse } from "@/lib/assistant/contracts";
 
 export const simulatorSessionStorageKey = "election-clarity:simulator-session-state:v1";
+export const simulatorSessionPersistenceStorageKey =
+  "election-clarity:simulator-session-persistence:v1";
+export const simulatorSessionRetentionDays = 30;
 
 const sessionTitleMaxLength = 44;
+const simulatorSessionRetentionMs = simulatorSessionRetentionDays * 24 * 60 * 60 * 1000;
+const simulatorSessionStoredPayloadVersion = 2;
 
 export interface SimulatorHistoryEntry {
   id: string;
@@ -38,6 +43,12 @@ export interface SimulatorSessionState {
 type SimulatorSessionUpdater = (previousState: SimulatorSessionState) => SimulatorSessionState;
 
 const listeners = new Set<() => void>();
+
+interface StoredSimulatorSessionPayload {
+  version: typeof simulatorSessionStoredPayloadVersion;
+  savedAt: string;
+  state: SimulatorSessionState;
+}
 
 function isBrowser() {
   return typeof window !== "undefined";
@@ -345,12 +356,67 @@ export function createInitialSimulatorSessionState(): SimulatorSessionState {
   };
 }
 
-export function saveSimulatorSessionState(storage: Storage, state: SimulatorSessionState) {
-  storage.setItem(simulatorSessionStorageKey, JSON.stringify(state));
+export function isSimulatorSessionPersistenceEnabled(storage: Storage) {
+  return storage.getItem(simulatorSessionPersistenceStorageKey) !== "disabled";
+}
+
+export function saveSimulatorSessionState(
+  storage: Storage,
+  state: SimulatorSessionState,
+  savedAt = nowIso(),
+) {
+  if (!isSimulatorSessionPersistenceEnabled(storage)) {
+    storage.removeItem(simulatorSessionStorageKey);
+    return;
+  }
+
+  const payload: StoredSimulatorSessionPayload = {
+    version: simulatorSessionStoredPayloadVersion,
+    savedAt,
+    state,
+  };
+
+  storage.setItem(simulatorSessionStorageKey, JSON.stringify(payload));
+}
+
+function isExpiredStoredPayload(savedAt: string) {
+  const savedAtMs = Date.parse(savedAt);
+
+  if (!Number.isFinite(savedAtMs)) {
+    return true;
+  }
+
+  return Date.now() - savedAtMs > simulatorSessionRetentionMs;
+}
+
+function getStoredPayloadState(parsed: unknown): SimulatorSessionState | null {
+  const parsedRecord = asRecord(parsed);
+
+  if (!parsedRecord) {
+    return null;
+  }
+
+  const version = Reflect.get(parsedRecord, "version");
+  const savedAt = Reflect.get(parsedRecord, "savedAt");
+  const state = Reflect.get(parsedRecord, "state");
+
+  if (version === simulatorSessionStoredPayloadVersion && typeof savedAt === "string") {
+    if (isExpiredStoredPayload(savedAt)) {
+      return null;
+    }
+
+    return asRecord(state) ? (state as SimulatorSessionState) : null;
+  }
+
+  return parsed as SimulatorSessionState;
 }
 
 export function loadSimulatorSessionState(storage: Storage): SimulatorSessionState {
   try {
+    if (!isSimulatorSessionPersistenceEnabled(storage)) {
+      return createInitialSimulatorSessionState();
+    }
+
     const raw = storage.getItem(simulatorSessionStorageKey);
 
     if (!raw) {
@@ -358,13 +424,14 @@ export function loadSimulatorSessionState(storage: Storage): SimulatorSessionSta
     }
 
     const parsed = JSON.parse(raw) as unknown;
+    const storedState = getStoredPayloadState(parsed);
 
-    if (!parsed || typeof parsed !== "object") {
+    if (!storedState || typeof storedState !== "object") {
       return createInitialSimulatorSessionState();
     }
 
-    const sessions = Reflect.get(parsed, "sessions");
-    const currentSessionId = Reflect.get(parsed, "currentSessionId");
+    const sessions = Reflect.get(storedState, "sessions");
+    const currentSessionId = Reflect.get(storedState, "currentSessionId");
 
     if (!Array.isArray(sessions) || typeof currentSessionId !== "string") {
       return createInitialSimulatorSessionState();
@@ -410,6 +477,38 @@ export function subscribeToSimulatorSessionState(listener: () => void) {
   return () => {
     listeners.delete(listener);
   };
+}
+
+export function getSimulatorSessionPersistenceSnapshot() {
+  const storage = resolveStorage();
+
+  if (!storage) {
+    return true;
+  }
+
+  return isSimulatorSessionPersistenceEnabled(storage);
+}
+
+export function getSimulatorSessionPersistenceServerSnapshot() {
+  return true;
+}
+
+export function updateSimulatorSessionPersistence(enabled: boolean) {
+  const storage = resolveStorage();
+
+  if (!storage) {
+    return;
+  }
+
+  if (enabled) {
+    storage.removeItem(simulatorSessionPersistenceStorageKey);
+    saveSimulatorSessionState(storage, simulatorSessionSnapshot);
+  } else {
+    storage.setItem(simulatorSessionPersistenceStorageKey, "disabled");
+    storage.removeItem(simulatorSessionStorageKey);
+  }
+
+  notifySessionState();
 }
 
 export function updateSimulatorSessionSnapshot(update: SimulatorSessionUpdater) {
@@ -508,6 +607,59 @@ export function selectSimulatorSession(
   };
 }
 
+export function clearSimulatorSessionHistory(): SimulatorSessionState {
+  return createInitialSimulatorSessionState();
+}
+
+export function deleteSimulatorSession(
+  state: SimulatorSessionState,
+  sessionId: string,
+): SimulatorSessionState {
+  const nextSessions = state.sessions.filter((session) => session.id !== sessionId);
+
+  if (nextSessions.length === 0) {
+    return createInitialSimulatorSessionState();
+  }
+
+  return ensureCurrentSession({
+    currentSessionId:
+      state.currentSessionId === sessionId ? (nextSessions[0]?.id ?? "") : state.currentSessionId,
+    sessions: nextSessions,
+  });
+}
+
+export function deleteCheckpointForCurrentSession(
+  state: SimulatorSessionState,
+  checkpointId: string,
+): SimulatorSessionState {
+  const index = getSessionIndex(state, state.currentSessionId);
+
+  if (index === -1) {
+    return state;
+  }
+
+  const nextSessions = [...state.sessions];
+  const current = nextSessions[index];
+  const nextCheckpoints = current.checkpoints.filter(
+    (checkpoint) => checkpoint.id !== checkpointId,
+  );
+
+  if (nextCheckpoints.length === current.checkpoints.length) {
+    return state;
+  }
+
+  nextSessions[index] = {
+    ...current,
+    checkpoints: nextCheckpoints,
+    updatedAt: nowIso(),
+  };
+
+  return {
+    ...state,
+    sessions: nextSessions,
+  };
+}
+
 export function saveCheckpointForCurrentSession(
   state: SimulatorSessionState,
 ): SimulatorSessionState {
@@ -578,6 +730,7 @@ export function resetSimulatorSessionStorageForTests() {
 
   if (storage) {
     storage.removeItem(simulatorSessionStorageKey);
+    storage.removeItem(simulatorSessionPersistenceStorageKey);
   }
 
   notifySessionState();

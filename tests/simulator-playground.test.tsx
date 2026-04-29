@@ -1,6 +1,37 @@
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { vi } from "vitest";
 
+import {
+  resetSimulatorSessionStorageForTests,
+  simulatorSessionStorageKey,
+} from "@/lib/simulator/session-store";
+
+const successfulAssistantResponse = {
+  mode: "guide",
+  title: "Guide answer",
+  summary: "Use the official flow.",
+  steps: ["Check the voter portal.", "Confirm your polling details."],
+  citations: [
+    {
+      label: "Voters' Services Portal",
+      url: "https://voters.eci.gov.in/",
+    },
+  ],
+  lastUpdated: "2026-04-22",
+  safetyNotice: "Guide answers are educational.",
+  sourceConfidence: {
+    status: "generic",
+    label: "Generic official guidance",
+    detail: "This answer is not tied to a specific local jurisdiction.",
+    citationUrls: ["https://voters.eci.gov.in/"],
+  },
+  usedLiveModel: false,
+  runtime: {
+    source: "template",
+    attemptedModels: [],
+  },
+};
+
 describe("SimulatorPlayground", () => {
   beforeEach(() => {
     window.localStorage.clear();
@@ -8,37 +39,14 @@ describe("SimulatorPlayground", () => {
 
   afterEach(() => {
     vi.restoreAllMocks();
+    resetSimulatorSessionStorageForTests();
     window.localStorage.clear();
   });
 
   it("lets the user load a sample question and render a successful response", async () => {
     const fetchMock = vi.fn().mockResolvedValue({
       ok: true,
-      json: async () => ({
-        mode: "guide",
-        title: "Guide answer",
-        summary: "Use the official flow.",
-        steps: ["Check the voter portal.", "Confirm your polling details."],
-        citations: [
-          {
-            label: "Voters' Services Portal",
-            url: "https://voters.eci.gov.in/",
-          },
-        ],
-        lastUpdated: "2026-04-22",
-        safetyNotice: "Guide answers are educational.",
-        sourceConfidence: {
-          status: "generic",
-          label: "Generic official guidance",
-          detail: "This answer is not tied to a specific local jurisdiction.",
-          citationUrls: ["https://voters.eci.gov.in/"],
-        },
-        usedLiveModel: false,
-        runtime: {
-          source: "template",
-          attemptedModels: [],
-        },
-      }),
+      json: async () => successfulAssistantResponse,
     });
     vi.stubGlobal("fetch", fetchMock);
 
@@ -75,6 +83,98 @@ describe("SimulatorPlayground", () => {
     );
     expect(screen.getByText(/not tied to a specific local jurisdiction/i)).toBeInTheDocument();
     expect(screen.getByText(/template-backed/i)).toBeInTheDocument();
+  });
+
+  it("renders privacy copy and clears all local simulator history", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn().mockResolvedValue({
+        ok: true,
+        json: async () => successfulAssistantResponse,
+      }),
+    );
+
+    const { SimulatorPlayground } = await import("@/components/simulator/simulator-playground");
+
+    render(<SimulatorPlayground />);
+
+    expect(screen.getByText(/local history privacy/i)).toBeInTheDocument();
+    expect(screen.getByText(/stores session titles, draft questions/i)).toBeInTheDocument();
+    expect(screen.getByText(/up to 30 days/i)).toBeInTheDocument();
+    expect(
+      screen.getByRole("checkbox", { name: /persist simulator history on this device/i }),
+    ).toBeChecked();
+
+    fireEvent.click(screen.getByRole("button", { name: /generate response/i }));
+
+    await screen.findByRole("heading", { name: /guide answer/i });
+
+    fireEvent.click(screen.getByRole("button", { name: /clear all history/i }));
+
+    await waitFor(() => {
+      expect(
+        screen.getByText(/submit a question to see the structured assistant response/i),
+      ).toBeInTheDocument();
+    });
+    expect(screen.getByText(/0 turns/i)).toBeInTheDocument();
+  });
+
+  it("lets users remove individual sessions and checkpoints and disable persistence", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn().mockResolvedValue({
+        ok: true,
+        json: async () => successfulAssistantResponse,
+      }),
+    );
+
+    const { SimulatorPlayground } = await import("@/components/simulator/simulator-playground");
+
+    render(<SimulatorPlayground />);
+
+    fireEvent.click(screen.getByRole("button", { name: /generate response/i }));
+    await screen.findByRole("heading", { name: /guide answer/i });
+
+    fireEvent.click(screen.getByRole("button", { name: /save checkpoint/i }));
+
+    await waitFor(() => {
+      expect(
+        screen.getByRole("button", { name: /delete checkpoint: checkpoint 1/i }),
+      ).toBeInTheDocument();
+    });
+
+    fireEvent.click(screen.getByRole("button", { name: /delete checkpoint: checkpoint 1/i }));
+
+    await waitFor(() => {
+      expect(
+        screen.queryByRole("button", { name: /delete checkpoint: checkpoint 1/i }),
+      ).not.toBeInTheDocument();
+    });
+
+    fireEvent.click(screen.getByRole("button", { name: /new session/i }));
+
+    await waitFor(() => {
+      expect(
+        screen.getByRole("button", { name: /delete session: session 2/i }),
+      ).toBeInTheDocument();
+    });
+
+    fireEvent.click(screen.getByRole("button", { name: /delete session: session 2/i }));
+
+    await waitFor(() => {
+      expect(
+        screen.queryByRole("button", { name: /delete session: session 2/i }),
+      ).not.toBeInTheDocument();
+    });
+
+    fireEvent.click(
+      screen.getByRole("checkbox", { name: /persist simulator history on this device/i }),
+    );
+
+    expect(
+      screen.getByRole("checkbox", { name: /persist simulator history on this device/i }),
+    ).not.toBeChecked();
+    expect(window.localStorage.getItem(simulatorSessionStorageKey)).toBeNull();
   });
 
   it("renders an error state when the assistant route fails", async () => {
