@@ -10,4 +10,6 @@ export type {
   AssistantRuntimeFailureReason,
   AssistantRuntimeMetadata,
   AssistantRuntimeSource,
+  AssistantSourceConfidence,
+  AssistantSourceConfidenceStatus,
 } from "@assistant-runtime";

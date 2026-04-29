@@ -14,7 +14,7 @@ import {
 
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import type { AssistantGroundingMetadata } from "@/lib/ai/types";
+import type { AssistantGroundingMetadata, AssistantResponse } from "@/lib/ai/types";
 import { getFirebaseAppCheckToken } from "@/lib/firebase/app-check";
 import {
   addSimulatorSession,
@@ -183,6 +183,38 @@ function GroundingPanel({ grounding }: { grounding: AssistantGroundingMetadata }
       <p className="text-xs leading-6 text-muted-foreground">
         Google Maps is navigation-only. The official source above remains the civic authority.
       </p>
+    </section>
+  );
+}
+
+function formatSourceConfidenceStatus(
+  status: NonNullable<AssistantResponse["sourceConfidence"]>["status"],
+) {
+  return status.replaceAll("_", " ");
+}
+
+function SourceConfidencePanel({
+  sourceConfidence,
+}: {
+  sourceConfidence: NonNullable<AssistantResponse["sourceConfidence"]>;
+}) {
+  return (
+    <section
+      aria-label="Source confidence"
+      className="mt-4 rounded-[1.25rem] border border-border bg-background/80 p-4"
+    >
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <h4 className="font-semibold text-foreground">{sourceConfidence.label}</h4>
+        <span className="rounded-full border border-border bg-panel px-3 py-1 text-xs font-semibold uppercase tracking-[0.14em] text-muted-foreground">
+          {formatSourceConfidenceStatus(sourceConfidence.status)}
+        </span>
+      </div>
+      <p className="mt-3 leading-7 text-muted-foreground">{sourceConfidence.detail}</p>
+      {sourceConfidence.checkedAt ? (
+        <p className="mt-2 text-xs uppercase tracking-[0.14em] text-muted-foreground">
+          Checked {sourceConfidence.checkedAt}
+        </p>
+      ) : null}
     </section>
   );
 }
@@ -585,6 +617,9 @@ export function SimulatorPlayground() {
                       </li>
                     ))}
                   </ul>
+                  {result.sourceConfidence ? (
+                    <SourceConfidencePanel sourceConfidence={result.sourceConfidence} />
+                  ) : null}
                 </div>
                 {result.grounding ? <GroundingPanel grounding={result.grounding} /> : null}
                 <div className="rounded-[1.25rem] bg-background/80 px-4 py-3 text-muted-foreground">

@@ -7,6 +7,8 @@ export type {
   AssistantMode,
   AssistantRequest,
   AssistantResponse,
+  AssistantSourceConfidence,
+  AssistantSourceConfidenceStatus,
   AssistantRuntimeFailureReason,
   AssistantRuntimeMetadata,
   AssistantRuntimeSource,

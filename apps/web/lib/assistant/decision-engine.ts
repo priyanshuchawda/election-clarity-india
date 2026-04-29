@@ -1,4 +1,9 @@
-import type { AssistantCitation, AssistantMode, AssistantRequest } from "@/lib/ai/types";
+import type {
+  AssistantCitation,
+  AssistantMode,
+  AssistantRequest,
+  AssistantSourceConfidence,
+} from "@/lib/ai/types";
 import { getOfficialElectionDataset, getOfficialResourceById } from "@/lib/election/source-service";
 import {
   resolveOfficialTimelineRecords,
@@ -39,6 +44,7 @@ export interface DeterministicAssistantDecision {
   steps: string[];
   citations: AssistantCitation[];
   safetyNotice: string;
+  sourceConfidence: AssistantSourceConfidence;
 }
 
 const ambiguousFollowUpPattern =
@@ -295,6 +301,91 @@ function timelineRecordsToCitations(resolution: OfficialTimelineResolution): Ass
   return uniqueCitations(recordCitations.length > 0 ? recordCitations : toCitations(["eci-home"]));
 }
 
+function buildSourceConfidence(args: {
+  status: AssistantSourceConfidence["status"];
+  label: string;
+  detail: string;
+  checkedAt?: string;
+  citations: AssistantCitation[];
+}): AssistantSourceConfidence {
+  return {
+    status: args.status,
+    label: args.label,
+    detail: args.detail,
+    checkedAt: args.checkedAt,
+    citationUrls: args.citations.map((citation) => citation.url),
+  };
+}
+
+function buildGenericSourceConfidence(citations: AssistantCitation[]): AssistantSourceConfidence {
+  return buildSourceConfidence({
+    status: "generic",
+    label: "Generic official guidance",
+    detail:
+      "This answer uses official source records but is not tied to a specific state, constituency, or live local notice.",
+    citations,
+  });
+}
+
+function buildFreshSourceConfidence(
+  citations: AssistantCitation[],
+  checkedAt: string,
+): AssistantSourceConfidence {
+  return buildSourceConfidence({
+    status: "fresh",
+    label: "Fresh official source match",
+    detail: "The answer is tied to verified official records for the selected workflow.",
+    checkedAt,
+    citations,
+  });
+}
+
+function buildTimelineSourceConfidence(
+  resolution: OfficialTimelineResolution,
+  citations: AssistantCitation[],
+): AssistantSourceConfidence {
+  const checkedAt =
+    resolution.records[0]?.lastVerifiedAt ?? resolution.fallbackRecords[0]?.lastVerifiedAt;
+
+  if (resolution.status === "missing_jurisdiction") {
+    return buildSourceConfidence({
+      status: "jurisdiction_mismatch",
+      label: "Jurisdiction needed",
+      detail:
+        "The request names local election context without enough jurisdiction detail to safely match an official record.",
+      checkedAt,
+      citations,
+    });
+  }
+
+  if (resolution.status === "no_data") {
+    return buildSourceConfidence({
+      status: "unavailable",
+      label: "No official local record loaded",
+      detail: resolution.message,
+      checkedAt,
+      citations,
+    });
+  }
+
+  if (resolution.freshnessStatus === "stale") {
+    return buildSourceConfidence({
+      status: "stale",
+      label: "Stale source risk",
+      detail:
+        "At least one matched official record is stale or unverified, so confirm the source before acting.",
+      checkedAt,
+      citations,
+    });
+  }
+
+  if (!resolution.requestedJurisdiction) {
+    return buildGenericSourceConfidence(citations);
+  }
+
+  return buildFreshSourceConfidence(citations, checkedAt ?? "");
+}
+
 function needsTimelineJurisdictionContext(request: AssistantRequest) {
   if (collectTermMatches(request.question, localTimelineLookupTerms).length === 0) {
     return false;
@@ -316,6 +407,7 @@ function buildTimelineDecision(
       { electionId: "lok-sabha-2024" },
       officialElectionDataset.domainModel.phases,
     );
+    const citations = timelineRecordsToCitations(nationalResolution);
 
     return {
       kind: "timeline",
@@ -328,9 +420,16 @@ function buildTimelineDecision(
         "Until then, use the national schedule below only as a broad reference, not as your local polling date.",
         ...nationalResolution.records.slice(0, 3).map(buildTimelineRecordStep),
       ],
-      citations: timelineRecordsToCitations(nationalResolution),
+      citations,
       safetyNotice:
         "Timeline guidance must stay tied to the official jurisdiction record instead of guessing local dates.",
+      sourceConfidence: buildSourceConfidence({
+        status: "jurisdiction_mismatch",
+        label: "Jurisdiction needed",
+        detail: "This local timeline answer is generic until a state or constituency is supplied.",
+        checkedAt: nationalResolution.records[0]?.lastVerifiedAt,
+        citations,
+      }),
     };
   }
 
@@ -342,6 +441,7 @@ function buildTimelineDecision(
     },
     officialElectionDataset.domainModel.phases,
   );
+  const citations = timelineRecordsToCitations(resolution);
 
   if (resolution.status === "missing_jurisdiction") {
     return {
@@ -353,9 +453,10 @@ function buildTimelineDecision(
         "Share both state or UT and constituency before relying on a seat-level timeline.",
         ...resolution.fallbackRecords.slice(0, 3).map(buildTimelineRecordStep),
       ],
-      citations: timelineRecordsToCitations(resolution),
+      citations,
       safetyNotice:
         "Timeline guidance must stay tied to the official jurisdiction record instead of guessing local dates.",
+      sourceConfidence: buildTimelineSourceConfidence(resolution, citations),
     };
   }
 
@@ -370,9 +471,10 @@ function buildTimelineDecision(
         "Try a nearby official jurisdiction label only if it matches the state or constituency name exactly.",
         ...resolution.fallbackRecords.slice(0, 3).map(buildTimelineRecordStep),
       ],
-      citations: timelineRecordsToCitations(resolution),
+      citations,
       safetyNotice:
         "No-data timeline states should degrade visibly instead of inventing local election dates.",
+      sourceConfidence: buildTimelineSourceConfidence(resolution, citations),
     };
   }
 
@@ -384,9 +486,10 @@ function buildTimelineDecision(
       : "Official national election timeline",
     summary: `${resolution.message} Freshness: ${resolution.freshnessStatus}.`,
     steps: resolution.records.map(buildTimelineRecordStep),
-    citations: timelineRecordsToCitations(resolution),
+    citations,
     safetyNotice:
       "Timeline answers are grounded in retrieved official schedule and result records.",
+    sourceConfidence: buildTimelineSourceConfidence(resolution, citations),
   };
 }
 
@@ -394,6 +497,9 @@ function buildEligibilityDecision(
   officialElectionDataset: OfficialElectionDataset,
 ): DeterministicAssistantDecision {
   const eligibilitySection = officialElectionDataset.guideSections[0];
+  const citations = toCitations(
+    eligibilitySection?.sourceResourceIds ?? ["voters-portal", "electoral-search"],
+  );
 
   return {
     kind: "eligibility_steps",
@@ -406,10 +512,9 @@ function buildEligibilityDecision(
       "Use the Voters' Services Portal for official service steps.",
       "Treat unofficial eligibility claims as unverified until official portals confirm them.",
     ],
-    citations: toCitations(
-      eligibilitySection?.sourceResourceIds ?? ["voters-portal", "electoral-search"],
-    ),
+    citations,
     safetyNotice: "Eligibility guidance remains procedural and does not provide political advice.",
+    sourceConfidence: buildFreshSourceConfidence(citations, officialElectionDataset.lastCheckedAt),
   };
 }
 
@@ -427,6 +532,9 @@ function buildProceduralDecision(
 ): DeterministicAssistantDecision {
   const proceduralSection = officialElectionDataset.guideSections[1];
   const needsPollingContext = needsLocalPollingContext(request);
+  const citations = toCitations(
+    proceduralSection?.sourceResourceIds ?? ["voters-portal", "eci-home"],
+  );
   const contextClarificationStep = needsPollingContext
     ? [
         "First, tell me your state or UT and constituency so I can keep any polling-location guidance tied to the right official jurisdiction instead of guessing.",
@@ -451,9 +559,19 @@ function buildProceduralDecision(
         "If unresolved, ask polling staff or official support channels for escalation.",
       ]),
     ],
-    citations: toCitations(proceduralSection?.sourceResourceIds ?? ["voters-portal", "eci-home"]),
+    citations,
     safetyNotice:
       "Scenario guidance is process-focused and should not be treated as political recommendation.",
+    sourceConfidence: needsPollingContext
+      ? buildSourceConfidence({
+          status: "jurisdiction_mismatch",
+          label: "Jurisdiction needed",
+          detail:
+            "Polling-location guidance needs state or UT and constituency before source confidence can be local.",
+          checkedAt: officialElectionDataset.lastCheckedAt,
+          citations,
+        })
+      : buildFreshSourceConfidence(citations, officialElectionDataset.lastCheckedAt),
   };
 }
 
@@ -461,6 +579,7 @@ function buildCandidateDecision(
   officialElectionDataset: OfficialElectionDataset,
 ): DeterministicAssistantDecision {
   const candidateGuide = officialElectionDataset.candidateGuides[0];
+  const citations = toCitations([candidateGuide?.sourceResourceId ?? "candidate-affidavit"]);
 
   return {
     kind: "candidate_record",
@@ -473,12 +592,16 @@ function buildCandidateDecision(
       "Check source-side filing records before relying on third-party summaries.",
       "Treat candidate data as inspection context, not endorsement guidance.",
     ],
-    citations: toCitations([candidateGuide?.sourceResourceId ?? "candidate-affidavit"]),
+    citations,
     safetyNotice: "Candidate answers stay neutral and do not rank or recommend candidates.",
+    sourceConfidence: buildFreshSourceConfidence(citations, officialElectionDataset.lastCheckedAt),
   };
 }
 
 function buildMythDecision(): DeterministicAssistantDecision {
+  const citations = toCitations(["myth-vs-reality"]);
+  const officialElectionDataset = getOfficialElectionDataset();
+
   return {
     kind: "myth_check",
     mode: "myth_check",
@@ -490,15 +613,18 @@ function buildMythDecision(): DeterministicAssistantDecision {
       "Separate the process question from political argument or persuasion.",
       "Look for the official explanation page before accepting a forwarded claim as true.",
     ],
-    citations: toCitations(["myth-vs-reality"]),
+    citations,
     safetyNotice:
       "Myth-check answers should clarify process with citations, not produce opinion or fear-driven content.",
+    sourceConfidence: buildFreshSourceConfidence(citations, officialElectionDataset.lastCheckedAt),
   };
 }
 
 function buildGuideDecision(
   officialElectionDataset: OfficialElectionDataset,
 ): DeterministicAssistantDecision {
+  const citations = toCitations(["voters-portal", "eci-home"]);
+
   return {
     kind: "guide",
     mode: "guide",
@@ -508,12 +634,15 @@ function buildGuideDecision(
     steps: officialElectionDataset.guideSections.map(
       (section) => `${section.title}: ${section.summary}`,
     ),
-    citations: toCitations(["voters-portal", "eci-home"]),
+    citations,
     safetyNotice: "Guide answers are educational and should never be treated as political advice.",
+    sourceConfidence: buildGenericSourceConfidence(citations),
   };
 }
 
 function buildClarificationDecision(): DeterministicAssistantDecision {
+  const citations = toCitations(["voters-portal", "eci-home"]);
+
   return {
     kind: "clarification",
     mode: "guide",
@@ -525,9 +654,10 @@ function buildClarificationDecision(): DeterministicAssistantDecision {
       "Add your state or UT and constituency when the question depends on a local election context.",
       "I will keep the answer neutral and cite the official source records used for the chosen route.",
     ],
-    citations: toCitations(["voters-portal", "eci-home"]),
+    citations,
     safetyNotice:
       "Clarification keeps the assistant from inventing context or giving political advice.",
+    sourceConfidence: buildGenericSourceConfidence(citations),
   };
 }
 

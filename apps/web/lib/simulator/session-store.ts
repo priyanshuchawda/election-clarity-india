@@ -394,13 +394,14 @@ function createRuntimeInitialState() {
 }
 
 let simulatorSessionSnapshot = createRuntimeInitialState();
+const simulatorSessionServerSnapshot = createInitialSimulatorSessionState();
 
 export function getSimulatorSessionSnapshot() {
   return simulatorSessionSnapshot;
 }
 
 export function getSimulatorSessionServerSnapshot() {
-  return createInitialSimulatorSessionState();
+  return simulatorSessionServerSnapshot;
 }
 
 export function subscribeToSimulatorSessionState(listener: () => void) {

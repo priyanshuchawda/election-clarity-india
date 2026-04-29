@@ -3,6 +3,7 @@ import {
   appendHistoryEntryToCurrentSession,
   buildSessionTitle,
   createInitialSimulatorSessionState,
+  getSimulatorSessionServerSnapshot,
   loadSimulatorSessionState,
   resetSimulatorSessionStorageForTests,
   restoreCheckpointForCurrentSession,
@@ -49,6 +50,10 @@ describe("simulator session store", () => {
         2,
       ),
     ).toBe("This is a much longer question that shoul...");
+  });
+
+  it("returns a stable server snapshot for useSyncExternalStore", () => {
+    expect(getSimulatorSessionServerSnapshot()).toBe(getSimulatorSessionServerSnapshot());
   });
 
   it("saves, loads, and normalizes stored session state", () => {

@@ -28,6 +28,16 @@ function getSafetyRedirectCitations() {
     }));
 }
 
+function buildRefusalSourceConfidence(citations: ReturnType<typeof getSafetyRedirectCitations>) {
+  return {
+    status: "generic" as const,
+    label: "Generic safety redirect",
+    detail:
+      "The assistant refused a political recommendation and redirected to neutral official records.",
+    citationUrls: citations.map((citation) => citation.url),
+  };
+}
+
 function normalizeAssistantRequest(requestOrQuestion: AssistantRequest | string): AssistantRequest {
   if (typeof requestOrQuestion === "string") {
     return {
@@ -47,6 +57,8 @@ export function buildBaseAssistantResponse(
   const safety = classifyQuestion(request.question);
 
   if (safety.refusal) {
+    const citations = getSafetyRedirectCitations();
+
     return {
       runtime: {
         source: "refusal",
@@ -59,9 +71,10 @@ export function buildBaseAssistantResponse(
         "Ask about election timelines, polling-day steps, or official candidate information instead.",
         "Use official voter services, ECI notices, or the candidate affidavit portal for neutral records.",
       ],
-      citations: getSafetyRedirectCitations(),
+      citations,
       lastUpdated: officialElectionDataset.lastCheckedAt,
       safetyNotice: safety.notice,
+      sourceConfidence: buildRefusalSourceConfidence(citations),
       usedLiveModel: false,
     };
   }
@@ -80,6 +93,7 @@ export function buildBaseAssistantResponse(
     citations: decision.citations,
     lastUpdated: officialElectionDataset.lastCheckedAt,
     safetyNotice: decision.safetyNotice,
+    sourceConfidence: decision.sourceConfidence,
     usedLiveModel: false,
   };
 }

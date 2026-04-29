@@ -13,6 +13,8 @@ export type {
   AssistantRuntimeFailureReason,
   AssistantRuntimeMetadata,
   AssistantRuntimeSource,
+  AssistantSourceConfidence,
+  AssistantSourceConfidenceStatus,
   AssistantTimelineContext,
   AssistantUserConstraints,
 } from "@shared/assistant-contracts";
