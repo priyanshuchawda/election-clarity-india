@@ -112,14 +112,16 @@ describe("release confidence doc", () => {
     expect(gateBySlo.get("Abuse-control availability")).toContain("rate_limit_unavailable");
   });
 
-  it("connects SLO gates to telemetry and explicit instrumentation gaps", () => {
+  it("connects SLO gates to telemetry and reproducible observability artifacts", () => {
     const sloTable = getSection(sloReleaseGateDoc, "Release SLO Table");
+    const observabilityArtifacts = getSection(sloReleaseGateDoc, "Observability Artifacts");
 
     expect(sloTable).toContain("assistant_request.runtimeSource");
     expect(sloTable).toContain('security_audit.eventType="safety_refusal"');
     expect(sloTable).toContain("grounding.status");
     expect(sloTable).toContain('security_audit.eventType="limiter_block"');
-    expect(sloTable).toContain("future instrumentation gap");
+    expect(observabilityArtifacts).toContain("ops/cloud-monitoring/observability-spec.json");
+    expect(observabilityArtifacts).toContain("jsonPayload.requestId");
   });
 
   it("requires release confidence to gate on assistant and security SLOs", () => {
@@ -128,6 +130,7 @@ describe("release confidence doc", () => {
 
     expect(manualVerification).toContain("Assistant/security SLO review");
     expect(manualVerification).toContain("[docs/slo-release-gates.md](./slo-release-gates.md)");
+    expect(manualVerification).toContain("[docs/observability.md](./observability.md)");
     expect(goNoGoRule).toContain("assistant/security SLO gates");
   });
 

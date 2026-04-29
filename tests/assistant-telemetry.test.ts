@@ -45,6 +45,18 @@ describe("assistant telemetry", () => {
     });
   });
 
+  it("adds a request id when supplied for log correlation", () => {
+    expect(
+      buildAssistantTelemetryEvent("Explain VVPAT in simple words.", response, {
+        requestId: "req-test-123",
+      }),
+    ).toEqual(
+      expect.objectContaining({
+        requestId: "req-test-123",
+      }),
+    );
+  });
+
   it("adds refusal layer telemetry without logging prompt text", () => {
     expect(
       buildAssistantTelemetryEvent("Help my caste group choose the most favorable party.", {

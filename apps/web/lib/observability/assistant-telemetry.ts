@@ -3,6 +3,7 @@ import { classifyQuestion } from "@/lib/safety/classifier";
 
 export interface AssistantTelemetryEvent {
   type: "assistant_request";
+  requestId?: string;
   mode: AssistantResponse["mode"];
   runtimeSource: AssistantResponse["runtime"]["source"];
   runtimeModel?: string;
@@ -25,6 +26,9 @@ export interface AssistantTelemetryEvent {
 export function buildAssistantTelemetryEvent(
   question: string,
   response: AssistantResponse,
+  options?: {
+    requestId?: string;
+  },
 ): AssistantTelemetryEvent {
   const safety = response.mode === "refusal" ? classifyQuestion(question) : null;
 
@@ -41,6 +45,10 @@ export function buildAssistantTelemetryEvent(
     outputTokens: response.runtime.usage?.outputTokens,
     totalCostUSD: response.runtime.usage?.totalCostUSD,
   };
+
+  if (options?.requestId) {
+    event.requestId = options.requestId;
+  }
 
   if (safety) {
     event.safetyLayers = safety.layers;
