@@ -32,6 +32,8 @@ release is actually healthy:
   verification evidence
 - [docs/coverage.md](./coverage.md) for current coverage scope, thresholds, and
   latest measured totals
+- [docs/assistant-evals.md](./assistant-evals.md) for the persona/context
+  assistant-quality rubric and eval corpus expectations
 - [docs/security-review.md](./security-review.md) for the current security
   posture and residual risks
 
@@ -43,9 +45,12 @@ Before promotion, confirm:
 2. `/api/health` returns `status: ok`.
 3. The refusal flow still blocks voting recommendations.
 4. The VVPAT / myth-check path still returns a source-backed answer.
-5. No unresolved blocker exists in:
+5. Persona/context review still passes the assistant-quality rubric for
+   language, accessibility, constraints, safety, grounding, and actionability.
+6. No unresolved blocker exists in:
    - [docs/qa-report.md](./qa-report.md)
    - [docs/coverage.md](./coverage.md)
+   - [docs/assistant-evals.md](./assistant-evals.md)
    - [docs/security-review.md](./security-review.md)
    - [docs/operations-runbook.md](./operations-runbook.md)
 
