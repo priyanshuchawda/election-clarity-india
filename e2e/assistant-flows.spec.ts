@@ -74,3 +74,108 @@ test("simulator returns a myth-check response for a manual VVPAT question", asyn
   await expect(page.getByText(/myth check/i)).toBeVisible();
   await expect(page.getByRole("link", { name: /eci myth vs reality/i })).toBeVisible();
 });
+
+test("simulator exposes applied grounding status and navigation attribution", async ({ page }) => {
+  await page.route("**/api/assistant", async (route) => {
+    await route.fulfill({
+      status: 200,
+      contentType: "application/json",
+      body: JSON.stringify({
+        mode: "scenario",
+        title: "Polling office navigation",
+        summary: "Use the official source before navigation.",
+        steps: ["Verify the official destination.", "Use Maps only for navigation."],
+        citations: [
+          {
+            label: "Election Commission of India",
+            url: "https://www.eci.gov.in/",
+          },
+        ],
+        lastUpdated: "2026-04-22",
+        safetyNotice: "Scenario guidance is procedural.",
+        usedLiveModel: false,
+        runtime: {
+          source: "template",
+          attemptedModels: [],
+        },
+        grounding: {
+          provider: "google_places",
+          required: true,
+          status: "applied",
+          officialSource: {
+            recordId: "eci-headquarters",
+            label: "Election Commission of India",
+            url: "https://www.eci.gov.in/",
+            destinationLabel: "Election Commission of India headquarters",
+            destinationAddress: "Nirvachan Sadan, Ashoka Road, New Delhi 110001, India",
+          },
+          place: {
+            placeId: "place-123",
+            displayName: "Election Commission of India",
+            formattedAddress: "Nirvachan Sadan, Ashoka Road, New Delhi, India",
+            googleMapsUri: "https://maps.google.com/?cid=123456",
+          },
+        },
+      }),
+    });
+  });
+
+  await page.goto("/simulator");
+  await page.getByRole("textbox", { name: "Question" }).fill("How do I reach the ECI office?");
+  await page.getByRole("button", { name: /generate response/i }).click();
+
+  const grounding = page.getByLabel("Grounding status");
+
+  await expect(grounding.getByRole("heading", { name: /grounding status/i })).toBeVisible();
+  await expect(grounding.getByText("applied")).toBeVisible();
+  await expect(
+    grounding.getByRole("link", { name: /election commission of india/i }),
+  ).toBeVisible();
+  await expect(
+    grounding.getByRole("link", { name: /open navigation in google maps/i }),
+  ).toBeVisible();
+  await expect(grounding.getByText(/google maps is navigation-only/i)).toBeVisible();
+});
+
+test("simulator exposes degraded grounding status", async ({ page }) => {
+  await page.route("**/api/assistant", async (route) => {
+    await route.fulfill({
+      status: 200,
+      contentType: "application/json",
+      body: JSON.stringify({
+        mode: "scenario",
+        title: "Polling location needs official data",
+        summary: "Use official source first.",
+        steps: ["Verify the official destination."],
+        citations: [
+          {
+            label: "Election Commission of India",
+            url: "https://www.eci.gov.in/",
+          },
+        ],
+        lastUpdated: "2026-04-22",
+        safetyNotice: "Scenario guidance is procedural.",
+        usedLiveModel: false,
+        runtime: {
+          source: "template",
+          attemptedModels: [],
+        },
+        grounding: {
+          provider: "google_places",
+          required: true,
+          status: "not_configured",
+        },
+      }),
+    });
+  });
+
+  await page.goto("/simulator");
+  await page.getByRole("textbox", { name: "Question" }).fill("Where is my polling station?");
+  await page.getByRole("button", { name: /generate response/i }).click();
+
+  const grounding = page.getByLabel("Grounding status");
+
+  await expect(grounding.getByRole("heading", { name: /grounding status/i })).toBeVisible();
+  await expect(grounding.getByText("not configured", { exact: true })).toBeVisible();
+  await expect(grounding.getByText(/google places is not configured/i)).toBeVisible();
+});

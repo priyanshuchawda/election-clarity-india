@@ -2,8 +2,13 @@ import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { vi } from "vitest";
 
 describe("SimulatorPlayground", () => {
+  beforeEach(() => {
+    window.localStorage.clear();
+  });
+
   afterEach(() => {
     vi.restoreAllMocks();
+    window.localStorage.clear();
   });
 
   it("lets the user load a sample question and render a successful response", async () => {
@@ -91,5 +96,120 @@ describe("SimulatorPlayground", () => {
     await waitFor(() => {
       expect(screen.getByRole("heading", { name: /assistant output/i })).toHaveFocus();
     });
+  });
+
+  it("renders applied grounding with official attribution and navigation-only copy", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn().mockResolvedValue({
+        ok: true,
+        json: async () => ({
+          mode: "scenario",
+          title: "Polling office navigation",
+          summary: "Use official source first.",
+          steps: ["Verify the official destination.", "Use Maps only for navigation."],
+          citations: [
+            {
+              label: "Election Commission of India",
+              url: "https://www.eci.gov.in/",
+            },
+          ],
+          lastUpdated: "2026-04-22",
+          safetyNotice: "Scenario guidance is procedural.",
+          usedLiveModel: false,
+          runtime: {
+            source: "template",
+            attemptedModels: [],
+          },
+          grounding: {
+            provider: "google_places",
+            required: true,
+            status: "applied",
+            officialSource: {
+              recordId: "eci-headquarters",
+              label: "Election Commission of India",
+              url: "https://www.eci.gov.in/",
+              destinationLabel: "Election Commission of India headquarters",
+              destinationAddress: "Nirvachan Sadan, Ashoka Road, New Delhi 110001, India",
+            },
+            place: {
+              placeId: "place-123",
+              displayName: "Election Commission of India",
+              formattedAddress: "Nirvachan Sadan, Ashoka Road, New Delhi, India",
+              googleMapsUri: "https://maps.google.com/?cid=123456",
+            },
+          },
+        }),
+      }),
+    );
+
+    const { SimulatorPlayground } = await import("@/components/simulator/simulator-playground");
+
+    render(<SimulatorPlayground />);
+
+    fireEvent.click(screen.getByRole("button", { name: /generate response/i }));
+
+    await screen.findByRole("heading", { name: /polling office navigation/i });
+
+    expect(screen.getByRole("heading", { name: /grounding status/i })).toBeInTheDocument();
+    expect(screen.getByText("applied")).toBeInTheDocument();
+    expect(
+      screen.getAllByRole("link", { name: /election commission of india/i })[0],
+    ).toHaveAttribute("href", "https://www.eci.gov.in/");
+    expect(screen.getAllByText(/nirvachan sadan, ashoka road/i).length).toBeGreaterThanOrEqual(2);
+    expect(screen.getByRole("link", { name: /open navigation in google maps/i })).toHaveAttribute(
+      "href",
+      "https://maps.google.com/?cid=123456",
+    );
+    expect(screen.getByText(/google maps is navigation-only/i)).toBeInTheDocument();
+  });
+
+  it.each([
+    ["unavailable", /could not return a verified navigation result/i],
+    ["invalid_input", /could not be validated/i],
+    ["not_configured", /google places is not configured in this environment/i],
+  ])("renders degraded grounding state %s", async (status, copy) => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn().mockResolvedValue({
+        ok: true,
+        json: async () => ({
+          mode: "scenario",
+          title: "Degraded grounding",
+          summary: "Use official source first.",
+          steps: ["Verify the official destination."],
+          citations: [
+            {
+              label: "Election Commission of India",
+              url: "https://www.eci.gov.in/",
+            },
+          ],
+          lastUpdated: "2026-04-22",
+          safetyNotice: "Scenario guidance is procedural.",
+          usedLiveModel: false,
+          runtime: {
+            source: "template",
+            attemptedModels: [],
+          },
+          grounding: {
+            provider: "google_places",
+            required: true,
+            status,
+          },
+        }),
+      }),
+    );
+
+    const { SimulatorPlayground } = await import("@/components/simulator/simulator-playground");
+
+    render(<SimulatorPlayground />);
+
+    fireEvent.click(screen.getByRole("button", { name: /generate response/i }));
+
+    await screen.findByRole("heading", { name: /degraded grounding/i });
+
+    expect(screen.getByRole("heading", { name: /grounding status/i })).toBeInTheDocument();
+    expect(screen.getByText(status.replaceAll("_", " "))).toBeInTheDocument();
+    expect(screen.getByText(copy)).toBeInTheDocument();
   });
 });
