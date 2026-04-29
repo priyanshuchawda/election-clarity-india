@@ -3,6 +3,7 @@ export type {
   AssistantConversationTurn,
   AssistantGroundedPlace,
   AssistantGroundingMetadata,
+  AssistantGroundingOfficialSource,
   AssistantGroundingStatus,
   AssistantMode,
   AssistantRequest,

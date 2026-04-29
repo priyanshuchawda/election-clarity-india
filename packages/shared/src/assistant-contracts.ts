@@ -50,10 +50,19 @@ export interface AssistantGroundedPlace {
   googleMapsUri: string;
 }
 
+export interface AssistantGroundingOfficialSource {
+  recordId: string;
+  label: string;
+  url: string;
+  destinationLabel: string;
+  destinationAddress: string;
+}
+
 export interface AssistantGroundingMetadata {
   provider: "google_places";
   required: boolean;
   status: AssistantGroundingStatus;
+  officialSource?: AssistantGroundingOfficialSource;
   place?: AssistantGroundedPlace;
 }
 
@@ -207,6 +216,18 @@ export const assistantResponseSchema = {
             googleMapsUri: { type: "string" },
           },
           required: ["displayName", "formattedAddress", "googleMapsUri"],
+          additionalProperties: false,
+        },
+        officialSource: {
+          type: "object",
+          properties: {
+            recordId: { type: "string" },
+            label: { type: "string" },
+            url: { type: "string" },
+            destinationLabel: { type: "string" },
+            destinationAddress: { type: "string" },
+          },
+          required: ["recordId", "label", "url", "destinationLabel", "destinationAddress"],
           additionalProperties: false,
         },
       },
@@ -402,6 +423,23 @@ function parseAssistantGroundedPlace(place: unknown): AssistantGroundedPlace | u
   };
 }
 
+function parseAssistantGroundingOfficialSource(
+  officialSource: unknown,
+): AssistantGroundingOfficialSource | undefined {
+  const officialSourceObject = asObjectRecord(officialSource);
+  if (!officialSourceObject) {
+    return undefined;
+  }
+
+  return {
+    recordId: Reflect.get(officialSourceObject, "recordId") as string,
+    label: Reflect.get(officialSourceObject, "label") as string,
+    url: Reflect.get(officialSourceObject, "url") as string,
+    destinationLabel: Reflect.get(officialSourceObject, "destinationLabel") as string,
+    destinationAddress: Reflect.get(officialSourceObject, "destinationAddress") as string,
+  };
+}
+
 function validateGroundingPlace(place: unknown) {
   if (place === undefined) {
     return;
@@ -415,6 +453,24 @@ function validateGroundingPlace(place: unknown) {
     typeof Reflect.get(place, "displayName") !== "string" ||
     typeof Reflect.get(place, "formattedAddress") !== "string" ||
     typeof Reflect.get(place, "googleMapsUri") !== "string"
+  ) {
+    throw new Error("Assistant response grounding metadata is invalid.");
+  }
+}
+
+function validateGroundingOfficialSource(officialSource: unknown) {
+  if (officialSource === undefined) {
+    return;
+  }
+
+  if (
+    !officialSource ||
+    typeof officialSource !== "object" ||
+    typeof Reflect.get(officialSource, "recordId") !== "string" ||
+    typeof Reflect.get(officialSource, "label") !== "string" ||
+    typeof Reflect.get(officialSource, "url") !== "string" ||
+    typeof Reflect.get(officialSource, "destinationLabel") !== "string" ||
+    typeof Reflect.get(officialSource, "destinationAddress") !== "string"
   ) {
     throw new Error("Assistant response grounding metadata is invalid.");
   }
@@ -602,6 +658,7 @@ function validateAssistantResponseGrounding(grounding: unknown) {
   const required = Reflect.get(grounding, "required");
   const status = Reflect.get(grounding, "status");
   const place = Reflect.get(grounding, "place");
+  const officialSource = Reflect.get(grounding, "officialSource");
 
   if (provider !== "google_places" || typeof required !== "boolean" || typeof status !== "string") {
     throw new Error("Assistant response grounding metadata is invalid.");
@@ -612,6 +669,7 @@ function validateAssistantResponseGrounding(grounding: unknown) {
   }
 
   validateGroundingPlace(place);
+  validateGroundingOfficialSource(officialSource);
 }
 
 function parseAssistantGroundingMetadata(
@@ -626,6 +684,9 @@ function parseAssistantGroundingMetadata(
     provider: "google_places",
     required: Reflect.get(groundingObject, "required") as boolean,
     status: Reflect.get(groundingObject, "status") as AssistantGroundingStatus,
+    officialSource: parseAssistantGroundingOfficialSource(
+      Reflect.get(groundingObject, "officialSource"),
+    ),
     place: parseAssistantGroundedPlace(Reflect.get(groundingObject, "place")),
   };
 }

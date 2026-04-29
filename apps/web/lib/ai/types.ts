@@ -2,6 +2,7 @@ export type {
   AssistantCitation,
   AssistantGroundedPlace,
   AssistantGroundingMetadata,
+  AssistantGroundingOfficialSource,
   AssistantGroundingStatus,
   AssistantMode,
   AssistantRequest,
