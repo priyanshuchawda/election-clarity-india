@@ -1,6 +1,9 @@
 # Election Clarity India
 
-An India-focused election education assistant built with strong safety boundaries, official-source-backed guidance, Gemini-powered explanations, and Cloud Run deployment.
+An India-focused election education prototype for process clarity. The current
+app combines source-linked ECI seed records, guardrailed assistant responses,
+optional Gemini enhancement, and Cloud Run deployment controls documented in
+this repository.
 
 ![Deployment](https://img.shields.io/badge/deploy-Cloud%20Run-4285F4)
 ![Stack](https://img.shields.io/badge/stack-Next.js%20%2B%20TypeScript-blue)
@@ -8,7 +11,7 @@ An India-focused election education assistant built with strong safety boundarie
 ![Verification](https://img.shields.io/badge/verify-lint%20%2B%20tests%20%2B%20e2e-brightgreen)
 
 <p align="center">
-  <img src="apps/web/public/images/app-screenshot.png" alt="Election Clarity India — home page showing voter guide, election timeline, candidate explorer, and Gemini-powered assistant" width="800" />
+  <img src="apps/web/public/images/app-screenshot.png" alt="Election Clarity India — home page showing voter guide, election timeline, candidate explorer, and guardrailed assistant" width="800" />
 </p>
 
 ## Live App
@@ -18,26 +21,31 @@ https://election-clarity-india-1051094454693.us-central1.run.app
 ## Product Positioning
 
 Election Clarity India is designed for **process clarity**, not political
-persuasion. The product helps people understand election workflows, official
+persuasion. The product helps people understand election workflows,
 voter-service paths, candidate-record lookup, and recurring process myths in a
 way that stays source-aware and beginner-friendly.
 
+Current scope: this is a functional prototype with verified source links,
+normalized seed records, route/component tests, and deployment guardrails. It is
+not an official government service, not a complete election-data ingestion
+system, and not a substitute for checking the cited ECI services before acting.
+
 ## Challenge Requirement Mapping
 
-| Challenge requirement       | Product evidence                                                                                                                                                                                         |
-| --------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Election Process Education  | Guide, timeline, candidate-record, and simulator flows explain how registration checks, polling-day preparation, candidate affidavit lookup, counting/results awareness, and EVM/VVPAT myth checks work. |
-| Official-source grounding   | The source service cites ECI voter services, electoral search, candidate affidavit, Myth vs Reality, and the ECI home site rather than relying on unsourced model knowledge.                             |
-| Safety and neutrality       | The assistant refuses voting recommendations, party persuasion, candidate ranking, and campaign-style targeting.                                                                                         |
-| Accessibility and usability | The UI includes skip-link/reduced-motion support, accessible status regions, and Playwright + axe smoke coverage.                                                                                        |
-| Production readiness        | Cloud Run, App Check, rate limiting, security headers, PR discipline, smoke checks, and release-confidence docs are part of the delivery path.                                                           |
+| Challenge requirement       | Product evidence                                                                                                                                                                                                                                                                                |
+| --------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Election Process Education  | Guide, timeline, candidate-record, and simulator flows explain registration checks, polling-day preparation, candidate affidavit lookup, counting/results awareness, and EVM/VVPAT myth checks.                                                                                                 |
+| Official-source grounding   | The source service cites ECI voter services, electoral search, candidate affidavit, Myth vs Reality, and the ECI home site; coverage is intentionally limited to checked seed records and freshness metadata in `apps/web/data/official-source-freshness.json`.                                 |
+| Safety and neutrality       | The assistant refuses voting recommendations, party persuasion, candidate ranking, and campaign-style targeting through deterministic safety paths before optional model enhancement.                                                                                                           |
+| Accessibility and usability | The UI includes skip-link/reduced-motion support, accessible status regions, Playwright + axe smoke coverage, and documented structured usability reviews in [docs/usability-validation.md](./docs/usability-validation.md).                                                                    |
+| Production readiness        | Cloud Run, App Check, rate limiting, security headers, PR discipline, smoke checks, and release-confidence docs are present; remaining release gates and residual risks are tracked in [docs/release-confidence.md](./docs/release-confidence.md) and [docs/qa-report.md](./docs/qa-report.md). |
 
 Assumptions: the prototype focuses on **Election Process Education** for India
 and intentionally avoids legal advice, official government status, and any
 recommendation about who to vote for. Users must verify time-sensitive actions
 through the cited official sources before acting.
 
-## What It Does
+## Current Implementation
 
 The app helps users understand:
 
@@ -49,16 +57,40 @@ The app helps users understand:
 
 This project does not recommend who to vote for and does not generate persuasive political advice.
 
-## Core Capabilities
+## Current Limitations
+
+- official data coverage is a small, curated seed set rather than full live
+  national ingestion
+- freshness checks prove source reachability and metadata for the current seed
+  registry, not complete ECI data parity
+- Gemini enhancement is optional; deterministic/template responses remain the
+  safe fallback when a live model key is unavailable
+- Google Maps/Places is navigation augmentation only after an official
+  destination is established
+- Cloud Run deployment is documented and supported by release checks, but each
+  production promotion still depends on the release gate evidence in
+  [docs/release-confidence.md](./docs/release-confidence.md)
+
+## Implemented Capabilities
 
 - first-time voter guide tied to official source references
-- election lifecycle/timeline view for targeted MVP process stages
-- candidate-record explorer that points directly to official source surfaces
+- election timeline tracker for the currently loaded official timeline records
+- candidate-record explorer over the currently loaded official candidate records
 - simulator for common voter-process questions
 - polling-location helper that generates a Google Maps navigation link only after the user confirms the official destination in ECI tools
-- Gemini-assisted explanation layer with explicit runtime metadata
+- Gemini-assisted explanation layer with explicit runtime metadata when configured
 - refusal path for recommendation and persuasion requests
-- Cloud Run deployment with smoke-check and observability support
+- Cloud Run deployment workflow with smoke-check and observability support
+
+## Roadmap Work
+
+- expand official election data ingestion beyond the current seed registry
+- add deeper Google Services integration only within the documented
+  source-linkage boundary in [docs/google-services-scope.md](./docs/google-services-scope.md)
+- close structured usability follow-ups from [docs/usability-validation.md](./docs/usability-validation.md)
+- keep production claims tied to [docs/qa-report.md](./docs/qa-report.md),
+  [docs/security-review.md](./docs/security-review.md), and
+  [docs/release-confidence.md](./docs/release-confidence.md)
 
 ## Stack
 
@@ -70,7 +102,13 @@ This project does not recommend who to vote for and does not generate persuasive
 
 Google-services limit for the current prototype:
 
-- Google Maps is used only as a navigation helper after the user already has an official polling-station or election-office destination from ECI sources
+- Gemini can enhance deterministic assistant drafts but does not replace the
+  source-linked base response
+- Google Maps/Places is used only as a navigation helper after the user already
+  has an official polling-station or election-office destination from ECI
+  sources
+- Firebase App Check is client-integrity evidence for public assistant requests,
+  not voter identity or civic eligibility
 
 ## Getting Started
 
@@ -122,8 +160,8 @@ The app will be available at [http://localhost:3000](http://localhost:3000).
 - frontend: Next.js App Router
 - server: API routes + assistant orchestration
 - runtime policy: dedicated Gemini model/fallback layer
-- source layer: normalized official India election source service
-- deployment: Cloud Run + Secret Manager-backed Gemini key
+- source layer: normalized official India election seed service with freshness metadata
+- deployment: Cloud Run + Secret Manager-backed Gemini and Maps/Places keys
 
 ### System Diagram
 

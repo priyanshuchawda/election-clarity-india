@@ -37,6 +37,27 @@ describe("expanded README", () => {
     expect(readme).toContain("## Contributing");
   });
 
+  it("separates implemented capability from limitations and roadmap work", () => {
+    expect(readme).toContain("education prototype");
+    expect(readme).not.toContain(
+      "official-source-backed guidance, Gemini-powered explanations, and Cloud Run deployment",
+    );
+
+    const implementation = getSection("Current Implementation");
+    const limitations = getSection("Current Limitations");
+    const roadmap = getSection("Roadmap Work");
+    const architecture = getSection("Architecture");
+
+    expect(implementation).toContain("electoral roll checks");
+    expect(limitations).toContain("small, curated seed set");
+    expect(limitations).toContain("not complete ECI data parity");
+    expect(limitations).toContain("Gemini enhancement is optional");
+    expect(limitations).toContain("[docs/release-confidence.md](./docs/release-confidence.md)");
+    expect(roadmap).toContain("expand official election data ingestion");
+    expect(roadmap).toContain("[docs/qa-report.md](./docs/qa-report.md)");
+    expect(architecture).toContain("seed service with freshness metadata");
+  });
+
   it("maps challenge requirements to concrete product evidence and assumptions", () => {
     const section = getSection("Challenge Requirement Mapping");
     const rows = parseTableRows(section);
@@ -63,6 +84,15 @@ describe("expanded README", () => {
     );
     expect(evidenceByRequirement.get("Official-source grounding")).toMatch(/ECI|official/i);
     expect(evidenceByRequirement.get("Safety and neutrality")).toMatch(/refuses|persuasion/i);
+    expect(evidenceByRequirement.get("Official-source grounding")).toContain(
+      "apps/web/data/official-source-freshness.json",
+    );
+    expect(evidenceByRequirement.get("Production readiness")).toContain(
+      "[docs/release-confidence.md](./docs/release-confidence.md)",
+    );
+    expect(evidenceByRequirement.get("Production readiness")).toContain(
+      "[docs/qa-report.md](./docs/qa-report.md)",
+    );
 
     expect(section).toMatch(/Assumptions:.*Election Process Education/i);
     expect(section).toMatch(/avoids legal advice/i);
