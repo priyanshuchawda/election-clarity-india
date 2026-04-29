@@ -42,6 +42,17 @@ describe("official election dataset", () => {
     );
   });
 
+  it("exposes official timeline records through the shared election dataset", () => {
+    const officialElectionDataset = getOfficialElectionDataset();
+
+    expect(officialElectionDataset.timelineRecords.length).toBeGreaterThan(5);
+    expect(officialElectionDataset.timelineRecords[0]).toMatchObject({
+      electionId: "lok-sabha-2024",
+      sourceLabel: "ECI Press Note 23, General Elections 2024",
+      freshnessStatus: "verified",
+    });
+  });
+
   it("can update selected resource freshness without mutating others", () => {
     const updatedRegistry = updateFreshnessRegistry(["eci-home"], "2026-05-01");
     const resources = normalizeOfficialResources(updatedRegistry);

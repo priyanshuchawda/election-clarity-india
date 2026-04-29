@@ -88,4 +88,55 @@ describe("assistant content boundary", () => {
     expect(response.title).toContain("which election task");
     expect(response.steps[0]).toContain("one concrete task");
   });
+
+  it("answers timeline questions from official timeline records", () => {
+    const response = buildBaseAssistantResponse({
+      contractVersion: "2",
+      question: "When did Varanasi vote?",
+      intent: "timeline",
+      timelineContext: {
+        stateOrUt: "Uttar Pradesh",
+        constituency: "Varanasi",
+      },
+    });
+
+    expect(response.mode).toBe("timeline");
+    expect(response.title).toContain("Varanasi, Uttar Pradesh");
+    expect(response.steps.join(" ")).toContain("1 June 2024");
+    expect(response.steps.join(" ")).toContain("last verified 2026-04-29");
+    expect(response.citations.map((citation) => citation.label)).toEqual(
+      expect.arrayContaining([
+        "ECI Press Note 23, General Elections 2024",
+        "ECI Lok Sabha Election Results 2024",
+      ]),
+    );
+  });
+
+  it("asks for jurisdiction before local timeline lookup", () => {
+    const response = buildBaseAssistantResponse({
+      contractVersion: "2",
+      question: "What is my constituency polling date?",
+      intent: "timeline",
+    });
+
+    expect(response.mode).toBe("timeline");
+    expect(response.title).toContain("Share your state");
+    expect(response.steps[0]).toContain("state or UT");
+  });
+
+  it("surfaces no-data jurisdictions in timeline answers", () => {
+    const response = buildBaseAssistantResponse({
+      contractVersion: "2",
+      question: "Show the election timeline for my state.",
+      intent: "timeline",
+      timelineContext: {
+        stateOrUt: "Goa",
+      },
+    });
+
+    expect(response.mode).toBe("timeline");
+    expect(response.title).toContain("No loaded official timeline");
+    expect(response.summary).toContain("No verified timeline record is loaded for Goa");
+    expect(response.safetyNotice).toContain("degrade visibly");
+  });
 });

@@ -80,6 +80,38 @@ export interface OfficialTimelineStage {
   sourceResourceIds: string[];
 }
 
+export type OfficialTimelineStatus = "completed" | "current" | "upcoming";
+export type OfficialTimelineFreshnessStatus = "verified" | "stale" | "unavailable";
+
+export interface OfficialTimelineRecord {
+  id: string;
+  electionId: string;
+  electionName: string;
+  electionLevel: "national" | "state" | "local";
+  stateOrUt?: string;
+  constituency?: string;
+  phaseCode:
+    | "announcement"
+    | "notification"
+    | "nomination"
+    | "scrutiny"
+    | "withdrawal"
+    | "polling"
+    | "counting"
+    | "results";
+  phaseName: string;
+  dateLabel: string;
+  startDate: string;
+  endDate?: string;
+  status: OfficialTimelineStatus;
+  summary: string;
+  sourceLabel: string;
+  sourceUrl: string;
+  lastVerifiedAt: string;
+  freshnessStatus: OfficialTimelineFreshnessStatus;
+  freshnessReason: string;
+}
+
 export interface CandidateSourceGuide {
   title: string;
   description: string;
@@ -94,5 +126,6 @@ export interface OfficialElectionDataset {
   resources: OfficialResource[];
   guideSections: OfficialGuideSection[];
   lifecycleStages: OfficialTimelineStage[];
+  timelineRecords: OfficialTimelineRecord[];
   candidateGuides: CandidateSourceGuide[];
 }

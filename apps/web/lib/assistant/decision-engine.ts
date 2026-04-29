@@ -1,5 +1,9 @@
 import type { AssistantCitation, AssistantMode, AssistantRequest } from "@/lib/ai/types";
 import { getOfficialElectionDataset, getOfficialResourceById } from "@/lib/election/source-service";
+import {
+  resolveOfficialTimelineRecords,
+  type OfficialTimelineResolution,
+} from "@/lib/election/timeline-records";
 import type { OfficialElectionDataset } from "@/lib/election/types";
 
 type DeterministicDecisionKind =
@@ -188,6 +192,18 @@ const localPollingLookupTerms = [
   "where poll",
 ];
 
+const localTimelineLookupTerms = [
+  "my constituency",
+  "my seat",
+  "my state",
+  "when do i vote",
+  "when is voting",
+  "when is polling",
+  "polling date",
+  "voting date",
+  "constituency vote",
+];
+
 function toCitations(resourceIds: string[]): AssistantCitation[] {
   return resourceIds
     .map((resourceId) => getOfficialResourceById(resourceId))
@@ -264,23 +280,113 @@ function collectTermMatches(text: string, terms: string[]) {
   });
 }
 
+function uniqueCitations(citations: AssistantCitation[]) {
+  return Array.from(
+    new Map(citations.map((citation) => [citation.url.trim().toLowerCase(), citation])).values(),
+  );
+}
+
+function timelineRecordsToCitations(resolution: OfficialTimelineResolution): AssistantCitation[] {
+  const recordCitations = [...resolution.records, ...resolution.fallbackRecords].map((record) => ({
+    label: record.sourceLabel,
+    url: record.sourceUrl,
+  }));
+
+  return uniqueCitations(recordCitations.length > 0 ? recordCitations : toCitations(["eci-home"]));
+}
+
+function needsTimelineJurisdictionContext(request: AssistantRequest) {
+  if (collectTermMatches(request.question, localTimelineLookupTerms).length === 0) {
+    return false;
+  }
+
+  return !request.timelineContext?.stateOrUt && !request.timelineContext?.constituency;
+}
+
+function buildTimelineRecordStep(record: OfficialTimelineResolution["records"][number]) {
+  return `${record.dateLabel} — ${record.phaseName} (${record.status}): ${record.summary} Source: ${record.sourceLabel}; last verified ${record.lastVerifiedAt}; freshness ${record.freshnessStatus}.`;
+}
+
 function buildTimelineDecision(
   officialElectionDataset: OfficialElectionDataset,
+  request: AssistantRequest,
 ): DeterministicAssistantDecision {
+  if (needsTimelineJurisdictionContext(request)) {
+    const nationalResolution = resolveOfficialTimelineRecords(
+      { electionId: "lok-sabha-2024" },
+      officialElectionDataset.timelineRecords,
+    );
+
+    return {
+      kind: "timeline",
+      mode: "timeline",
+      title: "Share your state or constituency for local timeline dates",
+      summary:
+        "Local timeline questions need jurisdiction before the assistant can safely identify polling or result dates.",
+      steps: [
+        "Tell me the state or UT, and add the constituency when the question depends on a specific seat.",
+        "Until then, use the national schedule below only as a broad reference, not as your local polling date.",
+        ...nationalResolution.records.slice(0, 3).map(buildTimelineRecordStep),
+      ],
+      citations: timelineRecordsToCitations(nationalResolution),
+      safetyNotice:
+        "Timeline guidance must stay tied to the official jurisdiction record instead of guessing local dates.",
+    };
+  }
+
+  const resolution = resolveOfficialTimelineRecords(
+    {
+      electionId: "lok-sabha-2024",
+      stateOrUt: request.timelineContext?.stateOrUt,
+      constituency: request.timelineContext?.constituency,
+    },
+    officialElectionDataset.timelineRecords,
+  );
+
+  if (resolution.status === "missing_jurisdiction") {
+    return {
+      kind: "timeline",
+      mode: "timeline",
+      title: "Add state or UT for constituency timeline lookup",
+      summary: resolution.message,
+      steps: [
+        "Share both state or UT and constituency before relying on a seat-level timeline.",
+        ...resolution.fallbackRecords.slice(0, 3).map(buildTimelineRecordStep),
+      ],
+      citations: timelineRecordsToCitations(resolution),
+      safetyNotice:
+        "Timeline guidance must stay tied to the official jurisdiction record instead of guessing local dates.",
+    };
+  }
+
+  if (resolution.status === "no_data") {
+    return {
+      kind: "timeline",
+      mode: "timeline",
+      title: "No loaded official timeline for that jurisdiction",
+      summary: resolution.message,
+      steps: [
+        "Use the cited ECI schedule source before acting on local dates.",
+        "Try a nearby official jurisdiction label only if it matches the state or constituency name exactly.",
+        ...resolution.fallbackRecords.slice(0, 3).map(buildTimelineRecordStep),
+      ],
+      citations: timelineRecordsToCitations(resolution),
+      safetyNotice:
+        "No-data timeline states should degrade visibly instead of inventing local election dates.",
+    };
+  }
+
   return {
     kind: "timeline",
     mode: "timeline",
-    title: "Current election timeline view",
-    summary:
-      "This response explains the official process map and keeps the guidance tied to retrieved process milestones.",
-    steps: officialElectionDataset.lifecycleStages.map(
-      (stage) => `${stage.label}: ${stage.details}`,
-    ),
-    citations: toCitations(
-      officialElectionDataset.lifecycleStages.flatMap((stage) => stage.sourceResourceIds),
-    ),
+    title: resolution.requestedJurisdiction
+      ? `Official timeline for ${resolution.requestedJurisdiction}`
+      : "Official national election timeline",
+    summary: `${resolution.message} Freshness: ${resolution.freshnessStatus}.`,
+    steps: resolution.records.map(buildTimelineRecordStep),
+    citations: timelineRecordsToCitations(resolution),
     safetyNotice:
-      "Timeline answers are grounded in retrieved official source records for the targeted MVP flow.",
+      "Timeline answers are grounded in retrieved official schedule and result records.",
   };
 }
 
@@ -783,7 +889,7 @@ export function buildDeterministicAssistantDecision(
 ): DeterministicAssistantDecision {
   const kind = inferDecisionKind(request);
   const builders: Record<DeterministicDecisionKind, () => DeterministicAssistantDecision> = {
-    timeline: () => buildTimelineDecision(officialElectionDataset),
+    timeline: () => buildTimelineDecision(officialElectionDataset, request),
     candidate_record: () => buildCandidateDecision(officialElectionDataset),
     myth_check: () => buildMythDecision(),
     eligibility_steps: () => buildEligibilityDecision(officialElectionDataset),
