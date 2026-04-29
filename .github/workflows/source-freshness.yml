@@ -1,0 +1,34 @@
+name: Official Source Freshness
+
+on:
+  schedule:
+    - cron: "35 2 * * *"
+  workflow_dispatch:
+
+concurrency:
+  group: source-freshness-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  verify-official-sources:
+    name: Verify Official Sources
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v4
+        with:
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version-file: ".nvmrc"
+          cache: pnpm
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Check official source freshness evidence
+        run: pnpm sources:check
