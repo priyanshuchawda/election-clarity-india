@@ -4,16 +4,25 @@ import {
   resetAssistantRateLimiterForTests,
 } from "@/lib/assistant/request-guards";
 import { resetValidatedRuntimeEnvironmentForTests } from "@/lib/config/runtime-env";
+import { createHmac } from "node:crypto";
 
 describe("assistant request guards", () => {
   const envSnapshot = {
     maxBodyBytes: process.env.ASSISTANT_MAX_BODY_BYTES,
     rateLimitMaxRequests: process.env.ASSISTANT_RATE_LIMIT_MAX_REQUESTS,
+    trustProxy: process.env.TRUST_PROXY,
+    edgeClientIpHeader: process.env.EDGE_CLIENT_IP_HEADER,
+    edgeClientIpSignatureHeader: process.env.EDGE_CLIENT_IP_SIGNATURE_HEADER,
+    edgeClientIpSignatureSecret: process.env.EDGE_CLIENT_IP_SIGNATURE_SECRET,
   };
 
   afterEach(() => {
     process.env.ASSISTANT_MAX_BODY_BYTES = envSnapshot.maxBodyBytes;
     process.env.ASSISTANT_RATE_LIMIT_MAX_REQUESTS = envSnapshot.rateLimitMaxRequests;
+    process.env.TRUST_PROXY = envSnapshot.trustProxy;
+    process.env.EDGE_CLIENT_IP_HEADER = envSnapshot.edgeClientIpHeader;
+    process.env.EDGE_CLIENT_IP_SIGNATURE_HEADER = envSnapshot.edgeClientIpSignatureHeader;
+    process.env.EDGE_CLIENT_IP_SIGNATURE_SECRET = envSnapshot.edgeClientIpSignatureSecret;
     resetAssistantRateLimiterForTests();
     resetValidatedRuntimeEnvironmentForTests();
   });
@@ -86,19 +95,97 @@ describe("assistant request guards", () => {
     });
   });
 
-  it("rate limits repeated calls from the same forwarded client", async () => {
-    const request = new Request("http://localhost/api/assistant", {
+  function signClientIp(clientIp: string, secret: string) {
+    return createHmac("sha256", secret).update(clientIp).digest("hex");
+  }
+
+  it("does not trust spoofable forwarded client headers by default", async () => {
+    process.env.ASSISTANT_RATE_LIMIT_MAX_REQUESTS = "1";
+    process.env.TRUST_PROXY = "false";
+    resetValidatedRuntimeEnvironmentForTests();
+
+    const firstRequest = new Request("http://localhost/api/assistant", {
       method: "POST",
       headers: {
         "x-forwarded-for": "10.0.0.1",
       },
     });
+    const spoofedSecondRequest = new Request("http://localhost/api/assistant", {
+      method: "POST",
+      headers: {
+        "x-forwarded-for": "10.0.0.2",
+      },
+    });
 
-    for (let index = 0; index < 30; index += 1) {
-      await expect(assertAssistantRateLimit(request)).resolves.toBeTruthy();
-    }
+    await expect(assertAssistantRateLimit(firstRequest)).resolves.toBeTruthy();
 
-    await expect(assertAssistantRateLimit(request)).rejects.toMatchObject({
+    await expect(assertAssistantRateLimit(spoofedSecondRequest)).rejects.toMatchObject({
+      statusCode: 429,
+      code: "rate_limited",
+    });
+  });
+
+  it("uses forwarded client IPs only when trusted proxy mode is enabled", async () => {
+    process.env.ASSISTANT_RATE_LIMIT_MAX_REQUESTS = "1";
+    process.env.TRUST_PROXY = "true";
+    resetValidatedRuntimeEnvironmentForTests();
+
+    const firstClientRequest = new Request("http://localhost/api/assistant", {
+      method: "POST",
+      headers: {
+        "x-forwarded-for": "10.0.0.1",
+      },
+    });
+    const secondClientRequest = new Request("http://localhost/api/assistant", {
+      method: "POST",
+      headers: {
+        "x-forwarded-for": "10.0.0.2",
+      },
+    });
+
+    await expect(assertAssistantRateLimit(firstClientRequest)).resolves.toBeTruthy();
+    await expect(assertAssistantRateLimit(secondClientRequest)).resolves.toBeTruthy();
+    await expect(assertAssistantRateLimit(firstClientRequest)).rejects.toMatchObject({
+      statusCode: 429,
+      code: "rate_limited",
+    });
+  });
+
+  it("uses signed edge client metadata when configured", async () => {
+    const secret = "test-edge-secret";
+    process.env.ASSISTANT_RATE_LIMIT_MAX_REQUESTS = "1";
+    process.env.TRUST_PROXY = "false";
+    process.env.EDGE_CLIENT_IP_HEADER = "x-edge-client-ip";
+    process.env.EDGE_CLIENT_IP_SIGNATURE_HEADER = "x-edge-client-ip-signature";
+    process.env.EDGE_CLIENT_IP_SIGNATURE_SECRET = secret;
+    resetValidatedRuntimeEnvironmentForTests();
+
+    const firstClientRequest = new Request("http://localhost/api/assistant", {
+      method: "POST",
+      headers: {
+        "x-edge-client-ip": "203.0.113.1",
+        "x-edge-client-ip-signature": signClientIp("203.0.113.1", secret),
+      },
+    });
+    const secondClientRequest = new Request("http://localhost/api/assistant", {
+      method: "POST",
+      headers: {
+        "x-edge-client-ip": "203.0.113.2",
+        "x-edge-client-ip-signature": signClientIp("203.0.113.2", secret),
+      },
+    });
+    const spoofedSignatureRequest = new Request("http://localhost/api/assistant", {
+      method: "POST",
+      headers: {
+        "x-edge-client-ip": "203.0.113.3",
+        "x-edge-client-ip-signature": signClientIp("203.0.113.2", secret),
+      },
+    });
+
+    await expect(assertAssistantRateLimit(firstClientRequest)).resolves.toBeTruthy();
+    await expect(assertAssistantRateLimit(secondClientRequest)).resolves.toBeTruthy();
+    await expect(assertAssistantRateLimit(spoofedSignatureRequest)).resolves.toBeTruthy();
+    await expect(assertAssistantRateLimit(spoofedSignatureRequest)).rejects.toMatchObject({
       statusCode: 429,
       code: "rate_limited",
     });
@@ -106,6 +193,7 @@ describe("assistant request guards", () => {
 
   it("uses the configured rate-limit max from env", async () => {
     process.env.ASSISTANT_RATE_LIMIT_MAX_REQUESTS = "2";
+    process.env.TRUST_PROXY = "true";
     resetValidatedRuntimeEnvironmentForTests();
 
     const request = new Request("http://localhost/api/assistant", {

@@ -1,6 +1,6 @@
 import { AssistantRouteError } from "@/lib/assistant/request-guards";
 import { getValidatedRuntimeEnvironment } from "@/lib/config/runtime-env";
-import { readFirstHeaderValue } from "@/lib/security/request-utils";
+import { getClientIdentity } from "@/lib/security/client-identity";
 
 type RateLimitBucket = "assistant" | "operator";
 
@@ -31,22 +31,6 @@ const REDIS_RATE_LIMIT_LUA_SCRIPT = `
 const MS_PER_SECOND = 1000;
 const REDIS_EVAL_RESULT_COUNTER_INDEX = 0;
 const REDIS_EVAL_RESULT_TTL_INDEX = 1;
-
-function getClientKey(request: Request) {
-  const forwardedFor = readFirstHeaderValue(request, "x-forwarded-for");
-
-  if (forwardedFor) {
-    return forwardedFor;
-  }
-
-  const realIp = readFirstHeaderValue(request, "x-real-ip");
-
-  if (realIp) {
-    return realIp;
-  }
-
-  return "unknown-client";
-}
 
 function getRateLimitPolicy(bucket: RateLimitBucket) {
   const runtimeEnvironment = getValidatedRuntimeEnvironment();
@@ -301,7 +285,7 @@ function throwRateLimitedError(bucket: RateLimitBucket, headers: RateLimitHeader
 
 export async function assertRateLimit(bucket: RateLimitBucket, request: Request) {
   const now = Date.now();
-  const clientKey = getClientKey(request);
+  const clientKey = getClientIdentity(request).key;
   const state = await consumeRateLimitState({
     bucket,
     clientKey,

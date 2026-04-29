@@ -4,6 +4,11 @@ export interface RuntimeEnvironment {
   allowedOrigins: string[];
   trustedProxy: boolean;
   publicOrigin: string | null;
+  clientIdentity: {
+    edgeClientIpHeader: string | null;
+    edgeClientIpSignatureHeader: string | null;
+    edgeClientIpSignatureSecret: string | null;
+  };
   rateLimit: {
     redisRestUrl: string | null;
     redisRestToken: string | null;
@@ -183,12 +188,17 @@ export function getRuntimeEnvironment(): RuntimeEnvironment {
     appEnv,
     geminiApiKey: normalizeOptionalValue(process.env.GEMINI_API_KEY),
     allowedOrigins: parseCsvEnvValue(process.env.ALLOWED_ORIGINS),
-    trustedProxy: parseBooleanEnvValue(
-      process.env.TRUST_PROXY,
-      appEnv === "production",
-      "TRUST_PROXY",
-    ),
+    trustedProxy: parseBooleanEnvValue(process.env.TRUST_PROXY, false, "TRUST_PROXY"),
     publicOrigin: normalizeOptionalValue(process.env.PUBLIC_ORIGIN),
+    clientIdentity: {
+      edgeClientIpHeader: normalizeOptionalValue(process.env.EDGE_CLIENT_IP_HEADER),
+      edgeClientIpSignatureHeader: normalizeOptionalValue(
+        process.env.EDGE_CLIENT_IP_SIGNATURE_HEADER,
+      ),
+      edgeClientIpSignatureSecret: normalizeOptionalValue(
+        process.env.EDGE_CLIENT_IP_SIGNATURE_SECRET,
+      ),
+    },
     rateLimit: {
       redisRestUrl: normalizeOptionalValue(process.env.REDIS_REST_URL),
       redisRestToken: normalizeOptionalValue(process.env.REDIS_REST_TOKEN),
