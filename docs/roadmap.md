@@ -6,6 +6,12 @@
 
 An India-only election education assistant focused on process clarity, timeline visibility, scenario guidance, and official candidate information.
 
+## Current Status
+
+Early mock-data milestones are historical bootstrap notes. The current implementation uses
+curated official ECI seed records, freshness metadata, source-grounded assistant responses,
+and Cloud Run release evidence; remaining roadmap work expands coverage and hardens operations.
+
 ## Guardrails
 
 - Official election sources are the source of truth.
@@ -31,11 +37,11 @@ An India-only election education assistant focused on process clarity, timeline 
 - establish CI checks
 - GitHub issue: `#2`
 
-### Phase 2: Mock Data Foundation
+### Phase 2: Historical Data Foundation
 
 - design schema for elections, stages, constituencies, candidates, and citations
-- add mock India election data for development
-- render the first timeline and candidate pages from mock data
+- add initial development fixtures, later superseded by curated official seed records
+- render the first timeline and candidate pages before source-backed records were added
 - GitHub issue: `#3`
 
 ### Phase 3: Assistant Core
@@ -43,7 +49,7 @@ An India-only election education assistant focused on process clarity, timeline 
 - add safety classifier and structured response schemas
 - integrate Gemini with environment-based configuration
 - add `.env.example` when Gemini integration starts
-- build scenario simulator against mock data first
+- build the scenario simulator, now backed by source-grounded deterministic responses before optional Gemini enhancement
 - GitHub issue: `#4`
 
 ### Phase 4: Real India Data Integration
