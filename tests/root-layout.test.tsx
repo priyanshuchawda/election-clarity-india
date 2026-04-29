@@ -6,10 +6,14 @@ vi.mock("next/font/google", () => ({
   Newsreader: () => ({ variable: "font-newsreader" }),
 }));
 
+vi.mock("next/server", () => ({
+  connection: vi.fn().mockResolvedValue(undefined),
+}));
+
 describe("Root layout", () => {
   it("provides a skip link that targets the main content container", async () => {
     const { default: RootLayout } = await import("@/app/layout");
-    const markup = renderToStaticMarkup(RootLayout({ children: <div>Page content</div> }));
+    const markup = renderToStaticMarkup(await RootLayout({ children: <div>Page content</div> }));
     const document = new DOMParser().parseFromString(`<!doctype html>${markup}`, "text/html");
 
     const skipLink = document.querySelector('a[href="#main-content"]');

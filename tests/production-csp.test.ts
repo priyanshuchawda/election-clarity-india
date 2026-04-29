@@ -1,0 +1,49 @@
+import nextConfig from "../apps/web/next.config";
+import { buildContentSecurityPolicy, config as proxyConfig } from "../apps/web/proxy";
+
+describe("production content security policy", () => {
+  it("uses nonces without inline or eval allowances in production", () => {
+    const csp = buildContentSecurityPolicy("test-nonce", "production");
+
+    expect(csp).toContain("script-src 'self' 'nonce-test-nonce' 'strict-dynamic'");
+    expect(csp).toContain("style-src 'self' 'nonce-test-nonce' https://fonts.googleapis.com");
+    expect(csp).not.toContain("'unsafe-inline'");
+    expect(csp).not.toContain("'unsafe-eval'");
+  });
+
+  it("keeps development-only eval and style relaxation out of production", () => {
+    const developmentCsp = buildContentSecurityPolicy("test-nonce", "development");
+
+    expect(developmentCsp).toContain("'unsafe-eval'");
+    expect(developmentCsp).toContain("'unsafe-inline'");
+  });
+
+  it("keeps Firebase and Google domains explicit and minimal", () => {
+    const csp = buildContentSecurityPolicy("test-nonce", "production");
+
+    expect(csp).toContain("https://firebaseinstallations.googleapis.com");
+    expect(csp).toContain("https://firebaseappcheck.googleapis.com");
+    expect(csp).toContain("https://firebaseremoteconfig.googleapis.com");
+    expect(csp).toContain("https://www.google-analytics.com");
+    expect(csp).toContain("https://www.gstatic.com");
+    expect(csp).toContain("https://www.google.com");
+    expect(csp).not.toContain("https://*.googleapis.com");
+    expect(csp).not.toContain("https://*.firebaseapp.com");
+  });
+
+  it("moves page CSP out of static next config headers", async () => {
+    const headerRules = nextConfig.headers ? await nextConfig.headers() : [];
+    const staticCspHeaders = headerRules.flatMap((rule) =>
+      rule.headers.filter((header) => header.key.toLowerCase() === "content-security-policy"),
+    );
+
+    expect(staticCspHeaders).toEqual([]);
+    expect(proxyConfig.matcher).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({
+          source: expect.stringContaining("_next/static"),
+        }),
+      ]),
+    );
+  });
+});
