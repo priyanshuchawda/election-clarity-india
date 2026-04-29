@@ -69,6 +69,11 @@ Cloud Run should receive:
 - `APP_CHECK_REQUIRED=true` for production assistant API protection
 - `APP_CHECK_SMOKE_TOKEN` available to release smoke checks when App Check is enforced
 
+Production treats Redis-compatible rate limiting as mandatory for public
+endpoints. `REDIS_RATE_LIMIT_REQUIRED=false` is ignored in production; missing
+or unavailable Redis REST configuration causes public requests to fail closed
+with `rate_limit_unavailable` rather than falling back to per-instance memory.
+
 The GitHub release workflow also expects repository configuration for:
 
 - secret: `GCP_WORKLOAD_IDENTITY_PROVIDER`

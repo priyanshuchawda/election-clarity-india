@@ -44,9 +44,12 @@ and shared response security headers.
 Rate limiting supports two backends:
 
 - Redis REST backend (`REDIS_REST_URL` + `REDIS_REST_TOKEN`) for multi-instance consistency
-- in-memory fallback for local/dev use when Redis is optional
+- in-memory fallback for local/dev use only when Redis is optional
 
-Redis can be required by setting `REDIS_RATE_LIMIT_REQUIRED=true`.
+Production always requires the Redis-compatible backend for public endpoints,
+even if `REDIS_RATE_LIMIT_REQUIRED=false` is supplied. Non-production
+environments can opt into the same fail-closed behavior by setting
+`REDIS_RATE_LIMIT_REQUIRED=true`.
 
 Google Places grounding for polling guidance is optional and can be enabled with
 `GOOGLE_MAPS_API_KEY` (or `GOOGLE_PLACES_API_KEY`).

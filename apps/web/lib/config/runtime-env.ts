@@ -168,11 +168,12 @@ function resolveOperatorRequestPolicy() {
 
 export function getRuntimeEnvironment(): RuntimeEnvironment {
   const appEnv = resolveAppEnv();
-  const redisRequired = parseBooleanEnvValue(
+  const redisRequiredOverride = parseBooleanEnvValue(
     process.env.REDIS_RATE_LIMIT_REQUIRED,
-    appEnv === "production",
+    false,
     "REDIS_RATE_LIMIT_REQUIRED",
   );
+  const redisRequired = appEnv === "production" || redisRequiredOverride;
   const operatorAuthRequired = parseBooleanEnvValue(
     process.env.FIREBASE_AUTH_REQUIRED,
     false,

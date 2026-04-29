@@ -25,6 +25,17 @@ export function sanitizeAssistantError(error: unknown) {
     };
   }
 
+  if (
+    error instanceof Error &&
+    /REDIS_RATE_LIMIT_REQUIRED|REDIS_REST_URL|REDIS_REST_TOKEN/i.test(error.message)
+  ) {
+    return {
+      statusCode: 503,
+      code: "rate_limit_unavailable",
+      message: "Rate limit backend is unavailable.",
+    };
+  }
+
   if (error instanceof ZodError) {
     return {
       statusCode: 400,

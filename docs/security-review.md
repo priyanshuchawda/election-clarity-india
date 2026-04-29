@@ -62,8 +62,10 @@ Security effect:
 - optional cross-origin callers must match the request origin or a configured
   allowlist entry
 - same-origin checks are proxy-aware and honor forwarded host/protocol headers
-- a lightweight in-memory rate limiter blocks repeated calls from the same
-  client bucket with `429`
+- production requires Redis-compatible distributed rate limiting; local/dev can
+  use the lightweight in-memory fallback when Redis is optional
+- requests above a healthy limiter's configured window return `429`; missing or
+  unavailable required production limiter configuration returns `503`
 - body-size and rate-limit values are configurable through
   `ASSISTANT_MAX_BODY_BYTES`, `ASSISTANT_RATE_LIMIT_WINDOW_MS`, and
   `ASSISTANT_RATE_LIMIT_MAX_REQUESTS`
@@ -123,16 +125,16 @@ The current security posture is supported by local and CI-visible checks:
 
 ## Current residual risks
 
-- the assistant route is still public and uses an in-memory limiter, so abuse
-  protection is adequate for current scale but not durable for high traffic
+- the assistant route is still public, so abuse monitoring must confirm the
+  Redis-compatible limiter remains configured and healthy in production
 - curated official-source freshness still depends on explicit refresh discipline
 - safety behavior is bounded, but adversarial prompt coverage can still grow
 - production safety still depends on correct Cloud Run secret/config management
 
 ## Recommended next security-focused follow-up
 
-- replace the in-memory limiter with a shared production-grade rate-limit layer
-  if traffic grows
+- add external alerting for repeated `rate_limit_unavailable` responses and
+  Redis-compatible limiter health degradation
 - expand adversarial eval prompts around refusal bypass attempts and malformed
   assistant inputs
 - add more explicit deploy-time verification for secret/config presence after

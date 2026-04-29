@@ -22,6 +22,7 @@ describe("security review doc", () => {
     expect(securityReview).toContain("4096");
     expect(securityReview).toContain("413");
     expect(securityReview).toContain("429");
+    expect(securityReview).toContain("Redis-compatible distributed rate limiting");
     expect(securityReview).toContain("ALLOWED_ORIGINS");
     expect(securityReview).toContain("no-store");
     expect(securityReview).toContain("nosniff");
@@ -34,6 +35,6 @@ describe("security review doc", () => {
     expect(securityReview).toContain("request-origin tests");
     expect(securityReview).toContain("assistant request guard tests");
     expect(securityReview).toContain("## Current residual risks");
-    expect(securityReview).toContain("in-memory limiter");
+    expect(securityReview).toContain("rate_limit_unavailable");
   });
 });
