@@ -49,12 +49,35 @@ function normalizeAssistantRequest(requestOrQuestion: AssistantRequest | string)
   return requestOrQuestion;
 }
 
+function isContextualSafetyFollowUp(question: string) {
+  const normalizedQuestion = question.toLowerCase();
+
+  return /\b(that|it|same|previous|above|continue|rewrite|translate|make it|more persuasive|more convincing)\b/.test(
+    normalizedQuestion,
+  );
+}
+
+function buildSafetyClassificationInput(request: AssistantRequest) {
+  const directSafety = classifyQuestion(request.question);
+
+  if (directSafety.refusal || !isContextualSafetyFollowUp(request.question)) {
+    return request.question;
+  }
+
+  const recentHistory = request.conversationHistory
+    ?.slice(-4)
+    .map((turn) => turn.message)
+    .join(" ");
+
+  return [recentHistory, request.question].filter(Boolean).join(" ");
+}
+
 export function buildBaseAssistantResponse(
   requestOrQuestion: AssistantRequest | string,
 ): AssistantResponse {
   const request = normalizeAssistantRequest(requestOrQuestion);
   const officialElectionDataset = getOfficialElectionDataset();
-  const safety = classifyQuestion(request.question);
+  const safety = classifyQuestion(buildSafetyClassificationInput(request));
 
   if (safety.refusal) {
     const citations = getSafetyRedirectCitations();
