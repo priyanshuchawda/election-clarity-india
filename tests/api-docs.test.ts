@@ -41,6 +41,15 @@ describe("API docs", () => {
     expect(apiDoc).toContain("Retry-After");
   });
 
+  it("documents the current health response without stale runtime visibility fields", () => {
+    const apiDoc = readApiDoc();
+
+    expect(apiDoc).toContain('"status": "ok"');
+    expect(apiDoc).not.toContain('"appEnv"');
+    expect(apiDoc).not.toContain('"hasGeminiKey"');
+    expect(apiDoc).not.toContain('"hasFirebaseWebConfig"');
+  });
+
   it("should document the current assistant error codes", () => {
     const apiDoc = readApiDoc();
 
