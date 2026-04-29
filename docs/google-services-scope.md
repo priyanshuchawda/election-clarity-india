@@ -25,6 +25,19 @@ In all approved cases:
 - Google services provide location understanding, directions, or display context
 - the UI must keep official-source attribution visible
 
+## Product Integration Map
+
+| Google service                     | Current product value                                                                                                                                        | Boundary that preserves trust                                                                                                 | Product-grade next step                                                                                                                            |
+| ---------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Gemini API                         | Restructures deterministic, official-source-backed assistant drafts into clearer explanations while preserving mode, citations, safety notice, and metadata. | Gemini is an explainer, not the truth source; deterministic base responses and refusal policy remain authoritative.           | Add persona/context eval dashboards for language fit, accessibility fit, fallback rate, and refusal precision before broad live rollout.           |
+| Firebase Web SDK and App Check     | Boots the client Firebase surface and verifies public assistant requests with App Check when production protection is enabled.                               | Firebase client config is public; App Check is client-integrity evidence, not identity or official civic status.              | Introduce Firebase Auth only for future protected operator/admin workflows with documented Firestore rules and role boundaries.                    |
+| Google Places and Maps             | Adds optional server-side Places grounding and Maps links for already official, location-sensitive polling guidance.                                         | Places/Maps can augment official destinations but cannot replace ECI source linkage, rank civic choices, or infer preference. | Expand from assistant metadata to a UI review panel that shows official citation, grounded address, degraded status, and accessible route framing. |
+| Cloud Run, Secret Manager, Logging | Provides the production runtime, server-side secret boundary, smoke-check target, and log surface for assistant/security telemetry.                          | Cloud Run configuration must fail closed for missing secrets, App Check, and Redis-compatible limiter requirements.           | Add release dashboards for SLO gates: assistant latency, fallback/template rate, grounding success, App Check failures, and limiter health.        |
+
+This map is intentionally conservative: the integration depth comes from
+combining Google services into a safer civic workflow, not from letting any
+single service become the source of election truth.
+
 ## Disallowed use cases
 
 These use cases are out of scope:

@@ -19,6 +19,24 @@ describe("google services scope doc", () => {
     expect(scopeDoc).toContain("generic map search results");
   });
 
+  it("maps Google services to product value, trust boundaries, and next steps", () => {
+    expect(scopeDoc).toContain("## Product Integration Map");
+
+    for (const service of [
+      "Gemini API",
+      "Firebase Web SDK and App Check",
+      "Google Places and Maps",
+      "Cloud Run, Secret Manager, Logging",
+    ]) {
+      expect(scopeDoc).toContain(service);
+    }
+
+    expect(scopeDoc).toContain("Gemini is an explainer, not the truth source");
+    expect(scopeDoc).toContain("client-integrity evidence, not identity");
+    expect(scopeDoc).toContain("cannot replace ECI source linkage");
+    expect(scopeDoc).toContain("assistant latency, fallback/template rate, grounding success");
+  });
+
   it("requires official source linkage before implementation work starts", () => {
     expect(scopeDoc).toContain("Required source-linkage rule");
     expect(scopeDoc).toContain("official election source remains the authority");
