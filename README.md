@@ -271,7 +271,6 @@ This project uses an issue-first workflow with small, reviewable PRs.
 ### Contributor references
 
 - [CONTRIBUTING.md](./CONTRIBUTING.md)
-- [ROADMAP.md](./ROADMAP.md)
 - [docs/roadmap.md](./docs/roadmap.md)
 - [docs/api.md](./docs/api.md)
 - [docs/security-review.md](./docs/security-review.md)
@@ -287,9 +286,9 @@ This project uses an issue-first workflow with small, reviewable PRs.
 
 ## Current Planning Docs
 
-- [ROADMAP.md](./ROADMAP.md)
-- [problem.md](./problem.md)
 - [docs/roadmap.md](./docs/roadmap.md)
+- [docs/architecture.md](./docs/architecture.md)
+- [docs/release-confidence.md](./docs/release-confidence.md)
 - [CONTRIBUTING.md](./CONTRIBUTING.md)
 
 ## Legal And Trust
