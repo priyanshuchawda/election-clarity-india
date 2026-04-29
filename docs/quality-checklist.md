@@ -25,9 +25,10 @@
 
 - Confirm the primary navigation remains usable on desktop and narrow mobile widths.
 - Confirm the simulator form is keyboard reachable and readable.
-- Confirm mock-data disclaimers remain visible while real-source integration is still deferred.
+- Confirm source-coverage limitations remain visible anywhere the UI uses curated seed records.
 - Confirm no page introduces recommendation language or candidate ranking.
 
 ## Current Intent
 
-This checklist exists so the project can harden the mock-data experience before real India data and later deployment work are introduced.
+This checklist exists so the project can keep current evidence tied to source-backed implementation,
+release gates, and documented limitations without relying on stale generated audit reports.
