@@ -17,6 +17,9 @@ describe("runtime environment validation", () => {
     redisRateLimitRequired: process.env.REDIS_RATE_LIMIT_REQUIRED,
     publicOrigin: process.env.PUBLIC_ORIGIN,
     trustProxy: process.env.TRUST_PROXY,
+    edgeClientIpHeader: process.env.EDGE_CLIENT_IP_HEADER,
+    edgeClientIpSignatureHeader: process.env.EDGE_CLIENT_IP_SIGNATURE_HEADER,
+    edgeClientIpSignatureSecret: process.env.EDGE_CLIENT_IP_SIGNATURE_SECRET,
     geminiApiKey: process.env.GEMINI_API_KEY,
     firebaseAuthRequired: process.env.FIREBASE_AUTH_REQUIRED,
     firebaseProjectIdServer: process.env.FIREBASE_PROJECT_ID,
@@ -46,6 +49,9 @@ describe("runtime environment validation", () => {
     process.env.REDIS_RATE_LIMIT_REQUIRED = envSnapshot.redisRateLimitRequired;
     process.env.PUBLIC_ORIGIN = envSnapshot.publicOrigin;
     process.env.TRUST_PROXY = envSnapshot.trustProxy;
+    process.env.EDGE_CLIENT_IP_HEADER = envSnapshot.edgeClientIpHeader;
+    process.env.EDGE_CLIENT_IP_SIGNATURE_HEADER = envSnapshot.edgeClientIpSignatureHeader;
+    process.env.EDGE_CLIENT_IP_SIGNATURE_SECRET = envSnapshot.edgeClientIpSignatureSecret;
     process.env.GEMINI_API_KEY = envSnapshot.geminiApiKey;
     process.env.FIREBASE_AUTH_REQUIRED = envSnapshot.firebaseAuthRequired;
     process.env.FIREBASE_PROJECT_ID = envSnapshot.firebaseProjectIdServer;
@@ -68,6 +74,7 @@ describe("runtime environment validation", () => {
     process.env.NEXT_PUBLIC_APP_ENV = "production";
     process.env.GEMINI_API_KEY = "test-key";
     process.env.PUBLIC_ORIGIN = "https://example.com";
+    process.env.TRUST_PROXY = "true";
     process.env.APP_CHECK_REQUIRED = "false";
     process.env.NEXT_PUBLIC_FIREBASE_API_KEY = "firebase-key";
     process.env.NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN = "example.firebaseapp.com";
@@ -144,6 +151,7 @@ describe("runtime environment validation", () => {
 
   it("rejects production without a Gemini key", () => {
     process.env.NEXT_PUBLIC_APP_ENV = "production";
+    process.env.TRUST_PROXY = "true";
     delete process.env.GEMINI_API_KEY;
 
     expect(() => validateRuntimeEnvironment()).toThrow(/GEMINI_API_KEY/i);
@@ -151,6 +159,7 @@ describe("runtime environment validation", () => {
 
   it("rejects production without the full firebase web config", () => {
     process.env.NEXT_PUBLIC_APP_ENV = "production";
+    process.env.TRUST_PROXY = "true";
     process.env.GEMINI_API_KEY = "test-key";
     process.env.FIREBASE_PROJECT_NUMBER = "1234567890";
     process.env.NEXT_PUBLIC_FIREBASE_APPCHECK_SITE_KEY = "site-key";
@@ -175,6 +184,7 @@ describe("runtime environment validation", () => {
   });
   it("rejects production app-check-required mode without site key", () => {
     process.env.NEXT_PUBLIC_APP_ENV = "production";
+    process.env.TRUST_PROXY = "true";
     process.env.APP_CHECK_REQUIRED = "";
     process.env.GEMINI_API_KEY = "test-key";
     process.env.PUBLIC_ORIGIN = "https://example.com";
@@ -191,6 +201,63 @@ describe("runtime environment validation", () => {
     process.env.NEXT_PUBLIC_FIREBASE_APPCHECK_SITE_KEY = "";
 
     expect(() => validateRuntimeEnvironment()).toThrow(/NEXT_PUBLIC_FIREBASE_APPCHECK_SITE_KEY/i);
+  });
+
+  it("rejects partial signed edge client identity configuration", () => {
+    process.env.EDGE_CLIENT_IP_HEADER = "x-edge-client-ip";
+    delete process.env.EDGE_CLIENT_IP_SIGNATURE_HEADER;
+    process.env.EDGE_CLIENT_IP_SIGNATURE_SECRET = "secret";
+
+    expect(() => validateRuntimeEnvironment()).toThrow(/Signed edge client identity/i);
+  });
+
+  it("requires a trusted production client identity path", () => {
+    process.env.NEXT_PUBLIC_APP_ENV = "production";
+    process.env.GEMINI_API_KEY = "test-key";
+    process.env.PUBLIC_ORIGIN = "https://example.com";
+    process.env.APP_CHECK_REQUIRED = "false";
+    process.env.REDIS_REST_URL = "https://example-redis.upstash.io";
+    process.env.REDIS_REST_TOKEN = "token";
+    process.env.NEXT_PUBLIC_FIREBASE_API_KEY = "firebase-key";
+    process.env.NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN = "example.firebaseapp.com";
+    process.env.NEXT_PUBLIC_FIREBASE_PROJECT_ID = "project-id";
+    process.env.NEXT_PUBLIC_FIREBASE_STORAGE_BUCKET = "bucket.firebasestorage.app";
+    process.env.NEXT_PUBLIC_FIREBASE_MESSAGING_SENDER_ID = "123";
+    process.env.NEXT_PUBLIC_FIREBASE_APP_ID = "1:123:web:abc";
+    delete process.env.TRUST_PROXY;
+    delete process.env.EDGE_CLIENT_IP_HEADER;
+    delete process.env.EDGE_CLIENT_IP_SIGNATURE_HEADER;
+    delete process.env.EDGE_CLIENT_IP_SIGNATURE_SECRET;
+
+    expect(() => validateRuntimeEnvironment()).toThrow(/Production requires either TRUST_PROXY/i);
+  });
+
+  it("accepts signed edge client identity as the production identity path", () => {
+    process.env.NEXT_PUBLIC_APP_ENV = "production";
+    process.env.GEMINI_API_KEY = "test-key";
+    process.env.PUBLIC_ORIGIN = "https://example.com";
+    process.env.APP_CHECK_REQUIRED = "false";
+    process.env.REDIS_REST_URL = "https://example-redis.upstash.io";
+    process.env.REDIS_REST_TOKEN = "token";
+    process.env.NEXT_PUBLIC_FIREBASE_API_KEY = "firebase-key";
+    process.env.NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN = "example.firebaseapp.com";
+    process.env.NEXT_PUBLIC_FIREBASE_PROJECT_ID = "project-id";
+    process.env.NEXT_PUBLIC_FIREBASE_STORAGE_BUCKET = "bucket.firebasestorage.app";
+    process.env.NEXT_PUBLIC_FIREBASE_MESSAGING_SENDER_ID = "123";
+    process.env.NEXT_PUBLIC_FIREBASE_APP_ID = "1:123:web:abc";
+    process.env.TRUST_PROXY = "false";
+    process.env.EDGE_CLIENT_IP_HEADER = "x-edge-client-ip";
+    process.env.EDGE_CLIENT_IP_SIGNATURE_HEADER = "x-edge-client-ip-signature";
+    process.env.EDGE_CLIENT_IP_SIGNATURE_SECRET = "secret";
+
+    expect(validateRuntimeEnvironment()).toMatchObject({
+      appEnv: "production",
+      trustedProxy: false,
+      clientIdentity: {
+        edgeClientIpHeader: "x-edge-client-ip",
+        edgeClientIpSignatureHeader: "x-edge-client-ip-signature",
+      },
+    });
   });
 
   it("accepts a full production configuration", () => {

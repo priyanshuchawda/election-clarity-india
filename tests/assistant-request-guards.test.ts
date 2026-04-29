@@ -11,6 +11,15 @@ const textEncoder = new TextEncoder();
 describe("assistant request guards", () => {
   const envSnapshot = {
     appEnv: process.env.NEXT_PUBLIC_APP_ENV,
+    geminiApiKey: process.env.GEMINI_API_KEY,
+    publicOrigin: process.env.PUBLIC_ORIGIN,
+    appCheckRequired: process.env.APP_CHECK_REQUIRED,
+    firebaseApiKey: process.env.NEXT_PUBLIC_FIREBASE_API_KEY,
+    firebaseAuthDomain: process.env.NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN,
+    firebaseProjectId: process.env.NEXT_PUBLIC_FIREBASE_PROJECT_ID,
+    firebaseStorageBucket: process.env.NEXT_PUBLIC_FIREBASE_STORAGE_BUCKET,
+    firebaseMessagingSenderId: process.env.NEXT_PUBLIC_FIREBASE_MESSAGING_SENDER_ID,
+    firebaseAppId: process.env.NEXT_PUBLIC_FIREBASE_APP_ID,
     maxBodyBytes: process.env.ASSISTANT_MAX_BODY_BYTES,
     rateLimitMaxRequests: process.env.ASSISTANT_RATE_LIMIT_MAX_REQUESTS,
     redisRestUrl: process.env.REDIS_REST_URL,
@@ -24,6 +33,15 @@ describe("assistant request guards", () => {
 
   afterEach(() => {
     process.env.NEXT_PUBLIC_APP_ENV = envSnapshot.appEnv;
+    process.env.GEMINI_API_KEY = envSnapshot.geminiApiKey;
+    process.env.PUBLIC_ORIGIN = envSnapshot.publicOrigin;
+    process.env.APP_CHECK_REQUIRED = envSnapshot.appCheckRequired;
+    process.env.NEXT_PUBLIC_FIREBASE_API_KEY = envSnapshot.firebaseApiKey;
+    process.env.NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN = envSnapshot.firebaseAuthDomain;
+    process.env.NEXT_PUBLIC_FIREBASE_PROJECT_ID = envSnapshot.firebaseProjectId;
+    process.env.NEXT_PUBLIC_FIREBASE_STORAGE_BUCKET = envSnapshot.firebaseStorageBucket;
+    process.env.NEXT_PUBLIC_FIREBASE_MESSAGING_SENDER_ID = envSnapshot.firebaseMessagingSenderId;
+    process.env.NEXT_PUBLIC_FIREBASE_APP_ID = envSnapshot.firebaseAppId;
     process.env.ASSISTANT_MAX_BODY_BYTES = envSnapshot.maxBodyBytes;
     process.env.ASSISTANT_RATE_LIMIT_MAX_REQUESTS = envSnapshot.rateLimitMaxRequests;
     process.env.REDIS_REST_URL = envSnapshot.redisRestUrl;
@@ -256,6 +274,59 @@ describe("assistant request guards", () => {
       });
     } finally {
       global.fetch = originalFetch;
+    }
+  });
+
+  it("emits actionable telemetry when redis limiter health fails", async () => {
+    process.env.NEXT_PUBLIC_APP_ENV = "production";
+    process.env.GEMINI_API_KEY = "test-key";
+    process.env.PUBLIC_ORIGIN = "https://example.com";
+    process.env.APP_CHECK_REQUIRED = "false";
+    process.env.NEXT_PUBLIC_FIREBASE_API_KEY = "firebase-key";
+    process.env.NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN = "example.firebaseapp.com";
+    process.env.NEXT_PUBLIC_FIREBASE_PROJECT_ID = "project-id";
+    process.env.NEXT_PUBLIC_FIREBASE_STORAGE_BUCKET = "bucket.firebasestorage.app";
+    process.env.NEXT_PUBLIC_FIREBASE_MESSAGING_SENDER_ID = "123";
+    process.env.NEXT_PUBLIC_FIREBASE_APP_ID = "1:123:web:abc";
+    process.env.TRUST_PROXY = "true";
+    process.env.ASSISTANT_RATE_LIMIT_MAX_REQUESTS = "1";
+    process.env.REDIS_REST_URL = "https://example-redis.upstash.io";
+    process.env.REDIS_REST_TOKEN = "token";
+    process.env.REDIS_RATE_LIMIT_REQUIRED = "true";
+    resetValidatedRuntimeEnvironmentForTests();
+
+    const warnSpy = vi.spyOn(console, "warn").mockImplementation(() => undefined);
+    const originalFetch = global.fetch;
+    global.fetch = (async () => {
+      throw new Error("redis down");
+    }) as typeof fetch;
+
+    const request = new Request("http://localhost/api/assistant", {
+      method: "POST",
+      headers: {
+        "x-forwarded-for": "10.0.0.1",
+      },
+    });
+
+    try {
+      await expect(assertAssistantRateLimit(request)).rejects.toMatchObject({
+        statusCode: 503,
+        code: "rate_limit_unavailable",
+      });
+      expect(warnSpy).toHaveBeenCalledWith(
+        JSON.stringify({
+          type: "rate_limit_health",
+          bucket: "assistant",
+          backend: "redis",
+          status: "unavailable",
+          redisRequired: true,
+          clientIdentitySource: "trusted_proxy",
+          errorName: "Error",
+        }),
+      );
+    } finally {
+      global.fetch = originalFetch;
+      warnSpy.mockRestore();
     }
   });
 

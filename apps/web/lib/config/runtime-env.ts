@@ -320,6 +320,31 @@ function assertAllowedOrigins(runtimeEnvironment: RuntimeEnvironment) {
   }
 }
 
+function assertClientIdentityConfig(runtimeEnvironment: RuntimeEnvironment) {
+  const signedEdgeValues = [
+    runtimeEnvironment.clientIdentity.edgeClientIpHeader,
+    runtimeEnvironment.clientIdentity.edgeClientIpSignatureHeader,
+    runtimeEnvironment.clientIdentity.edgeClientIpSignatureSecret,
+  ];
+  const signedEdgeValueCount = signedEdgeValues.filter(Boolean).length;
+
+  if (signedEdgeValueCount > 0 && signedEdgeValueCount < signedEdgeValues.length) {
+    throw new Error(
+      "Signed edge client identity requires EDGE_CLIENT_IP_HEADER, EDGE_CLIENT_IP_SIGNATURE_HEADER, and EDGE_CLIENT_IP_SIGNATURE_SECRET together.",
+    );
+  }
+
+  if (
+    runtimeEnvironment.appEnv === "production" &&
+    !runtimeEnvironment.trustedProxy &&
+    signedEdgeValueCount !== signedEdgeValues.length
+  ) {
+    throw new Error(
+      "Production requires either TRUST_PROXY=true or signed edge client identity headers.",
+    );
+  }
+}
+
 export function validateRuntimeEnvironment(
   runtimeEnvironment: RuntimeEnvironment = getRuntimeEnvironment(),
 ) {
@@ -331,6 +356,7 @@ export function validateRuntimeEnvironment(
   assertProductionAppCheckSiteKey(runtimeEnvironment);
   assertPublicOrigin(runtimeEnvironment);
   assertAllowedOrigins(runtimeEnvironment);
+  assertClientIdentityConfig(runtimeEnvironment);
 
   return runtimeEnvironment;
 }

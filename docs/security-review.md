@@ -62,10 +62,17 @@ Security effect:
 - optional cross-origin callers must match the request origin or a configured
   allowlist entry
 - same-origin checks are proxy-aware and honor forwarded host/protocol headers
+- production startup requires either `TRUST_PROXY=true` or complete signed edge
+  client identity headers
+- signed edge identity must provide `EDGE_CLIENT_IP_HEADER`,
+  `EDGE_CLIENT_IP_SIGNATURE_HEADER`, and `EDGE_CLIENT_IP_SIGNATURE_SECRET`
+  together or startup fails
 - production requires Redis-compatible distributed rate limiting; local/dev can
   use the lightweight in-memory fallback when Redis is optional
 - requests above a healthy limiter's configured window return `429`; missing or
   unavailable required production limiter configuration returns `503`
+- Redis limiter backend failures emit redacted `rate_limit_health` telemetry
+  before production requests fail closed
 - body-size and rate-limit values are configurable through
   `ASSISTANT_MAX_BODY_BYTES`, `ASSISTANT_RATE_LIMIT_WINDOW_MS`, and
   `ASSISTANT_RATE_LIMIT_MAX_REQUESTS`
@@ -133,6 +140,8 @@ The current security posture is supported by local and CI-visible checks:
   origin handling, including proxy-aware same-origin checks
 - assistant request guard tests verify invalid JSON handling, payload size
   enforcement, configurable guard settings, and rate limiting
+- runtime env tests verify production client identity startup requirements and
+  signed edge config completeness
 - assistant route tests verify structured success and failure behavior
   plus consistent response headers and preflight handling
 - production CSP tests verify nonce-based script/style directives and explicit

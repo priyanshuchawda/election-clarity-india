@@ -50,6 +50,7 @@ describe("assistant route", () => {
     process.env.APP_CHECK_REQUIRED = "false";
     process.env.GEMINI_API_KEY = "test-key";
     process.env.PUBLIC_ORIGIN = "https://example.com";
+    process.env.TRUST_PROXY = "true";
     process.env.NEXT_PUBLIC_FIREBASE_API_KEY = "firebase-key";
     process.env.NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN = "example.firebaseapp.com";
     process.env.NEXT_PUBLIC_FIREBASE_PROJECT_ID = "project-id";

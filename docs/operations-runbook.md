@@ -11,12 +11,17 @@ Clarity India deployment on Cloud Run.
 - `GEMINI_API_KEY` comes from Secret Manager
 - Firebase web config is injected through `NEXT_PUBLIC_FIREBASE_*`
 - `NEXT_PUBLIC_APP_ENV=production`
+- production client identity must use either `TRUST_PROXY=true` behind Cloud Run
+  forwarded headers or signed edge headers
+- Redis-compatible rate limiting is required in production
 
 ## Key runtime signals to watch
 
 - homepage availability
 - `/api/assistant` latency and error rate
 - `429` spikes from assistant rate limiting
+- `rate_limit_health.status="unavailable"` events
+- `rate_limit_unavailable` route errors
 - `413` spikes from assistant payload rejections
 - refusal-path correctness
 - myth-check path correctness
@@ -39,6 +44,8 @@ CLOUD_RUN_URL="<url>" pnpm smoke:cloudrun
 
 4. Check Cloud Run logs for assistant telemetry events
 5. Confirm no unexpected rise in fallback/template usage
+6. Confirm no `rate_limit_health.status="unavailable"` events appeared during
+   smoke checks
 
 ## Incident triage
 
@@ -66,6 +73,20 @@ Actions:
 1. run the smoke script
 2. run `pnpm test:evals`
 3. inspect recent assistant/runtime changes
+
+### Rate limiter backend unavailable
+
+Symptoms:
+
+- `/api/assistant` returns `503` with `rate_limit_unavailable`
+- Cloud Run logs include `rate_limit_health.status="unavailable"`
+
+Actions:
+
+1. verify `REDIS_REST_URL` and Secret Manager injection for `REDIS_REST_TOKEN`
+2. confirm Cloud Run egress can reach the Redis REST endpoint
+3. keep production fail-closed behavior enabled; do not set
+   `REDIS_RATE_LIMIT_REQUIRED=false` as a production workaround
 
 ## Rollback procedure
 
