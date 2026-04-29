@@ -27,7 +27,7 @@ const proceduralPattern = /(what happens if|missing|booth|polling day|slip|polli
 const eligibilityPattern =
   /(eligible|eligibility|register|registration|enrol|enroll|roll|epic|voter id|name check)/i;
 const ambiguousFollowUpPattern =
-  /^(and\s+)?(what|how|where|when|why|can you|should i|do i|tell me|explain|next|then|that|this)\b/i;
+  /^(and\s+)?(what should i do next|what do i do next|what next|what about (it|that|this)|what's next|next|then|that|this|tell me more|explain that|can you explain that|where do i go next)\b/i;
 
 const languageLabels: Record<string, string> = {
   bn: "Bengali",
