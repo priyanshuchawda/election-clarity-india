@@ -8,20 +8,23 @@ type DeterministicDecisionKind =
   | "procedural_flow"
   | "candidate_record"
   | "myth_check"
-  | "guide";
+  | "guide"
+  | "clarification";
 
 type RoutingSignalSource =
   | "intent"
-  | "policy_pattern"
   | "semantic_question"
+  | "locale_context"
+  | "jurisdiction_context"
   | "timeline_context"
   | "conversation_context"
-  | "fallback";
+  | "low_confidence";
 
 type RoutingSignal = {
   kind: DeterministicDecisionKind;
   source: RoutingSignalSource;
   score: number;
+  matched?: string[];
 };
 
 export interface DeterministicAssistantDecision {
@@ -34,16 +37,9 @@ export interface DeterministicAssistantDecision {
   safetyNotice: string;
 }
 
-const candidatePattern = /(candidate|affidavit|assets|criminal cases|party)/i;
-const timelinePattern = /(timeline|stage|counting|result|notification|nomination)/i;
-const mythPattern = /(evm|vvp|myth|hackable|tamper)/i;
-const proceduralPattern = /(what happens if|missing|booth|polling day|slip|polling station)/i;
-const eligibilityPattern =
-  /(eligible|eligibility|register|registration|enrol|enroll|roll|epic|voter id|name check)/i;
 const ambiguousFollowUpPattern =
   /^(and\s+)?(what should i do next|what do i do next|what next|what about (it|that|this)|what's next|next|then|that|this|tell me more|explain that|can you explain that|where do i go next)\b/i;
-const localPollingLookupPattern =
-  /(where is|where can i|nearest|how do i reach|get there|directions|navigate|route|which booth|polling station|polling booth|polling location|where.*vote|where.*poll)/i;
+const LOW_CONFIDENCE_THRESHOLD = 3;
 
 const languageLabels: Record<string, string> = {
   bn: "Bengali",
@@ -77,23 +73,54 @@ const semanticRouteLexicon: Record<DeterministicDecisionKind, string[]> = {
     "affidavit",
     "asset",
     "candidate",
+    "canddate",
     "criminal",
     "declared",
     "nomination",
     "candidate record",
+    "party",
+    "उम्मीदवार",
+    "शपथपत्र",
   ],
   eligibility_steps: [
     "address change",
     "electoral roll",
     "eligible",
     "enrol",
+    "enroll",
     "epic",
     "registration",
+    "regstration",
+    "roll status",
     "voter id",
     "voter list",
+    "matdata",
+    "मतदाता",
+    "नाम",
   ],
-  guide: ["beginner", "checklist", "explain", "guide", "help", "overview", "simple"],
-  myth_check: ["evm", "hack", "hoax", "myth", "rumor", "tamper", "vvpat"],
+  guide: [
+    "beginner",
+    "checklist",
+    "explain",
+    "guide",
+    "how do i start",
+    "overview",
+    "simple",
+    "start checking",
+    "voter status",
+  ],
+  myth_check: [
+    "evm",
+    "ईवीएम",
+    "hack",
+    "hacked",
+    "hoax",
+    "myth",
+    "rumor",
+    "tamper",
+    "vvpat",
+    "vpat",
+  ],
   procedural_flow: [
     "booth",
     "carry",
@@ -101,9 +128,26 @@ const semanticRouteLexicon: Record<DeterministicDecisionKind, string[]> = {
     "polling day",
     "polling station",
     "slip",
+    "where vote",
+    "where poll",
+    "मतदान",
+    "पर्ची",
     "what happens",
   ],
-  timeline: ["campaign", "counting", "date", "notification", "phase", "result", "timeline"],
+  timeline: [
+    "campaign",
+    "counting",
+    "date",
+    "election schedule",
+    "notification",
+    "phase",
+    "result",
+    "stage",
+    "process",
+    "timeline",
+    "चुनाव",
+  ],
+  clarification: [],
 };
 
 const timelinePhaseRouteHints: Record<
@@ -124,6 +168,24 @@ const routingTieBreakOrder: DeterministicDecisionKind[] = [
   "procedural_flow",
   "timeline",
   "guide",
+  "clarification",
+];
+
+const localPollingLookupTerms = [
+  "where is",
+  "where can i",
+  "nearest",
+  "how do i reach",
+  "get there",
+  "directions",
+  "navigate",
+  "route",
+  "which booth",
+  "polling station",
+  "polling booth",
+  "polling location",
+  "where vote",
+  "where poll",
 ];
 
 function toCitations(resourceIds: string[]): AssistantCitation[] {
@@ -134,6 +196,72 @@ function toCitations(resourceIds: string[]): AssistantCitation[] {
       label: resource.title,
       url: resource.url,
     }));
+}
+
+function normalizeSearchText(text: string) {
+  return text
+    .normalize("NFKD")
+    .toLowerCase()
+    .replace(/[^\p{L}\p{N}\s]/gu, " ")
+    .replace(/\s+/g, " ")
+    .trim();
+}
+
+function tokenizeSearchText(text: string) {
+  return normalizeSearchText(text).split(" ").filter(Boolean);
+}
+
+function editDistanceWithin(value: string, target: string, maxDistance: number) {
+  if (Math.abs(value.length - target.length) > maxDistance) {
+    return false;
+  }
+
+  const previous = Array.from({ length: target.length + 1 }, (_, index) => index);
+
+  for (let valueIndex = 1; valueIndex <= value.length; valueIndex += 1) {
+    let diagonal = previous[0];
+    previous[0] = valueIndex;
+
+    for (let targetIndex = 1; targetIndex <= target.length; targetIndex += 1) {
+      const insertion = previous[targetIndex] + 1;
+      const deletion = previous[targetIndex - 1] + 1;
+      const substitution = diagonal + (value[valueIndex - 1] === target[targetIndex - 1] ? 0 : 1);
+
+      diagonal = previous[targetIndex];
+      previous[targetIndex] = Math.min(insertion, deletion, substitution);
+    }
+  }
+
+  return previous[target.length] <= maxDistance;
+}
+
+function isFuzzyTokenMatch(token: string, term: string) {
+  if (term.length < 5 || token.length < 4) {
+    return false;
+  }
+
+  return editDistanceWithin(token, term, term.length >= 8 ? 2 : 1);
+}
+
+function collectTermMatches(text: string, terms: string[]) {
+  const normalizedText = normalizeSearchText(text);
+  const tokens = tokenizeSearchText(text);
+
+  return terms.filter((term) => {
+    const normalizedTerm = normalizeSearchText(term);
+
+    if (!normalizedTerm) {
+      return false;
+    }
+
+    if (normalizedTerm.includes(" ")) {
+      return normalizedText.includes(normalizedTerm);
+    }
+
+    return tokens.some(
+      (token) => token === normalizedTerm || isFuzzyTokenMatch(token, normalizedTerm),
+    );
+  });
 }
 
 function buildTimelineDecision(
@@ -180,7 +308,7 @@ function buildEligibilityDecision(
 }
 
 function needsLocalPollingContext(request: AssistantRequest) {
-  if (!localPollingLookupPattern.test(request.question)) {
+  if (collectTermMatches(request.question, localPollingLookupTerms).length === 0) {
     return false;
   }
 
@@ -279,6 +407,24 @@ function buildGuideDecision(
   };
 }
 
+function buildClarificationDecision(): DeterministicAssistantDecision {
+  return {
+    kind: "clarification",
+    mode: "guide",
+    title: "Tell me which election task you want help with",
+    summary:
+      "I need one more detail before choosing a source-backed route, so I do not guess from a low-confidence question.",
+    steps: [
+      "Ask about one concrete task: voter status, election timeline, candidate affidavits, EVM/VVPAT myths, or a polling-day issue.",
+      "Add your state or UT and constituency when the question depends on a local election context.",
+      "I will keep the answer neutral and cite the official source records used for the chosen route.",
+    ],
+    citations: toCitations(["voters-portal", "eci-home"]),
+    safetyNotice:
+      "Clarification keeps the assistant from inventing context or giving political advice.",
+  };
+}
+
 function inferDecisionKindFromIntent(
   intent: AssistantRequest["intent"],
 ): DeterministicDecisionKind | null {
@@ -290,54 +436,34 @@ function inferDecisionKindFromIntent(
 }
 
 function inferGuideIntentDecisionKind(question: string): DeterministicDecisionKind {
-  if (eligibilityPattern.test(question)) {
-    return "eligibility_steps";
-  }
-
-  if (proceduralPattern.test(question)) {
-    return "procedural_flow";
-  }
-
-  return "guide";
+  return inferDecisionKindFromQuestion(question);
 }
 
-function collectPolicyPatternSignals(question: string): RoutingSignal[] {
-  const signals: RoutingSignal[] = [];
+function collectQuestionSignals(question: string, source: RoutingSignalSource): RoutingSignal[] {
+  return Object.entries(semanticRouteLexicon)
+    .map(([kind, terms]) => {
+      const matched = collectTermMatches(question, terms);
 
-  if (candidatePattern.test(question)) {
-    signals.push({ kind: "candidate_record", score: 8, source: "policy_pattern" });
-  }
-
-  if (timelinePattern.test(question)) {
-    signals.push({ kind: "timeline", score: 8, source: "policy_pattern" });
-  }
-
-  if (mythPattern.test(question)) {
-    signals.push({ kind: "myth_check", score: 8, source: "policy_pattern" });
-  }
-
-  if (eligibilityPattern.test(question)) {
-    signals.push({ kind: "eligibility_steps", score: 8, source: "policy_pattern" });
-  }
-
-  if (proceduralPattern.test(question)) {
-    signals.push({ kind: "procedural_flow", score: 8, source: "policy_pattern" });
-  }
-
-  return signals;
+      return {
+        kind: kind as DeterministicDecisionKind,
+        source,
+        matched,
+        score: kind === "guide" ? matched.length : matched.length * 3,
+      };
+    })
+    .filter((signal) => signal.score > 0);
 }
 
 function inferDecisionKindFromQuestion(question: string): DeterministicDecisionKind {
-  const signals = [
-    ...collectPolicyPatternSignals(question),
-    ...collectSemanticQuestionSignals(question, "semantic_question"),
-  ];
+  const signals = collectQuestionSignals(question, "semantic_question");
 
   return chooseRoutingKind(signals);
 }
 
 function hasQuestionSpecificRoutingSignal(question: string) {
-  return collectPolicyPatternSignals(question).length > 0;
+  return collectQuestionSignals(question, "semantic_question").some(
+    (signal) => signal.kind !== "guide",
+  );
 }
 
 function buildConversationSearchText(request: AssistantRequest) {
@@ -373,32 +499,6 @@ function inferDecisionKindFromConversation(request: AssistantRequest): RoutingSi
       };
 }
 
-function countSemanticMatches(text: string, terms: string[]) {
-  const normalizedText = text.toLowerCase();
-
-  return terms.reduce(
-    (count, term) => (normalizedText.includes(term.toLowerCase()) ? count + 1 : count),
-    0,
-  );
-}
-
-function collectSemanticQuestionSignals(
-  question: string,
-  source: RoutingSignalSource,
-): RoutingSignal[] {
-  return Object.entries(semanticRouteLexicon)
-    .map(([kind, terms]) => ({
-      kind: kind as DeterministicDecisionKind,
-      score: countSemanticMatches(question, terms),
-      source,
-    }))
-    .filter((signal) => signal.score > 0)
-    .map((signal) => ({
-      ...signal,
-      score: signal.score * 2,
-    }));
-}
-
 function collectTimelineContextSignal(request: AssistantRequest): RoutingSignal | null {
   const phase = request.timelineContext?.phase;
 
@@ -410,6 +510,57 @@ function collectTimelineContextSignal(request: AssistantRequest): RoutingSignal 
     kind: timelinePhaseRouteHints[phase],
     score: 4,
     source: "timeline_context",
+  };
+}
+
+function collectJurisdictionSignal(request: AssistantRequest): RoutingSignal | null {
+  if (!request.timelineContext?.stateOrUt && !request.timelineContext?.constituency) {
+    return null;
+  }
+
+  const questionSignals = collectQuestionSignals(request.question, "semantic_question");
+  const hasCandidateSignal = questionSignals.some((signal) => signal.kind === "candidate_record");
+  const hasPollingSignal = questionSignals.some((signal) => signal.kind === "procedural_flow");
+
+  if (hasCandidateSignal) {
+    return {
+      kind: "candidate_record",
+      score: 2,
+      source: "jurisdiction_context",
+      matched: [request.timelineContext.constituency ?? request.timelineContext.stateOrUt ?? ""],
+    };
+  }
+
+  if (hasPollingSignal || request.timelineContext.phase === "polling") {
+    return {
+      kind: "procedural_flow",
+      score: 2,
+      source: "jurisdiction_context",
+      matched: [request.timelineContext.constituency ?? request.timelineContext.stateOrUt ?? ""],
+    };
+  }
+
+  return null;
+}
+
+function collectLocaleSignal(request: AssistantRequest): RoutingSignal | null {
+  const language = normalizePreferredLanguage(request.userConstraints?.language);
+
+  if (!language || language === "English") {
+    return null;
+  }
+
+  const questionKind = inferDecisionKindFromQuestion(request.question);
+
+  if (questionKind === "guide" || questionKind === "clarification") {
+    return null;
+  }
+
+  return {
+    kind: questionKind,
+    score: 1,
+    source: "locale_context",
+    matched: [language],
   };
 }
 
@@ -428,8 +579,17 @@ function collectIntentSignal(request: AssistantRequest): RoutingSignal | null {
 }
 
 function chooseRoutingKind(signals: RoutingSignal[]) {
+  return rankRoutingSignals(signals).kind;
+}
+
+function rankRoutingSignals(signals: RoutingSignal[]) {
   if (signals.length === 0) {
-    return "guide";
+    return {
+      kind: "clarification" as const,
+      score: 0,
+      runnerUpScore: 0,
+      confidence: 0,
+    };
   }
 
   const scoreByKind = new Map<DeterministicDecisionKind, number>();
@@ -438,7 +598,7 @@ function chooseRoutingKind(signals: RoutingSignal[]) {
     scoreByKind.set(signal.kind, (scoreByKind.get(signal.kind) ?? 0) + signal.score);
   }
 
-  return routingTieBreakOrder.reduce<{
+  const ranked = routingTieBreakOrder.reduce<{
     kind: DeterministicDecisionKind;
     score: number;
   }>(
@@ -446,17 +606,25 @@ function chooseRoutingKind(signals: RoutingSignal[]) {
       const score = scoreByKind.get(kind) ?? 0;
       return score > winner.score ? { kind, score } : winner;
     },
-    { kind: "guide", score: scoreByKind.get("guide") ?? 0 },
-  ).kind;
+    { kind: "guide", score: -1 },
+  );
+  const runnerUpScore = routingTieBreakOrder
+    .filter((kind) => kind !== ranked.kind)
+    .reduce((score, kind) => Math.max(score, scoreByKind.get(kind) ?? 0), 0);
+
+  return {
+    ...ranked,
+    runnerUpScore,
+    confidence: ranked.score - runnerUpScore,
+  };
 }
 
 export function classifyAssistantRoute(request: AssistantRequest) {
-  const signals: RoutingSignal[] = [
-    ...collectPolicyPatternSignals(request.question),
-    ...collectSemanticQuestionSignals(request.question, "semantic_question"),
-  ];
+  const signals: RoutingSignal[] = collectQuestionSignals(request.question, "semantic_question");
   const intentSignal = collectIntentSignal(request);
   const timelineContextSignal = collectTimelineContextSignal(request);
+  const jurisdictionSignal = collectJurisdictionSignal(request);
+  const localeSignal = collectLocaleSignal(request);
   const conversationSignal = inferDecisionKindFromConversation(request);
 
   if (intentSignal) {
@@ -465,6 +633,14 @@ export function classifyAssistantRoute(request: AssistantRequest) {
 
   if (timelineContextSignal) {
     signals.push(timelineContextSignal);
+  }
+
+  if (jurisdictionSignal) {
+    signals.push(jurisdictionSignal);
+  }
+
+  if (localeSignal) {
+    signals.push(localeSignal);
   }
 
   if (conversationSignal) {
@@ -481,15 +657,43 @@ export function classifyAssistantRoute(request: AssistantRequest) {
 
   if (signals.length === 0) {
     signals.push({
-      kind: "guide",
+      kind: "clarification",
       score: 1,
-      source: "fallback",
+      source: "low_confidence",
+      matched: ["no route signal"],
     });
   }
 
+  const ranked = rankRoutingSignals(signals);
+  const shouldClarify =
+    ranked.kind === "guide" &&
+    request.intent !== "guide" &&
+    request.intent !== "general" &&
+    ranked.score < LOW_CONFIDENCE_THRESHOLD;
+
+  if (shouldClarify) {
+    signals.push({
+      kind: "clarification",
+      score: LOW_CONFIDENCE_THRESHOLD,
+      source: "low_confidence",
+      matched: [`score ${ranked.score}`],
+    });
+  }
+
+  const finalRanked = rankRoutingSignals(signals);
+
   return {
-    kind: chooseRoutingKind(signals),
+    kind: finalRanked.kind,
     signals,
+    confidence: finalRanked.confidence,
+    topScore: finalRanked.score,
+    runnerUpScore: finalRanked.runnerUpScore,
+    explanation: signals.map((signal) => ({
+      kind: signal.kind,
+      source: signal.source,
+      score: signal.score,
+      matched: signal.matched ?? [],
+    })),
   };
 }
 
@@ -585,6 +789,7 @@ export function buildDeterministicAssistantDecision(
     eligibility_steps: () => buildEligibilityDecision(officialElectionDataset),
     procedural_flow: () => buildProceduralDecision(officialElectionDataset, request),
     guide: () => buildGuideDecision(officialElectionDataset),
+    clarification: () => buildClarificationDecision(),
   };
 
   return withRequestContext(builders[kind](), request);
