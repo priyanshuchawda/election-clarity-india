@@ -4,6 +4,7 @@ import { vi } from "vitest";
 import { GET, OPTIONS } from "@/app/api/operator/session/route";
 import { resetValidatedRuntimeEnvironmentForTests } from "@/lib/config/runtime-env";
 import { resetOperatorAuthJwksCacheForTests } from "@/lib/security/operator-auth";
+import { resetRateLimitStateForTests } from "@/lib/security/rate-limit";
 
 function toBase64Url(input: Buffer | string) {
   return Buffer.from(input)
@@ -51,6 +52,7 @@ describe("operator session route", () => {
     process.env.OPERATOR_ROLE_COLLECTION = envSnapshot.operatorRoleCollection;
     process.env.OPERATOR_RATE_LIMIT_MAX_REQUESTS = envSnapshot.operatorRateLimitMaxRequests;
     process.env.OPERATOR_RATE_LIMIT_WINDOW_MS = envSnapshot.operatorRateLimitWindowMs;
+    resetRateLimitStateForTests();
     resetOperatorAuthJwksCacheForTests();
     resetValidatedRuntimeEnvironmentForTests();
     vi.restoreAllMocks();

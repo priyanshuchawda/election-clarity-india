@@ -5,14 +5,7 @@ import {
 } from "@/lib/observability/security-telemetry";
 import { getRequestOrigin } from "@/lib/security/request-origin";
 import type { AssistantResponse } from "@/lib/ai/types";
-
-function getClientIp(request: Request) {
-  return (
-    request.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ||
-    request.headers.get("x-real-ip")?.trim() ||
-    null
-  );
-}
+import { getClientIdentity } from "@/lib/security/client-identity";
 
 const SECURITY_EVENT_BY_CODE: Partial<Record<string, SecurityAuditEventType>> = {
   origin_forbidden: "denied_origin",
@@ -33,8 +26,10 @@ function resolveSecurityEventType(code: string) {
 }
 
 function buildSecurityAuditContext(request: Request) {
+  const clientIdentity = getClientIdentity(request);
+
   return {
-    clientIp: getClientIp(request),
+    clientIp: clientIdentity.ip,
     userAgent: request.headers.get("user-agent"),
     origin: getRequestOrigin(request),
   };

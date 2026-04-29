@@ -202,6 +202,7 @@ describe("runtime environment validation", () => {
     process.env.REDIS_REST_URL = "https://example-redis.upstash.io";
     process.env.REDIS_REST_TOKEN = "token";
     process.env.REDIS_RATE_LIMIT_REQUIRED = "true";
+    process.env.TRUST_PROXY = "true";
 
     expect(validateRuntimeEnvironment()).toMatchObject({
       appEnv: "production",
