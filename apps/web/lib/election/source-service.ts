@@ -1,5 +1,6 @@
 import freshnessRegistry from "@/data/official-source-freshness.json";
 import { officialSourceSeeds } from "@/lib/election/official-source-seeds";
+import { officialTimelineRecords } from "@/lib/election/timeline-records";
 import type {
   CandidateSourceGuide,
   OfficialElectionDataset,
@@ -221,6 +222,7 @@ function buildOfficialElectionDataset(
     resources,
     guideSections: buildGuideSections(),
     lifecycleStages: buildLifecycleStages(),
+    timelineRecords: officialTimelineRecords,
     candidateGuides: buildCandidateGuides(),
   };
 }
