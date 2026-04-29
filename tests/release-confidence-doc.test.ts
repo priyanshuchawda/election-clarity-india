@@ -43,6 +43,9 @@ describe("release confidence doc", () => {
     expect(releaseConfidenceDoc).toContain("[docs/assistant-evals.md](./assistant-evals.md)");
     expect(releaseConfidenceDoc).toContain("[docs/slo-release-gates.md](./slo-release-gates.md)");
     expect(releaseConfidenceDoc).toContain("[docs/security-review.md](./security-review.md)");
+    expect(releaseConfidenceDoc).toContain("Release Deploy");
+    expect(releaseConfidenceDoc).toContain("staging");
+    expect(releaseConfidenceDoc).toContain("production");
   });
 
   it("defines a persona and context assistant-quality rubric for releases", () => {
@@ -132,6 +135,16 @@ describe("release confidence doc", () => {
     expect(manualVerification).toContain("[docs/slo-release-gates.md](./slo-release-gates.md)");
     expect(manualVerification).toContain("[docs/observability.md](./observability.md)");
     expect(goNoGoRule).toContain("assistant/security SLO gates");
+  });
+
+  it("requires deployment evidence artifacts for rollback readiness", () => {
+    const rollbackReadiness = getSection(releaseConfidenceDoc, "Rollback readiness");
+
+    expect(rollbackReadiness).toContain("release-evidence-*");
+    expect(rollbackReadiness).toContain("summary.md");
+    expect(rollbackReadiness).toContain("service.json");
+    expect(rollbackReadiness).toContain("revisions.json");
+    expect(rollbackReadiness).toContain("rollback.sh");
   });
 
   it("keeps the qa report focused on measured verification evidence", () => {

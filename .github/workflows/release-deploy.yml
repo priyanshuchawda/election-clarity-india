@@ -3,6 +3,14 @@ name: Release Deploy
 on:
   workflow_dispatch:
     inputs:
+      target_environment:
+        description: GitHub environment to deploy through
+        required: true
+        default: staging
+        type: choice
+        options:
+          - staging
+          - production
       release_tag:
         description: Optional release tag to create after a successful deployment
         required: false
@@ -14,12 +22,81 @@ on:
         type: boolean
 
 concurrency:
-  group: release-deploy
+  group: release-deploy-${{ inputs.target_environment }}
   cancel-in-progress: false
 
 jobs:
-  deploy-cloud-run:
+  preflight:
+    name: Release preflight gates
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v4
+        with:
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version-file: ".nvmrc"
+          cache: pnpm
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Dependency audit
+        run: pnpm audit --prod
+
+      - name: Lint
+        run: pnpm lint
+
+      - name: Typecheck
+        run: pnpm typecheck
+
+      - name: Unit tests
+        run: pnpm test
+
+      - name: Assistant evals
+        run: pnpm test:evals
+
+      - name: Assistant behavior baselines
+        run: pnpm test:behavior
+
+      - name: Performance baselines
+        run: pnpm test:perf
+
+      - name: Build
+        run: pnpm build
+
+      - name: Install Playwright browser
+        run: pnpm exec playwright install --with-deps chromium
+
+      - name: E2E tests
+        run: pnpm test:e2e
+
+      - name: Upload preflight evidence
+        uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: release-preflight-${{ github.run_id }}
+          path: |
+            test-results/
+            playwright-report/
+            coverage/
+          if-no-files-found: ignore
+          retention-days: 30
+
+  deploy-cloud-run:
+    name: Deploy Cloud Run
+    runs-on: ubuntu-latest
+    needs: preflight
+    environment:
+      name: ${{ inputs.target_environment }}
+      url: ${{ steps.deploy.outputs.service_url }}
     permissions:
       contents: write
       id-token: write
@@ -44,6 +121,8 @@ jobs:
       APP_CHECK_SMOKE_TOKEN: ${{ secrets.APP_CHECK_SMOKE_TOKEN }}
     outputs:
       service_url: ${{ steps.deploy.outputs.service_url }}
+      current_revision: ${{ steps.deploy.outputs.current_revision }}
+      previous_revision: ${{ steps.before_deploy.outputs.previous_revision }}
       release_tag: ${{ steps.release_meta.outputs.tag }}
     steps:
       - name: Checkout
@@ -113,6 +192,21 @@ jobs:
           echo "region=${REGION}" >> "$GITHUB_OUTPUT"
           echo "service=${SERVICE}" >> "$GITHUB_OUTPUT"
 
+      - id: before_deploy
+        name: Capture rollback target before deploy
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          PREVIOUS_REVISION="$(
+            gcloud run services describe "${{ steps.config.outputs.service }}" \
+              --project "${GCP_PROJECT_ID}" \
+              --region "${{ steps.config.outputs.region }}" \
+              --format='value(status.traffic[0].revisionName)' 2>/dev/null || true
+          )"
+
+          echo "previous_revision=${PREVIOUS_REVISION}" >> "$GITHUB_OUTPUT"
+
       - id: deploy
         name: Deploy to Cloud Run from source
         shell: bash
@@ -149,8 +243,13 @@ jobs:
             --project "${GCP_PROJECT_ID}" \
             --region "${{ steps.config.outputs.region }}" \
             --format='value(status.url)')"
+          CURRENT_REVISION="$(gcloud run services describe "${{ steps.config.outputs.service }}" \
+            --project "${GCP_PROJECT_ID}" \
+            --region "${{ steps.config.outputs.region }}" \
+            --format='value(status.latestReadyRevisionName)')"
 
           echo "service_url=${SERVICE_URL}" >> "$GITHUB_OUTPUT"
+          echo "current_revision=${CURRENT_REVISION}" >> "$GITHUB_OUTPUT"
 
       - name: Smoke check deployed service
         env:
@@ -172,6 +271,65 @@ jobs:
 
           echo "tag=${TAG}" >> "$GITHUB_OUTPUT"
 
+      - name: Capture deployment evidence and rollback command
+        if: always()
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          mkdir -p release-evidence
+
+          gcloud run services describe "${{ steps.config.outputs.service }}" \
+            --project "${GCP_PROJECT_ID}" \
+            --region "${{ steps.config.outputs.region }}" \
+            --format=json > release-evidence/service.json || true
+
+          gcloud run revisions list \
+            --service "${{ steps.config.outputs.service }}" \
+            --project "${GCP_PROJECT_ID}" \
+            --region "${{ steps.config.outputs.region }}" \
+            --format=json > release-evidence/revisions.json || true
+
+          cat > release-evidence/rollback.sh <<'EOF'
+          #!/usr/bin/env bash
+          set -euo pipefail
+
+          if [[ -z "${PREVIOUS_REVISION:-}" ]]; then
+            echo "No previous revision was captured for this release." >&2
+            exit 1
+          fi
+
+          gcloud run services update-traffic "${CLOUD_RUN_SERVICE}" \
+            --project "${GCP_PROJECT_ID}" \
+            --region "${GCP_REGION}" \
+            --to-revisions "${PREVIOUS_REVISION}=100"
+          EOF
+          chmod +x release-evidence/rollback.sh
+
+          cat > release-evidence/summary.md <<EOF
+          # Release evidence
+
+          - Environment: ${{ inputs.target_environment }}
+          - Service: ${{ steps.config.outputs.service }}
+          - Region: ${{ steps.config.outputs.region }}
+          - Service URL: ${{ steps.deploy.outputs.service_url }}
+          - Commit: ${GITHUB_SHA}
+          - Previous revision: ${{ steps.before_deploy.outputs.previous_revision }}
+          - Current revision: ${{ steps.deploy.outputs.current_revision }}
+          - Rollback command: \`PREVIOUS_REVISION="${{ steps.before_deploy.outputs.previous_revision }}" CLOUD_RUN_SERVICE="${{ steps.config.outputs.service }}" GCP_PROJECT_ID="${GCP_PROJECT_ID}" GCP_REGION="${{ steps.config.outputs.region }}" ./release-evidence/rollback.sh\`
+          EOF
+
+          cat release-evidence/summary.md >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Upload deployment evidence
+        uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: release-evidence-${{ inputs.target_environment }}-${{ github.run_id }}
+          path: release-evidence/
+          if-no-files-found: error
+          retention-days: 90
+
       - name: Create GitHub release
         if: ${{ inputs.create_release }}
         env:
@@ -180,4 +338,4 @@ jobs:
           gh release create "${{ steps.release_meta.outputs.tag }}" \
             --target "${GITHUB_SHA}" \
             --title "Release ${{ steps.release_meta.outputs.tag }}" \
-            --generate-notes
+            --notes-file release-evidence/summary.md

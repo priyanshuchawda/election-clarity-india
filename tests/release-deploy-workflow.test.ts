@@ -9,8 +9,36 @@ describe("release deploy workflow", () => {
 
   it("is manually dispatchable and can create a release tag", () => {
     expect(workflow).toContain("workflow_dispatch:");
+    expect(workflow).toContain("target_environment:");
+    expect(workflow).toContain("- staging");
+    expect(workflow).toContain("- production");
     expect(workflow).toContain("release_tag:");
     expect(workflow).toContain("create_release:");
+  });
+
+  it("requires preflight gates before deployment", () => {
+    expect(workflow).toContain("preflight:");
+    expect(workflow).toContain("needs: preflight");
+
+    for (const command of [
+      "pnpm audit --prod",
+      "pnpm lint",
+      "pnpm typecheck",
+      "pnpm test",
+      "pnpm test:evals",
+      "pnpm test:behavior",
+      "pnpm test:perf",
+      "pnpm build",
+      "pnpm test:e2e",
+    ]) {
+      expect(workflow).toContain(command);
+    }
+  });
+
+  it("uses GitHub environments for staging and production approvals", () => {
+    expect(workflow).toContain("environment:");
+    expect(workflow).toContain("name: ${{ inputs.target_environment }}");
+    expect(workflow).toContain("release-deploy-${{ inputs.target_environment }}");
   });
 
   it("authenticates to Google Cloud with workload identity", () => {
@@ -34,6 +62,18 @@ describe("release deploy workflow", () => {
     expect(workflow).toContain("gcloud run services describe");
   });
 
+  it("captures deployment evidence and explicit rollback instructions", () => {
+    expect(workflow).toContain("Capture rollback target before deploy");
+    expect(workflow).toContain("previous_revision");
+    expect(workflow).toContain("current_revision");
+    expect(workflow).toContain("release-evidence/summary.md");
+    expect(workflow).toContain("release-evidence/rollback.sh");
+    expect(workflow).toContain("gcloud run revisions list");
+    expect(workflow).toContain("gcloud run services update-traffic");
+    expect(workflow).toContain("actions/upload-artifact@v4");
+    expect(workflow).toContain("retention-days: 90");
+  });
+
   it("keeps the Google Maps key out of GitHub variables and env files", () => {
     expect(workflow).not.toMatch(/\bGOOGLE_MAPS_API_KEY:\s*\$\{\{\s*vars\./);
     expect(workflow).not.toContain('GOOGLE_MAPS_API_KEY: "${GOOGLE_MAPS_API_KEY}"');
@@ -43,6 +83,6 @@ describe("release deploy workflow", () => {
 
   it("creates a GitHub release after a successful deploy", () => {
     expect(workflow).toContain("gh release create");
-    expect(workflow).toContain("--generate-notes");
+    expect(workflow).toContain("--notes-file release-evidence/summary.md");
   });
 });

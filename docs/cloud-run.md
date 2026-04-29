@@ -124,8 +124,21 @@ follow the smoke-check and rollback guidance in
 The repository now includes a manual GitHub Actions deployment lane:
 
 1. Open the `Release Deploy` workflow in GitHub Actions.
-2. Optionally supply a `release_tag`.
-3. Authenticate through Workload Identity Federation.
-4. Deploy with `gcloud run deploy --source .`.
-5. Run the smoke script against the resolved service URL.
-6. Create a GitHub release tag if the deployment succeeds.
+2. Choose `staging` or `production` as `target_environment`; GitHub
+   Environment rules should require the matching approval before deployment.
+3. Optionally supply a `release_tag`.
+4. Let the release preflight job pass `pnpm audit --prod`, lint, typecheck,
+   unit tests, assistant evals, behavior baselines, performance baselines,
+   build, and Playwright e2e before deploy starts.
+5. Authenticate through Workload Identity Federation.
+6. Capture the currently serving Cloud Run revision as the rollback target.
+7. Deploy with `gcloud run deploy --source .`.
+8. Run the smoke script against the resolved service URL.
+9. Upload the `release-evidence-*` artifact containing service JSON, revision
+   JSON, `summary.md`, and `rollback.sh`.
+10. Create a GitHub release tag with the release evidence summary if deployment
+    succeeds.
+
+Rollback evidence is explicit for every release. Use the uploaded
+`release-evidence/rollback.sh` command in the artifact summary to send 100% of
+traffic back to the captured previous revision.
