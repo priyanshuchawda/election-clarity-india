@@ -1,11 +1,13 @@
 import { AssistantRouteError } from "@/lib/assistant/request-guards";
 import {
   logSecurityAudit,
+  type SecurityAuditEvent,
   type SecurityAuditEventType,
 } from "@/lib/observability/security-telemetry";
 import { getRequestOrigin } from "@/lib/security/request-origin";
 import type { AssistantResponse } from "@/lib/ai/types";
 import { getClientIdentity } from "@/lib/security/client-identity";
+import { classifyQuestion } from "@/lib/safety/classifier";
 
 const SECURITY_EVENT_BY_CODE: Partial<Record<string, SecurityAuditEventType>> = {
   origin_forbidden: "denied_origin",
@@ -52,13 +54,26 @@ export function logSecurityFailure(request: Request, error: unknown) {
   }
 }
 
-export function auditAssistantResponse(request: Request, response: AssistantResponse) {
+export function auditAssistantResponse(
+  request: Request,
+  response: AssistantResponse,
+  question?: string,
+) {
   if (response.mode === "refusal") {
-    logSecurityAudit({
+    const safety = question ? classifyQuestion(question) : null;
+
+    const event: SecurityAuditEvent = {
       type: "security_audit",
       eventType: "safety_refusal",
       reason: response.runtime.failureReason || "safety_policy_violation",
       ...buildSecurityAuditContext(request),
-    });
+    };
+
+    if (safety) {
+      event.safetyLayers = safety.layers;
+      event.safetyConfidence = safety.confidence;
+    }
+
+    logSecurityAudit(event);
   }
 }

@@ -42,7 +42,7 @@ export async function POST(request: Request) {
     const payload = await readAndValidateAssistantRequest(request);
     const response = await buildAssistantReply(payload);
     logAssistantTelemetry(buildAssistantTelemetryEvent(payload.question, response));
-    auditAssistantResponse(request, response);
+    auditAssistantResponse(request, response, payload.question);
 
     return NextResponse.json(response, {
       headers: buildApiResponseHeaders(request, rateLimitHeaders),
