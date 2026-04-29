@@ -4,6 +4,8 @@
 
 - `GEMINI_API_KEY` must be server-side only
 - production uses Secret Manager-backed injection on Cloud Run
+- the Google Maps/Places key is server-side only, API-restricted, and injected
+  from Secret Manager rather than stored as a GitHub variable
 - Firebase web config is public client config and is injected through
   `NEXT_PUBLIC_FIREBASE_*`
 - `ALLOWED_ORIGINS` can be used to restrict cross-origin assistant callers when
@@ -15,6 +17,7 @@
 ## Current production-sensitive env vars
 
 - `GEMINI_API_KEY`
+- `GOOGLE_MAPS_API_KEY`
 - `ALLOWED_ORIGINS`
 - `PUBLIC_ORIGIN`
 - `TRUST_PROXY`
@@ -31,6 +34,11 @@
 - `APP_CHECK_REQUIRED`
 - `APP_CHECK_SMOKE_TOKEN` for Cloud Run smoke checks against App Check-enforced deployments
 - `APP_CHECK_ALLOWED_APP_IDS`
+
+`GOOGLE_MAPS_API_KEY` follows the dedicated policy in
+[docs/google-maps-key-policy.md](./google-maps-key-policy.md). GitHub Actions
+may store only `GOOGLE_MAPS_API_KEY_SECRET_NAME`, which is the non-secret Secret
+Manager name used during deployment.
 
 ## Optional future trust-boundary env vars
 
@@ -50,6 +58,8 @@ trigger conditions before enabling them.
 - never commit `.env`
 - do not log secret values
 - keep Cloud Run secret injection as the production source of truth
+- never store the raw Maps/Places key in GitHub variables, GitHub secrets,
+  browser-exposed `NEXT_PUBLIC_*` variables, workflow YAML, or committed files
 - fail fast on invalid production config rather than silently degrading
 - keep App Check enabled in production unless there is an explicit emergency
   rollback decision

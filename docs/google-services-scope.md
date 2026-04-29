@@ -38,6 +38,11 @@ This map is intentionally conservative: the integration depth comes from
 combining Google services into a safer civic workflow, not from letting any
 single service become the source of election truth.
 
+The Google Maps/Places key follows
+[docs/google-maps-key-policy.md](./google-maps-key-policy.md): it is
+server-side only, restricted to Places API (New), injected from Secret Manager,
+and never stored as a raw GitHub variable.
+
 ## Disallowed use cases
 
 These use cases are out of scope:
