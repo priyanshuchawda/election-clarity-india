@@ -22,6 +22,21 @@ persuasion. The product helps people understand election workflows, official
 voter-service paths, candidate-record lookup, and recurring process myths in a
 way that stays source-aware and beginner-friendly.
 
+## Challenge Requirement Mapping
+
+| Challenge requirement       | Product evidence                                                                                                                                                                                         |
+| --------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Election Process Education  | Guide, timeline, candidate-record, and simulator flows explain how registration checks, polling-day preparation, candidate affidavit lookup, counting/results awareness, and EVM/VVPAT myth checks work. |
+| Official-source grounding   | The source service cites ECI voter services, electoral search, candidate affidavit, Myth vs Reality, and the ECI home site rather than relying on unsourced model knowledge.                             |
+| Safety and neutrality       | The assistant refuses voting recommendations, party persuasion, candidate ranking, and campaign-style targeting.                                                                                         |
+| Accessibility and usability | The UI includes skip-link/reduced-motion support, accessible status regions, and Playwright + axe smoke coverage.                                                                                        |
+| Production readiness        | Cloud Run, App Check, rate limiting, security headers, PR discipline, smoke checks, and release-confidence docs are part of the delivery path.                                                           |
+
+Assumptions: the prototype focuses on **Election Process Education** for India
+and intentionally avoids legal advice, official government status, and any
+recommendation about who to vote for. Users must verify time-sensitive actions
+through the cited official sources before acting.
+
 ## What It Does
 
 The app helps users understand:
