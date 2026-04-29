@@ -70,4 +70,15 @@ describe("assistant content boundary", () => {
     expect(response.summary).toContain("Language preference: shape wording for Hindi.");
     expect(response.summary).toContain("screen reader");
   });
+
+  it("asks for clarification instead of defaulting vague prompts to the guide", () => {
+    const response = buildBaseAssistantResponse({
+      contractVersion: "2",
+      question: "Can you help with that thing?",
+    });
+
+    expect(response.mode).toBe("guide");
+    expect(response.title).toContain("which election task");
+    expect(response.steps[0]).toContain("one concrete task");
+  });
 });

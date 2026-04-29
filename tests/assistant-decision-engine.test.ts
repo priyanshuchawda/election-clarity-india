@@ -83,7 +83,17 @@ describe("assistant deterministic decision engine", () => {
     });
 
     expect(classification.kind).toBe("myth_check");
+    expect(classification.topScore).toBeGreaterThan(0);
     expect(classification.signals).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({
+          kind: "myth_check",
+          source: "semantic_question",
+          matched: expect.arrayContaining(["hacked"]),
+        }),
+      ]),
+    );
+    expect(classification.explanation).toEqual(
       expect.arrayContaining([
         expect.objectContaining({
           kind: "myth_check",
@@ -123,6 +133,72 @@ describe("assistant deterministic decision engine", () => {
     expect(decision.mode).toBe("scenario");
     expect(decision.title).toContain("jurisdiction");
     expect(decision.steps[0]).toContain("state or UT and constituency");
+  });
+
+  it("routes misspelled candidate questions with fuzzy semantic matching", () => {
+    const classification = classifyAssistantRoute({
+      contractVersion: "2",
+      question: "How do I check canddate affidavt details?",
+      intent: "general",
+    });
+
+    expect(classification.kind).toBe("candidate_record");
+    expect(classification.signals).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({
+          kind: "candidate_record",
+          source: "semantic_question",
+        }),
+      ]),
+    );
+  });
+
+  it("routes multilingual and code-mixed voter questions", () => {
+    const decision = buildDeterministicAssistantDecision({
+      contractVersion: "2",
+      question: "Mera नाम voter list me hai ya nahi kaise check karu?",
+      userConstraints: {
+        language: "Hindi",
+      },
+    });
+
+    expect(decision.kind).toBe("eligibility_steps");
+    expect(decision.mode).toBe("guide");
+    expect(decision.summary).toContain("Hindi");
+  });
+
+  it("uses jurisdiction context as an explainable routing signal", () => {
+    const classification = classifyAssistantRoute({
+      contractVersion: "2",
+      question: "Which booth should I prepare for?",
+      timelineContext: {
+        phase: "polling",
+        stateOrUt: "Maharashtra",
+        constituency: "Pune",
+      },
+    });
+
+    expect(classification.kind).toBe("procedural_flow");
+    expect(classification.explanation).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({
+          kind: "procedural_flow",
+          source: "jurisdiction_context",
+          matched: expect.arrayContaining(["Pune"]),
+        }),
+      ]),
+    );
+  });
+
+  it("asks for clarification when routing confidence is too low", () => {
+    const decision = buildDeterministicAssistantDecision({
+      contractVersion: "2",
+      question: "Can you help with that thing we discussed?",
+    });
+
+    expect(decision.kind).toBe("clarification");
+    expect(decision.mode).toBe("guide");
+    expect(decision.title).toContain("which election task");
   });
 
   it("keeps mode resolution deterministic", () => {
