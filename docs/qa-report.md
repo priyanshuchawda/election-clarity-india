@@ -88,6 +88,8 @@ Supporting sources:
 
 - [docs/coverage.md](./coverage.md) for lane scope, enforced thresholds, and the
   latest measured coverage totals
+- [docs/usability-validation.md](./usability-validation.md) for target-user,
+  accessibility, low-literacy, and multilingual usability review evidence
 - [docs/release-confidence.md](./release-confidence.md) for the go/no-go process
 - [docs/security-review.md](./security-review.md) for current security posture
 
