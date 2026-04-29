@@ -9,7 +9,7 @@
     "dev": "next dev apps/web",
     "build": "next build apps/web",
     "start": "next start apps/web",
-    "start:cloudrun": "node scripts/prepare-standalone-static.mjs && PORT=${PORT:-8080} HOSTNAME=0.0.0.0 node apps/web/.next/standalone/apps/web/server.js",
+    "start:cloudrun": "node scripts/prepare-standalone-static.mjs && PORT=${PORT:-8080} HOSTNAME=0.0.0.0 node scripts/start-standalone-web.mjs",
     "coverage": "vitest run --coverage",
     "lint": "pnpm lint:boundaries && eslint .",
     "lint:boundaries": "node scripts/check-import-boundaries.mjs",

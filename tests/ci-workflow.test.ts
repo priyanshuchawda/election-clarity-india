@@ -63,7 +63,7 @@ describe("CI workflow configuration", () => {
   it("should include api health smoke test after build", () => {
     expect(content).toContain("API health smoke test");
     expect(content).toContain("node scripts/prepare-standalone-static.mjs");
-    expect(content).toContain("node apps/web/.next/standalone/apps/web/server.js");
+    expect(content).toContain("node scripts/start-standalone-web.mjs");
     expect(content).toContain("/api/health");
   });
 });
