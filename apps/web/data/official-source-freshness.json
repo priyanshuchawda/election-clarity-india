@@ -1,10 +1,61 @@
 {
-  "defaultLastCheckedAt": "2026-04-21",
+  "defaultLastCheckedAt": "2026-04-29",
+  "staleAfterDays": 30,
   "resources": {
-    "voters-portal": "2026-04-21",
-    "electoral-search": "2026-04-21",
-    "candidate-affidavit": "2026-04-21",
-    "myth-vs-reality": "2026-04-21",
-    "eci-home": "2026-04-21"
+    "voters-portal": {
+      "lastCheckedAt": "2026-04-29",
+      "lastAttemptedAt": "2026-04-29",
+      "status": "verified",
+      "statusCode": 200,
+      "checkedUrl": "https://voters.eci.gov.in/",
+      "contentChecksum": "sha256:b441c3057e4d9b862564ded342d71f1d38b7cf30e208420a116262c96f1a4e66",
+      "contentLength": 6101,
+      "provenance": "fetch:get",
+      "error": null
+    },
+    "electoral-search": {
+      "lastCheckedAt": "2026-04-29",
+      "lastAttemptedAt": "2026-04-29",
+      "status": "verified",
+      "statusCode": 200,
+      "checkedUrl": "https://electoralsearch.eci.gov.in/",
+      "contentChecksum": "sha256:a1ed7c9416840b28e85cdd29efa914f5e5f9f30f8098554b6b5b8bc01ee28c37",
+      "contentLength": 1748,
+      "provenance": "fetch:get",
+      "error": null
+    },
+    "candidate-affidavit": {
+      "lastCheckedAt": "2026-04-29",
+      "lastAttemptedAt": "2026-04-29",
+      "status": "verified",
+      "statusCode": 200,
+      "checkedUrl": "https://affidavit.eci.gov.in/",
+      "contentChecksum": "sha256:189eabc0ff1561e05b72a61da15f35ff39aa60304a5d00b342188d0a507c9ab5",
+      "contentLength": 71007,
+      "provenance": "fetch:get",
+      "error": null
+    },
+    "myth-vs-reality": {
+      "lastCheckedAt": "2026-04-29",
+      "lastAttemptedAt": "2026-04-29",
+      "status": "verified",
+      "statusCode": 200,
+      "checkedUrl": "https://www.eci.gov.in/mythvsreality/",
+      "contentChecksum": "sha256:8518c39cb8f072e3cc34c387fd10ae7d037526db05c2e2e4b496381c76924658",
+      "contentLength": 16159,
+      "provenance": "fetch:get",
+      "error": null
+    },
+    "eci-home": {
+      "lastCheckedAt": "2026-04-29",
+      "lastAttemptedAt": "2026-04-29",
+      "status": "verified",
+      "statusCode": 200,
+      "checkedUrl": "https://www.eci.gov.in/",
+      "contentChecksum": "sha256:022fcaf772824a0dd58fe7efd1adea9a769cb6b9ce0f1e63c1900c9d51570259",
+      "contentLength": 6015,
+      "provenance": "fetch:get",
+      "error": null
+    }
   }
 }

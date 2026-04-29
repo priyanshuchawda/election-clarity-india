@@ -28,6 +28,7 @@
     "test:watch": "vitest",
     "test:e2e": "playwright test",
     "sources:refresh": "node scripts/refresh-official-sources.mjs",
+    "sources:check": "node scripts/refresh-official-sources.mjs --check",
     "smoke:cloudrun": "node scripts/cloudrun-smoke.mjs",
     "format": "prettier --write .",
     "format:check": "prettier --check .",

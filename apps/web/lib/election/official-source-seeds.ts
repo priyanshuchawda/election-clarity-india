@@ -46,4 +46,4 @@ export const officialSourceSeeds = [
       "Official top-level source for election notices, process information, and commission updates.",
     sourceLabel: "Election Commission of India",
   },
-] as const satisfies Omit<OfficialResource, "lastCheckedAt">[];
+] as const satisfies Omit<OfficialResource, "lastCheckedAt" | "freshness">[];

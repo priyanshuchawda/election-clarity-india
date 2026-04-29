@@ -49,6 +49,21 @@ export interface OfficialResource {
   description: string;
   sourceLabel: string;
   lastCheckedAt: string;
+  freshness: OfficialSourceFreshness;
+}
+
+export type OfficialSourceFreshnessStatus = "manual" | "verified" | "unreachable";
+
+export interface OfficialSourceFreshness {
+  lastCheckedAt: string;
+  lastAttemptedAt?: string;
+  status: OfficialSourceFreshnessStatus;
+  statusCode?: number;
+  checkedUrl?: string;
+  contentChecksum?: string;
+  contentLength?: number;
+  provenance: string;
+  error?: string | null;
 }
 
 export interface OfficialGuideSection {

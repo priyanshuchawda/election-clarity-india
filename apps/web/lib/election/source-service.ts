@@ -5,11 +5,33 @@ import type {
   OfficialElectionDataset,
   OfficialGuideSection,
   OfficialResource,
+  OfficialSourceFreshness,
   OfficialTimelineStage,
 } from "@/lib/election/types";
 
-type FreshnessRegistry = typeof freshnessRegistry;
+type FreshnessRecord =
+  | string
+  | {
+      lastCheckedAt: string;
+      lastAttemptedAt?: string;
+      status: OfficialSourceFreshness["status"];
+      statusCode?: number;
+      checkedUrl?: string;
+      contentChecksum?: string;
+      contentLength?: number;
+      provenance: string;
+      error?: string | null;
+    };
+
+type FreshnessRegistry = {
+  defaultLastCheckedAt: string;
+  staleAfterDays?: number;
+  resources: Record<string, FreshnessRecord>;
+};
+
+const defaultFreshnessRegistry = freshnessRegistry as FreshnessRegistry;
 const STALE_DAY_DURATION_MS = 24 * 60 * 60 * 1000;
+const DEFAULT_STALE_AFTER_DAYS = 30;
 
 const GUIDE_SECTION_SEEDS: OfficialGuideSection[] = [
   {
@@ -107,20 +129,57 @@ const CANDIDATE_GUIDE_SEEDS: CandidateSourceGuide[] = [
   },
 ];
 
-function resolveLastCheckedAt(resourceId: string, registry: FreshnessRegistry) {
-  return (
-    registry.resources[resourceId as keyof FreshnessRegistry["resources"]] ??
-    registry.defaultLastCheckedAt
-  );
+function createLegacyFreshness(resourceId: string, value: string): OfficialSourceFreshness {
+  const seed = officialSourceSeeds.find((resource) => resource.id === resourceId);
+
+  return {
+    lastCheckedAt: value,
+    lastAttemptedAt: value,
+    status: "manual",
+    checkedUrl: seed?.url,
+    provenance: "legacy-date-only-registry",
+  };
+}
+
+function resolveFreshness(
+  resourceId: string,
+  registry: FreshnessRegistry,
+): OfficialSourceFreshness {
+  const rawValue = registry.resources[resourceId as keyof FreshnessRegistry["resources"]];
+
+  if (typeof rawValue === "string") {
+    return createLegacyFreshness(resourceId, rawValue);
+  }
+
+  if (rawValue) {
+    return {
+      lastCheckedAt: rawValue.lastCheckedAt,
+      lastAttemptedAt: rawValue.lastAttemptedAt,
+      status: rawValue.status,
+      statusCode: rawValue.statusCode,
+      checkedUrl: rawValue.checkedUrl,
+      contentChecksum: rawValue.contentChecksum,
+      contentLength: rawValue.contentLength,
+      provenance: rawValue.provenance,
+      error: rawValue.error,
+    };
+  }
+
+  return createLegacyFreshness(resourceId, registry.defaultLastCheckedAt);
 }
 
 export function normalizeOfficialResources(
-  registry: FreshnessRegistry = freshnessRegistry,
+  registry: FreshnessRegistry = defaultFreshnessRegistry,
 ): OfficialResource[] {
-  return officialSourceSeeds.map((seed) => ({
-    ...seed,
-    lastCheckedAt: resolveLastCheckedAt(seed.id, registry),
-  }));
+  return officialSourceSeeds.map((seed) => {
+    const freshness = resolveFreshness(seed.id, registry);
+
+    return {
+      ...seed,
+      lastCheckedAt: freshness.lastCheckedAt,
+      freshness,
+    };
+  });
 }
 
 function buildGuideSections(): OfficialGuideSection[] {
@@ -146,7 +205,7 @@ function buildCandidateGuides(): CandidateSourceGuide[] {
 }
 
 function buildOfficialElectionDataset(
-  registry: FreshnessRegistry = freshnessRegistry,
+  registry: FreshnessRegistry = defaultFreshnessRegistry,
 ): OfficialElectionDataset {
   const resources = normalizeOfficialResources(registry);
   const timestamps = resources
@@ -166,15 +225,15 @@ function buildOfficialElectionDataset(
   };
 }
 
-const defaultOfficialElectionDataset = buildOfficialElectionDataset(freshnessRegistry);
+const defaultOfficialElectionDataset = buildOfficialElectionDataset(defaultFreshnessRegistry);
 const defaultOfficialResourceById = new Map(
   defaultOfficialElectionDataset.resources.map((resource) => [resource.id, resource]),
 );
 
 export function getOfficialElectionDataset(
-  registry: FreshnessRegistry = freshnessRegistry,
+  registry: FreshnessRegistry = defaultFreshnessRegistry,
 ): OfficialElectionDataset {
-  if (registry === freshnessRegistry) {
+  if (registry === defaultFreshnessRegistry) {
     return defaultOfficialElectionDataset;
   }
 
@@ -183,9 +242,9 @@ export function getOfficialElectionDataset(
 
 export function getOfficialResourceById(
   resourceId: string,
-  registry: FreshnessRegistry = freshnessRegistry,
+  registry: FreshnessRegistry = defaultFreshnessRegistry,
 ) {
-  if (registry === freshnessRegistry) {
+  if (registry === defaultFreshnessRegistry) {
     return defaultOfficialResourceById.get(resourceId);
   }
 
@@ -200,29 +259,47 @@ export function getStaleOfficialResources(options?: {
   registry?: FreshnessRegistry;
 }) {
   const now = options?.now ?? new Date();
-  const staleAfterDays = options?.staleAfterDays ?? 30;
-  const registry = options?.registry ?? freshnessRegistry;
+  const registry = options?.registry ?? defaultFreshnessRegistry;
+  const staleAfterDays =
+    options?.staleAfterDays ?? registry.staleAfterDays ?? DEFAULT_STALE_AFTER_DAYS;
 
   return normalizeOfficialResources(registry).filter((resource) => {
     const lastCheckedAt = new Date(resource.lastCheckedAt);
     const ageMs = now.getTime() - lastCheckedAt.getTime();
 
-    return ageMs > staleAfterDays * STALE_DAY_DURATION_MS;
+    return (
+      resource.freshness.status === "unreachable" || ageMs > staleAfterDays * STALE_DAY_DURATION_MS
+    );
   });
 }
 
 export function updateFreshnessRegistry(
   resourceIds: string[],
   refreshedAt: string,
-  registry: FreshnessRegistry = freshnessRegistry,
+  registry: FreshnessRegistry = defaultFreshnessRegistry,
 ) {
   return {
     ...registry,
     resources: Object.fromEntries(
-      Object.entries(registry.resources).map(([resourceId, value]) => [
-        resourceId,
-        resourceIds.includes(resourceId) ? refreshedAt : value,
-      ]),
+      Object.entries(registry.resources).map(([resourceId, value]) => {
+        if (!resourceIds.includes(resourceId)) {
+          return [resourceId, value];
+        }
+
+        const current =
+          typeof value === "string" ? createLegacyFreshness(resourceId, value) : value;
+
+        return [
+          resourceId,
+          {
+            ...current,
+            lastCheckedAt: refreshedAt,
+            lastAttemptedAt: refreshedAt,
+            status: "manual" as const,
+            provenance: "manual-update",
+          },
+        ];
+      }),
     ) as FreshnessRegistry["resources"],
   };
 }
