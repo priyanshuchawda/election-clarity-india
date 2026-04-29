@@ -1,5 +1,4 @@
 import { CandidateRecordExplorer } from "@/components/candidates/candidate-record-explorer";
-import { officialCandidateRecords } from "@/lib/election/candidate-records";
 import { getOfficialResourceById, getOfficialElectionDataset } from "@/lib/election/source-service";
 
 export default function CandidatesPage() {
@@ -23,7 +22,7 @@ export default function CandidatesPage() {
         </p>
       </section>
 
-      <CandidateRecordExplorer records={officialCandidateRecords} />
+      <CandidateRecordExplorer records={officialElectionDataset.domainModel.candidates} />
 
       <section className="grid gap-5 lg:grid-cols-2">
         {officialElectionDataset.candidateGuides.map((guide) => {

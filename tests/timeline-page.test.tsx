@@ -13,6 +13,9 @@ describe("Timeline page", () => {
       }),
     ).toBeInTheDocument();
 
+    expect(
+      screen.getByRole("region", { name: /official election timeline tracker/i }),
+    ).toBeInTheDocument();
     expect(screen.getByRole("heading", { name: /phase 1 polling/i })).toBeInTheDocument();
     expect(screen.getByText(/19 april 2024/i)).toBeInTheDocument();
     expect(screen.getByText(/last checked: 2026-04-29/i)).toBeInTheDocument();

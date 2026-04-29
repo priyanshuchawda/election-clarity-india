@@ -314,7 +314,7 @@ function buildTimelineDecision(
   if (needsTimelineJurisdictionContext(request)) {
     const nationalResolution = resolveOfficialTimelineRecords(
       { electionId: "lok-sabha-2024" },
-      officialElectionDataset.timelineRecords,
+      officialElectionDataset.domainModel.phases,
     );
 
     return {
@@ -340,7 +340,7 @@ function buildTimelineDecision(
       stateOrUt: request.timelineContext?.stateOrUt,
       constituency: request.timelineContext?.constituency,
     },
-    officialElectionDataset.timelineRecords,
+    officialElectionDataset.domainModel.phases,
   );
 
   if (resolution.status === "missing_jurisdiction") {

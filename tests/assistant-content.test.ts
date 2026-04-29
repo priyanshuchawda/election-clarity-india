@@ -104,6 +104,7 @@ describe("assistant content boundary", () => {
     expect(response.title).toContain("Varanasi, Uttar Pradesh");
     expect(response.steps.join(" ")).toContain("1 June 2024");
     expect(response.steps.join(" ")).toContain("last verified 2026-04-29");
+    expect(response.summary).toContain("Freshness: verified");
     expect(response.citations.map((citation) => citation.label)).toEqual(
       expect.arrayContaining([
         "ECI Press Note 23, General Elections 2024",
