@@ -6,6 +6,8 @@ import {
 import { resetValidatedRuntimeEnvironmentForTests } from "@/lib/config/runtime-env";
 import { createHmac } from "node:crypto";
 
+const textEncoder = new TextEncoder();
+
 describe("assistant request guards", () => {
   const envSnapshot = {
     maxBodyBytes: process.env.ASSISTANT_MAX_BODY_BYTES,
@@ -81,6 +83,33 @@ describe("assistant request guards", () => {
       statusCode: 413,
       code: "payload_too_large",
     });
+  });
+
+  it("rejects oversized streaming bodies before reading the full stream", async () => {
+    process.env.ASSISTANT_MAX_BODY_BYTES = "32";
+    resetValidatedRuntimeEnvironmentForTests();
+
+    let chunksRead = 0;
+    const request = new Request("http://localhost/api/assistant", {
+      method: "POST",
+      body: new ReadableStream<Uint8Array>({
+        pull(controller) {
+          chunksRead += 1;
+          controller.enqueue(textEncoder.encode("x".repeat(20)));
+
+          if (chunksRead >= 10) {
+            controller.close();
+          }
+        },
+      }),
+      duplex: "half",
+    } as RequestInit & { duplex: "half" });
+
+    await expect(readBoundedJsonBody(request)).rejects.toMatchObject({
+      statusCode: 413,
+      code: "payload_too_large",
+    });
+    expect(chunksRead).toBeLessThan(10);
   });
 
   it("rejects empty request bodies", async () => {

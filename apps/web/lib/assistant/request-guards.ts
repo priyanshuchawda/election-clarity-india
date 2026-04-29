@@ -4,8 +4,6 @@ import { parseAssistantRequest, type AssistantRequest } from "@/lib/assistant/co
 import { getValidatedRuntimeEnvironment } from "@/lib/config/runtime-env";
 import { assertRateLimit, resetRateLimitStateForTests } from "@/lib/security/rate-limit";
 
-const textEncoder = new TextEncoder();
-
 export class AssistantRouteError extends Error {
   constructor(
     readonly statusCode: number,
@@ -50,6 +48,49 @@ export function sanitizeAssistantError(error: unknown) {
   };
 }
 
+function createPayloadTooLargeError() {
+  return new AssistantRouteError(
+    413,
+    "payload_too_large",
+    "Assistant request payload is too large.",
+  );
+}
+
+async function readBoundedRequestText(request: Request, maxBodyBytes: number) {
+  if (!request.body) {
+    return "";
+  }
+
+  const reader = request.body.getReader();
+  const textDecoder = new TextDecoder();
+  let bytesRead = 0;
+  let rawBody = "";
+
+  try {
+    while (true) {
+      const { done, value } = await reader.read();
+
+      if (done) {
+        break;
+      }
+
+      bytesRead += value.byteLength;
+
+      if (bytesRead > maxBodyBytes) {
+        await reader.cancel();
+        throw createPayloadTooLargeError();
+      }
+
+      rawBody += textDecoder.decode(value, { stream: true });
+    }
+
+    rawBody += textDecoder.decode();
+    return rawBody;
+  } finally {
+    reader.releaseLock();
+  }
+}
+
 export async function readBoundedJsonBody(request: Request) {
   const {
     assistantRequestPolicy: { maxBodyBytes },
@@ -58,22 +99,10 @@ export async function readBoundedJsonBody(request: Request) {
   const contentLength = contentLengthHeader ? Number.parseInt(contentLengthHeader, 10) : null;
 
   if (contentLength !== null && Number.isFinite(contentLength) && contentLength > maxBodyBytes) {
-    throw new AssistantRouteError(
-      413,
-      "payload_too_large",
-      "Assistant request payload is too large.",
-    );
+    throw createPayloadTooLargeError();
   }
 
-  const rawBody = await request.text();
-
-  if (textEncoder.encode(rawBody).byteLength > maxBodyBytes) {
-    throw new AssistantRouteError(
-      413,
-      "payload_too_large",
-      "Assistant request payload is too large.",
-    );
-  }
+  const rawBody = await readBoundedRequestText(request, maxBodyBytes);
 
   if (rawBody.trim().length === 0) {
     throw new AssistantRouteError(400, "invalid_request", "Request body must be valid JSON.");
