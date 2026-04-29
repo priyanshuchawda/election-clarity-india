@@ -23,6 +23,11 @@ These must pass before a release is considered healthy:
 
 If any required gate fails, the release is a no-go.
 
+The manual `Release Deploy` workflow enforces these preflight gates before the
+Cloud Run deployment job can start. The deploy job also runs under the selected
+`staging` or `production` GitHub Environment so repository environment approvals
+can block promotion.
+
 ## Evidence sources
 
 Use these documents as the evidence source of truth when deciding whether the
@@ -69,7 +74,9 @@ Before final release approval:
 
 1. Identify the previous known-good Cloud Run revision.
 2. Confirm the rollback command and target revision are known.
-3. Confirm the post-rollback smoke checks are ready to run.
+3. Confirm the `release-evidence-*` artifact contains `summary.md`,
+   `service.json`, `revisions.json`, and `rollback.sh`.
+4. Confirm the post-rollback smoke checks are ready to run.
 
 ## Go / no-go rule
 
