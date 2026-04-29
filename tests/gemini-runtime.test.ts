@@ -118,8 +118,13 @@ describe("gemini runtime policy", () => {
 
       return {
         text: JSON.stringify({
+          mode: baseResponse.mode,
           title: "Final fallback narration",
           summary: "Final fallback summary",
+          steps: baseResponse.steps,
+          citations: baseResponse.citations,
+          lastUpdated: baseResponse.lastUpdated,
+          safetyNotice: baseResponse.safetyNotice,
         }),
         usage: { promptTokenCount: 10, candidatesTokenCount: 20, totalTokenCount: 30 },
       };
@@ -170,7 +175,7 @@ describe("gemini runtime policy", () => {
     expect(response.runtime.attemptedModels).toEqual(config.modelChain);
   });
 
-  it("preserves deterministic core fields while applying Gemini narration", async () => {
+  it("applies grounded Gemini steps and citations while preserving protected metadata", async () => {
     const config = {
       ...getGeminiRuntimeConfig(),
       apiKey: "test-key",
@@ -180,14 +185,14 @@ describe("gemini runtime policy", () => {
       config,
       generateText: async () => ({
         text: JSON.stringify({
-          mode: "myth_check",
+          mode: "guide",
           title: "Narrated title",
           summary: "Narrated summary",
-          steps: ["Mutated step from model"],
+          steps: ["Use the official ECI source before acting."],
           citations: [
             {
-              label: "Different citation",
-              url: "https://example.com",
+              label: "ECI",
+              url: "https://www.eci.gov.in/",
             },
           ],
           lastUpdated: "2099-01-01",
@@ -200,9 +205,41 @@ describe("gemini runtime policy", () => {
     expect(response.title).toBe("Narrated title");
     expect(response.summary).toBe("Narrated summary");
     expect(response.mode).toBe(baseResponse.mode);
-    expect(response.steps).toEqual(baseResponse.steps);
+    expect(response.steps).toEqual(["Use the official ECI source before acting."]);
     expect(response.citations).toEqual(baseResponse.citations);
     expect(response.lastUpdated).toBe(baseResponse.lastUpdated);
     expect(response.safetyNotice).toBe(baseResponse.safetyNotice);
+  });
+
+  it("rejects Gemini responses that cite outside retrieved official records", async () => {
+    const config = {
+      ...getGeminiRuntimeConfig(),
+      apiKey: "test-key",
+    };
+
+    const response = await maybeEnhanceAssistantResponse("Explain VVPAT", baseResponse, {
+      config,
+      generateText: async () => ({
+        text: JSON.stringify({
+          mode: "guide",
+          title: "Ungrounded title",
+          summary: "Ungrounded summary",
+          steps: ["Use an uncited outside source."],
+          citations: [
+            {
+              label: "Outside source",
+              url: "https://example.com",
+            },
+          ],
+          lastUpdated: baseResponse.lastUpdated,
+          safetyNotice: baseResponse.safetyNotice,
+        }),
+        usage: { promptTokenCount: 10, candidatesTokenCount: 20, totalTokenCount: 30 },
+      }),
+    });
+
+    expect(response.runtime.source).toBe("template");
+    expect(response.steps).toEqual(baseResponse.steps);
+    expect(response.citations).toEqual(baseResponse.citations);
   });
 });

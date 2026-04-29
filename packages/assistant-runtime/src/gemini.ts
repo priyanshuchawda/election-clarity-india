@@ -26,10 +26,33 @@ import { calculateCost, CostTracker } from "./cost-tracker";
 const internalGeminiResponseSchema = {
   type: Type.OBJECT,
   properties: {
+    mode: {
+      type: Type.STRING,
+      enum: ["guide", "timeline", "scenario", "candidate_record", "myth_check", "refusal"],
+    },
     title: { type: Type.STRING },
     summary: { type: Type.STRING },
+    steps: {
+      type: Type.ARRAY,
+      items: { type: Type.STRING },
+      minItems: 1,
+    },
+    citations: {
+      type: Type.ARRAY,
+      items: {
+        type: Type.OBJECT,
+        properties: {
+          label: { type: Type.STRING },
+          url: { type: Type.STRING },
+        },
+        required: ["label", "url"],
+      },
+      minItems: 1,
+    },
+    lastUpdated: { type: Type.STRING },
+    safetyNotice: { type: Type.STRING },
   },
-  required: ["title", "summary"],
+  required: ["mode", "title", "summary", "steps", "citations", "lastUpdated", "safetyNotice"],
 };
 
 export interface GeminiResult {
@@ -181,14 +204,45 @@ function createGeminiGenerateText(config: GeminiRuntimeConfig): GeminiGenerateTe
   };
 }
 
-function parseNarratedResponse(resultText: string, draftResponse: AssistantResponse) {
+function toCitationKey(url: string) {
+  return url.trim().toLowerCase();
+}
+
+function canonicalizeGroundedModelResponse(resultText: string, draftResponse: AssistantResponse) {
   const rawOutput = JSON.parse(resultText);
+  const modelResponse = parseAssistantModelResponse(rawOutput);
+  const allowedCitationsByUrl = new Map(
+    draftResponse.citations.map((citation) => [toCitationKey(citation.url), citation]),
+  );
+  const canonicalCitations = modelResponse.citations.map((citation) => {
+    const allowedCitation = allowedCitationsByUrl.get(toCitationKey(citation.url));
+
+    if (!allowedCitation) {
+      throw new Error("Assistant model response cited a source outside the retrieved records.");
+    }
+
+    return allowedCitation;
+  });
+  const uniqueCanonicalCitations = Array.from(
+    new Map(canonicalCitations.map((citation) => [toCitationKey(citation.url), citation])).values(),
+  );
+
+  if (modelResponse.mode !== draftResponse.mode) {
+    throw new Error("Assistant model response changed the routed mode.");
+  }
+
+  if (modelResponse.steps.some((step) => step.trim().length === 0)) {
+    throw new Error("Assistant model response included an empty step.");
+  }
+
+  if (uniqueCanonicalCitations.length === 0) {
+    throw new Error("Assistant model response did not cite retrieved official records.");
+  }
+
   return parseAssistantModelResponse({
+    ...modelResponse,
     mode: draftResponse.mode,
-    title: rawOutput.title,
-    summary: rawOutput.summary,
-    steps: draftResponse.steps,
-    citations: draftResponse.citations,
+    citations: uniqueCanonicalCitations,
     lastUpdated: draftResponse.lastUpdated,
     safetyNotice: draftResponse.safetyNotice,
   });
@@ -375,13 +429,17 @@ function createNarratedRuntimeResponse({
   generation: GeminiGenerationAttempt & { finalModel: string; resultText: string };
   primaryModel: string;
 }) {
-  const narratedResponse = parseNarratedResponse(generation.resultText, draftResponse);
+  const narratedResponse = canonicalizeGroundedModelResponse(generation.resultText, draftResponse);
 
   return withAssistantRuntime(
     {
       ...draftResponse,
       title: narratedResponse.title,
       summary: narratedResponse.summary,
+      steps: narratedResponse.steps,
+      citations: narratedResponse.citations,
+      lastUpdated: narratedResponse.lastUpdated,
+      safetyNotice: narratedResponse.safetyNotice,
     },
     {
       source: toRuntimeSource(generation.finalModel, primaryModel),

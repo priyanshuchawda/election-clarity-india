@@ -42,6 +42,8 @@ const eligibilityPattern =
   /(eligible|eligibility|register|registration|enrol|enroll|roll|epic|voter id|name check)/i;
 const ambiguousFollowUpPattern =
   /^(and\s+)?(what should i do next|what do i do next|what next|what about (it|that|this)|what's next|next|then|that|this|tell me more|explain that|can you explain that|where do i go next)\b/i;
+const localPollingLookupPattern =
+  /(where is|where can i|nearest|how do i reach|get there|directions|navigate|route|which booth|polling station|polling booth|polling location|where.*vote|where.*poll)/i;
 
 const languageLabels: Record<string, string> = {
   bn: "Bengali",
@@ -142,7 +144,7 @@ function buildTimelineDecision(
     mode: "timeline",
     title: "Current election timeline view",
     summary:
-      "This response explains the official process map and keeps the guidance tied to source-backed process milestones.",
+      "This response explains the official process map and keeps the guidance tied to retrieved process milestones.",
     steps: officialElectionDataset.lifecycleStages.map(
       (stage) => `${stage.label}: ${stage.details}`,
     ),
@@ -150,7 +152,7 @@ function buildTimelineDecision(
       officialElectionDataset.lifecycleStages.flatMap((stage) => stage.sourceResourceIds),
     ),
     safetyNotice:
-      "Timeline answers are grounded in official source records for the targeted MVP flow.",
+      "Timeline answers are grounded in retrieved official source records for the targeted MVP flow.",
   };
 }
 
@@ -164,7 +166,7 @@ function buildEligibilityDecision(
     mode: "guide",
     title: "Eligibility and roll-check steps",
     summary:
-      "This guidance follows a deterministic eligibility checklist so users can verify status through official voter-service workflows.",
+      "This guidance follows retrieved eligibility records so users can verify status through official voter-service workflows.",
     steps: eligibilitySection?.items ?? [
       "Use Electoral Search to confirm whether your name appears in the roll.",
       "Use the Voters' Services Portal for official service steps.",
@@ -177,18 +179,37 @@ function buildEligibilityDecision(
   };
 }
 
+function needsLocalPollingContext(request: AssistantRequest) {
+  if (!localPollingLookupPattern.test(request.question)) {
+    return false;
+  }
+
+  return !request.timelineContext?.stateOrUt || !request.timelineContext?.constituency;
+}
+
 function buildProceduralDecision(
   officialElectionDataset: OfficialElectionDataset,
+  request: AssistantRequest,
 ): DeterministicAssistantDecision {
   const proceduralSection = officialElectionDataset.guideSections[1];
+  const needsPollingContext = needsLocalPollingContext(request);
+  const contextClarificationStep = needsPollingContext
+    ? [
+        "First, tell me your state or UT and constituency so I can keep any polling-location guidance tied to the right official jurisdiction instead of guessing.",
+      ]
+    : [];
 
   return {
     kind: "procedural_flow",
     mode: "scenario",
-    title: "A step-by-step answer for a common voter scenario",
-    summary:
-      "This response follows deterministic polling-day and escalation steps so users can act safely when process confusion occurs.",
+    title: needsPollingContext
+      ? "Share your jurisdiction before a polling-location lookup"
+      : "A step-by-step answer for a common voter scenario",
+    summary: needsPollingContext
+      ? "This local polling question needs state or UT and constituency context before the assistant can safely point to location guidance."
+      : "This response follows retrieved polling-day and escalation records so users can act safely when process confusion occurs.",
     steps: [
+      ...contextClarificationStep,
       "Pause and verify the exact issue rather than guessing from memory or hearsay.",
       ...(proceduralSection?.items ?? [
         "Review polling information through official ECI services before travelling.",
@@ -212,7 +233,7 @@ function buildCandidateDecision(
     mode: "candidate_record",
     title: "How to inspect candidate records",
     summary:
-      "The decision engine routes candidate questions to deterministic inspection steps instead of ranking or persuasion.",
+      "The decision engine routes candidate questions to retrieved inspection records instead of ranking or persuasion.",
     steps: [
       "Use the official affidavit portal for declared candidate fields.",
       "Check source-side filing records before relying on third-party summaries.",
@@ -249,7 +270,7 @@ function buildGuideDecision(
     mode: "guide",
     title: "Begin with the election guide",
     summary:
-      "Guide responses use deterministic section summaries and direct users toward official verification paths.",
+      "Guide responses use retrieved section summaries and direct users toward official verification paths.",
     steps: officialElectionDataset.guideSections.map(
       (section) => `${section.title}: ${section.summary}`,
     ),
@@ -562,7 +583,7 @@ export function buildDeterministicAssistantDecision(
     candidate_record: () => buildCandidateDecision(officialElectionDataset),
     myth_check: () => buildMythDecision(),
     eligibility_steps: () => buildEligibilityDecision(officialElectionDataset),
-    procedural_flow: () => buildProceduralDecision(officialElectionDataset),
+    procedural_flow: () => buildProceduralDecision(officialElectionDataset, request),
     guide: () => buildGuideDecision(officialElectionDataset),
   };
 

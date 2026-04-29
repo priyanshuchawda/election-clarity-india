@@ -98,7 +98,12 @@ describe("assistant behavior baselines", () => {
               "Keep the focus on how the system works, not on political debates.",
               "Check the official website for explanations before believing unverified claims.",
             ],
-            citations: [{ label: "ECI Myth vs Reality", url: "" }],
+            citations: [
+              {
+                label: "ECI Myth vs Reality",
+                url: "https://www.eci.gov.in/mythvsreality/",
+              },
+            ],
             lastUpdated: "2024-04-24",
             safetyNotice: "Neutral info only.",
           }),
@@ -185,6 +190,8 @@ describe("assistant behavior baselines", () => {
     expect(prompt.systemInstruction).toContain("concise response style");
     expect(prompt.systemInstruction).toContain("already capped at 2");
     expect(prompt.systemInstruction).toContain("screen reader");
+    expect(prompt.systemInstruction).toContain("Use only citations from allowedCitations");
     expect(prompt.prompt).toContain("voter roll");
+    expect(prompt.prompt).toContain("Retrieved workflow context JSON");
   });
 });
