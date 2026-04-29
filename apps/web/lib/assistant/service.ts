@@ -22,7 +22,7 @@ export async function buildAssistantReply(requestOrQuestion: AssistantRequest | 
   const grounding = await buildPollingGroundingMetadata(request, baseResponse);
   const groundedBaseResponse = grounding ? { ...baseResponse, grounding } : baseResponse;
 
-  return buildRuntimeAssistantReply(request.question, () => groundedBaseResponse, {
+  return buildRuntimeAssistantReply(request, () => groundedBaseResponse, {
     config: getGeminiRuntimeConfig(),
   });
 }

@@ -1,12 +1,23 @@
 import { maybeEnhanceAssistantResponse, type GeminiGenerateText } from "./gemini";
 import type { GeminiRuntimeConfig } from "./runtime";
-import type { AssistantResponse } from "./types";
+import type { AssistantRequest, AssistantResponse } from "./types";
 import type { CostTracker } from "./cost-tracker";
 import type { GeminiModelAvailabilityService } from "./gemini-model-availability";
 
+function normalizeAssistantRequest(requestOrQuestion: AssistantRequest | string): AssistantRequest {
+  if (typeof requestOrQuestion === "string") {
+    return {
+      contractVersion: "1",
+      question: requestOrQuestion,
+    };
+  }
+
+  return requestOrQuestion;
+}
+
 export function buildAssistantReply(
-  question: string,
-  buildBaseAssistantResponse: (question: string) => AssistantResponse,
+  requestOrQuestion: AssistantRequest | string,
+  buildBaseAssistantResponse: (requestOrQuestion: AssistantRequest | string) => AssistantResponse,
   options?: {
     config?: GeminiRuntimeConfig;
     generateText?: GeminiGenerateText;
@@ -14,11 +25,15 @@ export function buildAssistantReply(
     costTracker?: CostTracker;
   },
 ) {
-  const base = buildBaseAssistantResponse(question);
+  const request = normalizeAssistantRequest(requestOrQuestion);
+  const base = buildBaseAssistantResponse(request);
 
   if (base.mode === "refusal") {
     return Promise.resolve(base);
   }
 
-  return maybeEnhanceAssistantResponse(question, base, options);
+  return maybeEnhanceAssistantResponse(request.question, base, {
+    ...options,
+    requestContext: request,
+  });
 }

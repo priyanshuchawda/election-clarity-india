@@ -76,8 +76,10 @@ describe("assistant route", () => {
             stateOrUt: "Maharashtra",
           },
           userConstraints: {
+            language: "Hindi",
             responseStyle: "concise",
             maxSteps: 3,
+            accessibilityNeeds: ["screen reader"],
           },
           conversationHistory: [
             {
@@ -91,7 +93,10 @@ describe("assistant route", () => {
 
     expect(response.status).toBe(200);
     const payload = await response.json();
-    expect(payload.steps.length).toBeGreaterThan(0);
+    expect(payload.steps).toHaveLength(3);
+    expect(payload.summary).toContain("Kept concise by request.");
+    expect(payload.summary).toContain("Language preference: shape wording for Hindi.");
+    expect(payload.summary).toContain("screen reader");
   });
 
   it("respects explicit intent from context-aware payloads", async () => {

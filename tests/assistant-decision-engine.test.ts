@@ -38,6 +38,42 @@ describe("assistant deterministic decision engine", () => {
     expect(decision.steps.length).toBeGreaterThan(0);
   });
 
+  it("uses conversation history to resolve ambiguous follow-up questions", () => {
+    const decision = buildDeterministicAssistantDecision({
+      contractVersion: "2",
+      question: "What should I do next?",
+      conversationHistory: [
+        {
+          role: "user",
+          message: "I am checking voter registration and whether my name is on the roll.",
+        },
+        {
+          role: "assistant",
+          message: "Use the official voter services and electoral search flows.",
+        },
+      ],
+    });
+
+    expect(decision.kind).toBe("eligibility_steps");
+    expect(decision.mode).toBe("guide");
+  });
+
+  it("does not let conversation history override a new specific question", () => {
+    const decision = buildDeterministicAssistantDecision({
+      contractVersion: "2",
+      question: "How do I inspect candidate affidavits?",
+      conversationHistory: [
+        {
+          role: "user",
+          message: "I was checking voter registration and whether my name is on the roll.",
+        },
+      ],
+    });
+
+    expect(decision.kind).toBe("candidate_record");
+    expect(decision.mode).toBe("candidate_record");
+  });
+
   it("keeps mode resolution deterministic", () => {
     expect(getAssistantMode("How do I inspect candidate affidavits?")).toBe("candidate_record");
     expect(getAssistantMode("Explain VVPAT in simple words.")).toBe("myth_check");
