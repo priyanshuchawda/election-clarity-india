@@ -2,14 +2,20 @@ import {
   addSimulatorSession,
   appendHistoryEntryToCurrentSession,
   buildSessionTitle,
+  clearSimulatorSessionHistory,
   createInitialSimulatorSessionState,
+  deleteCheckpointForCurrentSession,
+  deleteSimulatorSession,
   getSimulatorSessionServerSnapshot,
+  isSimulatorSessionPersistenceEnabled,
   loadSimulatorSessionState,
   resetSimulatorSessionStorageForTests,
   restoreCheckpointForCurrentSession,
   saveCheckpointForCurrentSession,
   saveSimulatorSessionState,
   selectSimulatorSession,
+  simulatorSessionPersistenceStorageKey,
+  simulatorSessionRetentionDays,
   simulatorSessionStorageKey,
   updateCurrentSessionDraft,
 } from "@/lib/simulator/session-store";
@@ -85,6 +91,48 @@ describe("simulator session store", () => {
     expect(state.currentSessionId).toBe(state.sessions[0]?.id);
   });
 
+  it("falls back to a clean initial session when stored JSON is corrupted", () => {
+    window.localStorage.setItem(simulatorSessionStorageKey, "{broken-json");
+
+    const state = loadSimulatorSessionState(window.localStorage);
+
+    expect(state.sessions).toHaveLength(1);
+    expect(state.currentSessionId).toBe(state.sessions[0]?.id);
+  });
+
+  it("expires stored session history after the retention TTL", () => {
+    const state = appendHistoryEntryToCurrentSession(
+      createInitialSimulatorSessionState(),
+      "How do I find my polling station?",
+      mockAssistantResponse,
+    );
+    const expiredSavedAt = new Date(
+      Date.now() - (simulatorSessionRetentionDays + 1) * 24 * 60 * 60 * 1000,
+    ).toISOString();
+
+    saveSimulatorSessionState(window.localStorage, state, expiredSavedAt);
+
+    const loadedState = loadSimulatorSessionState(window.localStorage);
+
+    expect(loadedState.sessions).toHaveLength(1);
+    expect(loadedState.sessions[0]?.entries).toHaveLength(0);
+  });
+
+  it("does not persist simulator history when browser persistence is disabled", () => {
+    window.localStorage.setItem(simulatorSessionPersistenceStorageKey, "disabled");
+    const state = appendHistoryEntryToCurrentSession(
+      createInitialSimulatorSessionState(),
+      "How do I update my address?",
+      mockAssistantResponse,
+    );
+
+    saveSimulatorSessionState(window.localStorage, state);
+
+    expect(isSimulatorSessionPersistenceEnabled(window.localStorage)).toBe(false);
+    expect(window.localStorage.getItem(simulatorSessionStorageKey)).toBeNull();
+    expect(loadSimulatorSessionState(window.localStorage).sessions[0]?.entries).toHaveLength(0);
+  });
+
   it("can switch sessions and restore a saved checkpoint", () => {
     const firstState = appendHistoryEntryToCurrentSession(
       updateCurrentSessionDraft(
@@ -111,5 +159,58 @@ describe("simulator session store", () => {
       restoredState.sessions.find((session) => session.id === restoredState.currentSessionId)
         ?.entries[0]?.question,
     ).toMatch(/name is missing/i);
+  });
+
+  it("clears all stored simulator history back to a fresh session", () => {
+    const state = appendHistoryEntryToCurrentSession(
+      createInitialSimulatorSessionState(),
+      "What happens if I lose my voter slip?",
+      mockAssistantResponse,
+    );
+
+    const clearedState = clearSimulatorSessionHistory();
+
+    expect(state.sessions[0]?.entries).toHaveLength(1);
+    expect(clearedState.sessions).toHaveLength(1);
+    expect(clearedState.sessions[0]?.entries).toHaveLength(0);
+    expect(clearedState.currentSessionId).toBe(clearedState.sessions[0]?.id);
+  });
+
+  it("deletes individual sessions while preserving a valid current session", () => {
+    const firstState = appendHistoryEntryToCurrentSession(
+      createInitialSimulatorSessionState(),
+      "How do I check my registration?",
+      mockAssistantResponse,
+    );
+    const secondState = addSimulatorSession(firstState);
+    const deletedCurrentState = deleteSimulatorSession(secondState, secondState.currentSessionId);
+
+    expect(deletedCurrentState.sessions).toHaveLength(1);
+    expect(deletedCurrentState.currentSessionId).toBe(firstState.currentSessionId);
+
+    const deletedLastState = deleteSimulatorSession(
+      deletedCurrentState,
+      deletedCurrentState.currentSessionId,
+    );
+
+    expect(deletedLastState.sessions).toHaveLength(1);
+    expect(deletedLastState.sessions[0]?.entries).toHaveLength(0);
+    expect(deletedLastState.currentSessionId).toBe(deletedLastState.sessions[0]?.id);
+  });
+
+  it("deletes individual checkpoints from the current session", () => {
+    const state = saveCheckpointForCurrentSession(
+      appendHistoryEntryToCurrentSession(
+        createInitialSimulatorSessionState(),
+        "How do I find candidate details?",
+        mockAssistantResponse,
+      ),
+    );
+    const checkpointId = state.sessions[0]?.checkpoints[0]?.id ?? "";
+
+    const nextState = deleteCheckpointForCurrentSession(state, checkpointId);
+
+    expect(state.sessions[0]?.checkpoints).toHaveLength(1);
+    expect(nextState.sessions[0]?.checkpoints).toHaveLength(0);
   });
 });
