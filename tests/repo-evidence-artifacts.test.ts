@@ -2,6 +2,7 @@ import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { resolve } from "node:path";
 
 const root = resolve(__dirname, "..");
+const assistantSampleTranscriptsPath = resolve(root, "evidence", "assistant-sample-transcripts.md");
 
 function readCurrentEvidenceDocs() {
   return [
@@ -41,5 +42,36 @@ describe("repo evidence artifacts", () => {
     );
 
     expect(violations).toEqual([]);
+  });
+
+  it("keeps assistant sample transcripts grounded in executable coverage", () => {
+    expect(existsSync(assistantSampleTranscriptsPath)).toBe(true);
+
+    const content = readFileSync(assistantSampleTranscriptsPath, "utf8");
+
+    for (const requiredSection of [
+      "Journey Guidance",
+      "Election-Type Education",
+      "Stale Or No-Data Case",
+      "Refusal For Persuasion",
+      "Multilingual And Translation Flow",
+    ]) {
+      expect(content).toContain(requiredSection);
+    }
+
+    for (const requiredReference of [
+      "evals/assistant-evals.test.ts",
+      "tests/assistant-content.test.ts",
+      "tests/election-types-page.test.tsx",
+      "tests/translate-route.test.ts",
+    ]) {
+      expect(content).toContain(requiredReference);
+    }
+
+    expect(content).toContain("Static verification status");
+    expect(content).toContain("live-model transcripts");
+    expect(content).toContain("unverified unless");
+    expect(content).toContain("I can't recommend who to vote for");
+    expect(content).not.toMatch(/support (this|the|my) (party|candidate)/i);
   });
 });
