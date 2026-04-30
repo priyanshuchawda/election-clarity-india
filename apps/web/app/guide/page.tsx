@@ -1,8 +1,13 @@
 import { getOfficialResourceById, getOfficialElectionDataset } from "@/lib/election/source-service";
 import { PollingLocationHelper } from "@/components/guide/polling-location-helper";
+import {
+  getOfficialGroundingDestinationOptions,
+  officialDestinationLookupDisclaimer,
+} from "@/lib/google-services/maps-places";
 
 export default function GuidePage() {
   const officialElectionDataset = getOfficialElectionDataset();
+  const officialDestinationOptions = getOfficialGroundingDestinationOptions();
   const votersPortal = getOfficialResourceById("voters-portal");
   const electoralSearch = getOfficialResourceById("electoral-search");
 
@@ -101,6 +106,8 @@ export default function GuidePage() {
 
       <PollingLocationHelper
         electoralSearchUrl={electoralSearch?.url ?? "https://electoralsearch.eci.gov.in/"}
+        officialDestinationOptions={officialDestinationOptions}
+        officialPlacesDisclaimer={officialDestinationLookupDisclaimer}
         votersPortalUrl={votersPortal?.url ?? "https://voters.eci.gov.in/"}
       />
     </main>
