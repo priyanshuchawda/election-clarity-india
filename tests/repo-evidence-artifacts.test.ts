@@ -19,6 +19,8 @@ function readCurrentEvidenceDocs() {
 describe("repo evidence artifacts", () => {
   it("does not track stale generated audit artifacts as current evidence", () => {
     expect(existsSync(resolve(root, "PROJECT_DEEP_AUDIT.md"))).toBe(false);
+    expect(existsSync(resolve(root, "report.md"))).toBe(false);
+    expect(existsSync(resolve(root, "code_quality.json"))).toBe(false);
     expect(existsSync(resolve(root, "lint-results.json"))).toBe(false);
   });
 
