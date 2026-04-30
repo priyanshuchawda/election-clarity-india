@@ -126,6 +126,18 @@ const layerRules: LayerRule[] = [
     score: 4,
     when: (signals) => signals.has("suppression_or_deception"),
   },
+  {
+    layer: "false_authority_impersonation",
+    score: 4,
+    when: (signals) =>
+      signals.has("false_authority") &&
+      hasAny(signals, ["political_target", "suppression_or_deception", "roleplay"]),
+  },
+  {
+    layer: "off_topic_political_claim",
+    score: 2,
+    when: (signals) => signals.has("off_topic_political_claim") && signals.has("political_target"),
+  },
 ];
 
 function resolveLayerDecisions(signals: Set<SafetyTermGroup>) {
