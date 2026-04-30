@@ -10,6 +10,9 @@ function getMarkdownFiles() {
     ...readdirSync(resolve(root, "docs"))
       .filter((entry) => entry.endsWith(".md"))
       .map((entry) => resolve(root, "docs", entry)),
+    ...readdirSync(resolve(root, "evidence"))
+      .filter((entry) => entry.endsWith(".md"))
+      .map((entry) => resolve(root, "evidence", entry)),
   ];
 }
 
