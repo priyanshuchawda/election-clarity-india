@@ -32,6 +32,8 @@ export interface CalendarDeepLinkInput {
   endDate?: string;
   /** Physical location or virtual reference for the event. */
   location?: string;
+  /** IANA timezone used by Google Calendar. Defaults to Asia/Kolkata for Indian elections. */
+  timeZone?: string;
   /** The type of election event for structured metadata. */
   eventType?: ElectionCalendarEventType;
 }
@@ -157,6 +159,7 @@ export function generateCalendarDeepLink(input: CalendarDeepLinkInput): Calendar
     text: input.title,
     dates: `${startFormatted}/${endFormatted}`,
     details: input.description,
+    ctz: input.timeZone ?? "Asia/Kolkata",
   });
 
   if (input.location) {
@@ -194,6 +197,7 @@ export function generateTemplateCalendarLink(
     location?: string;
     endDate?: string;
     customDescription?: string;
+    timeZone?: string;
   },
 ): CalendarDeepLinkResult {
   const template = ELECTION_CALENDAR_TEMPLATES[eventType];
@@ -212,6 +216,7 @@ export function generateTemplateCalendarLink(
     startDate,
     endDate: options?.endDate,
     location: options?.location,
+    timeZone: options?.timeZone,
     eventType,
   });
 }

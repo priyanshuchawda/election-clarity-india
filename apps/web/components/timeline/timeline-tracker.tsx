@@ -1,12 +1,14 @@
 "use client";
 
 import { useMemo, useState } from "react";
+import { CalendarPlus } from "lucide-react";
 
 import {
   getOfficialTimelineOptions,
   resolveOfficialTimelineRecords,
   type OfficialTimelineRecord,
 } from "@/lib/election/timeline-records";
+import { generateCalendarDeepLink } from "@/lib/google-services/calendar-deeplinks";
 
 function formatStatus(status: string) {
   return status.replaceAll("_", " ");
@@ -27,7 +29,43 @@ function FreshnessBadge({ status }: { status: OfficialTimelineRecord["freshnessS
   );
 }
 
+function getCalendarEventType(record: OfficialTimelineRecord) {
+  if (record.phaseCode === "polling") return "polling_day";
+  if (record.phaseCode === "counting") return "counting_day";
+  if (record.phaseCode === "results") return "results_day";
+  if (record.phaseCode === "nomination") return "nomination_filing";
+
+  return "custom";
+}
+
+function buildTimelineCalendarLink(record: OfficialTimelineRecord) {
+  if (!record.startDate || record.freshnessStatus !== "verified") {
+    return undefined;
+  }
+
+  return generateCalendarDeepLink({
+    title: `${record.electionName}: ${record.phaseName}`,
+    description: [
+      record.summary,
+      `Official source: ${record.sourceLabel}`,
+      record.sourceUrl,
+      `Last verified: ${record.lastVerifiedAt}`,
+      `Freshness: ${record.freshnessReason}`,
+      "Timezone: Asia/Kolkata. Verify current local details before acting.",
+    ].join("\n"),
+    startDate: record.startDate,
+    endDate: record.endDate,
+    location: record.constituency
+      ? `${record.constituency}, ${record.stateOrUt}`
+      : record.stateOrUt || "India",
+    timeZone: "Asia/Kolkata",
+    eventType: getCalendarEventType(record),
+  });
+}
+
 function TimelineRecordRow({ record }: { record: OfficialTimelineRecord }) {
+  const calendarLink = buildTimelineCalendarLink(record);
+
   return (
     <article className="rounded-[1.25rem] border border-border/80 bg-panel/95 p-5">
       <div className="flex flex-wrap items-start justify-between gap-3">
@@ -83,6 +121,21 @@ function TimelineRecordRow({ record }: { record: OfficialTimelineRecord }) {
         >
           Open official source
         </a>
+        {calendarLink?.success ? (
+          <a
+            className="inline-flex items-center gap-2 rounded-full border border-border bg-background px-4 py-2 text-sm font-semibold text-accent underline-offset-4 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+            href={calendarLink.url}
+            target="_blank"
+            rel="noreferrer"
+          >
+            <CalendarPlus className="size-4" aria-hidden="true" />
+            Add to Google Calendar
+          </a>
+        ) : (
+          <span className="rounded-full border border-border bg-background px-4 py-2 text-sm font-semibold text-muted-foreground">
+            Calendar unavailable until source date is verified
+          </span>
+        )}
       </div>
       <p className="mt-4 text-xs leading-6 text-muted-foreground">
         Source: {record.sourceLabel}. {record.freshnessReason}
