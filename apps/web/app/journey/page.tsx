@@ -128,10 +128,7 @@ export default function JourneyPage() {
                 </div>
 
                 <div className="mt-6 grid gap-4 lg:grid-cols-[1fr_1fr]">
-                  <section
-                    aria-labelledby={`${stage.id}-meaning`}
-                    className="rounded-2xl bg-background/80 p-4"
-                  >
+                  <div className="rounded-2xl bg-background/80 p-4">
                     <h3
                       id={`${stage.id}-meaning`}
                       className="text-sm font-semibold uppercase tracking-[0.16em] text-accent"
@@ -141,11 +138,8 @@ export default function JourneyPage() {
                     <p className="mt-3 text-sm leading-7 text-muted-foreground">
                       {stage.whatItMeans}
                     </p>
-                  </section>
-                  <section
-                    aria-labelledby={`${stage.id}-action`}
-                    className="rounded-2xl bg-background/80 p-4"
-                  >
+                  </div>
+                  <div className="rounded-2xl bg-background/80 p-4">
                     <h3
                       id={`${stage.id}-action`}
                       className="text-sm font-semibold uppercase tracking-[0.16em] text-accent"
@@ -155,13 +149,10 @@ export default function JourneyPage() {
                     <p className="mt-3 text-sm leading-7 text-muted-foreground">
                       {stage.voterAction}
                     </p>
-                  </section>
+                  </div>
                 </div>
 
-                <section
-                  aria-labelledby={`${stage.id}-assistant-prompt`}
-                  className="mt-4 rounded-2xl border border-border bg-background/80 p-4"
-                >
+                <div className="mt-4 rounded-2xl border border-border bg-background/80 p-4">
                   <h3
                     id={`${stage.id}-assistant-prompt`}
                     className="flex items-center gap-2 text-sm font-semibold uppercase tracking-[0.16em] text-accent"
@@ -170,9 +161,9 @@ export default function JourneyPage() {
                     Assistant prompt suggestion
                   </h3>
                   <p className="mt-3 text-sm leading-7 text-foreground">{stage.assistantPrompt}</p>
-                </section>
+                </div>
 
-                <section aria-labelledby={`${stage.id}-sources`} className="mt-4">
+                <div className="mt-4">
                   <h3
                     id={`${stage.id}-sources`}
                     className="text-sm font-semibold uppercase tracking-[0.16em] text-accent"
@@ -212,7 +203,7 @@ export default function JourneyPage() {
                       </a>
                     ) : null}
                   </div>
-                </section>
+                </div>
               </article>
             </li>
           );

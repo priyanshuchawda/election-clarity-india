@@ -86,9 +86,9 @@ what gaps remain.
   [apps/web/app/globals.css](../apps/web/app/globals.css).
 - The simulator and content-heavy pages use responsive grids and wrapping action
   rows so controls remain reachable on narrow screens.
-- Current automated mobile coverage is route-rendering and layout-regression
-  oriented rather than a full mobile assistive-technology audit. This is a known
-  gap until expanded device-specific accessibility checks are added.
+- Current automated mobile coverage includes a narrow-viewport Playwright check
+  for primary route horizontal overflow and named controls. It does not replace a
+  full mobile assistive-technology audit.
 
 ## Language Accessibility
 
@@ -110,9 +110,10 @@ what gaps remain.
 Primary accessibility checks:
 
 - [e2e/accessibility.spec.ts](../e2e/accessibility.spec.ts): Playwright + axe
-  smoke checks for `/`, `/guide`, `/timeline`, `/candidates`, and `/simulator`,
-  plus skip-link, reduced-motion, simulator status, and degraded-failure
-  regressions.
+  smoke checks for `/`, `/journey`, `/election-types`, `/guide`, `/timeline`,
+  `/candidates`, and `/simulator`, plus skip-link, reduced-motion, simulator
+  status, and degraded-failure regressions. It also checks primary routes at a
+  `390px` viewport for horizontal overflow and named interactive controls.
 - [tests/readme-accessibility.test.ts](../tests/readme-accessibility.test.ts):
   keeps the README accessibility summary present.
 - [tests/reduced-motion-styles.test.ts](../tests/reduced-motion-styles.test.ts):
@@ -144,8 +145,8 @@ pnpm build
   VoiceOver, TalkBack, or JAWS.
 - The current E2E route set covers the primary app routes but not every legal,
   evidence, or API documentation page.
-- Mobile coverage verifies responsive rendering patterns indirectly; it does not
-  yet include a dedicated mobile assistive-technology pass.
+- Mobile coverage verifies horizontal fit and named controls at a narrow
+  viewport; it does not yet include a dedicated mobile assistive-technology pass.
 - Language accessibility is strongest for source labels, route behavior, and
   translated output boundaries. It does not claim certified localization quality
   for every supported language.

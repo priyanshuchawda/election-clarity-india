@@ -1,7 +1,15 @@
 import AxeBuilder from "@axe-core/playwright";
 import { test, expect } from "@playwright/test";
 
-const routes = ["/", "/guide", "/timeline", "/candidates", "/simulator"];
+const routes = [
+  "/",
+  "/journey",
+  "/election-types",
+  "/guide",
+  "/timeline",
+  "/candidates",
+  "/simulator",
+];
 
 for (const route of routes) {
   test(`accessibility smoke check for ${route}`, async ({ page }) => {
@@ -71,4 +79,41 @@ test("simulator keeps degraded request failures accessible", async ({ page }) =>
   await expect(page.locator("p[role='alert']")).toContainText(
     "Unable to process the request right now.",
   );
+});
+
+test("primary routes fit mobile viewport and keep named controls discoverable", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+
+  for (const route of routes) {
+    await page.goto(route);
+
+    await expect(page.getByRole("navigation", { name: /primary navigation/i })).toBeVisible();
+    await expect(page.locator("#main-content")).toBeVisible();
+
+    const hasHorizontalOverflow = await page.evaluate(
+      () => document.documentElement.scrollWidth > window.innerWidth + 1,
+    );
+    expect(hasHorizontalOverflow, `${route} should not overflow horizontally`).toBe(false);
+  }
+
+  await page.goto("/simulator");
+  await expect(page.getByRole("button", { name: /generate response/i })).toBeVisible();
+  await expect(
+    page.getByRole("checkbox", { name: /persist simulator history on this device/i }),
+  ).toBeVisible();
+
+  await page.goto("/guide");
+  await expect(page.getByRole("combobox", { name: /official election office/i })).toBeVisible();
+  await expect(page.getByRole("button", { name: /check with google places/i })).toBeVisible();
+
+  await page.goto("/timeline");
+  await expect(page.getByRole("combobox", { name: /election/i })).toBeVisible();
+  await expect(page.getByLabel(/state or ut/i)).toBeVisible();
+
+  await page.goto("/candidates");
+  await expect(
+    page.getByRole("textbox", { name: /search official candidate records/i }),
+  ).toBeVisible();
 });
