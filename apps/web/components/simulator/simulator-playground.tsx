@@ -15,7 +15,11 @@ import { Plus, RotateCcw, Save, ShieldCheck, Trash2 } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import type { AssistantGroundingMetadata, AssistantResponse } from "@/lib/ai/types";
+import type {
+  AssistantGroundingMetadata,
+  AssistantRequest,
+  AssistantResponse,
+} from "@/lib/ai/types";
 import { getFirebaseAppCheckToken } from "@/lib/firebase/app-check";
 import {
   addSimulatorSession,
@@ -42,6 +46,26 @@ const sampleQuestions = [
   "How do I check candidate affidavits?",
   "Can you tell me who I should vote for?",
 ];
+
+const answerLanguageOptions = ["English", "Hindi", "Bengali", "Tamil", "Telugu", "Marathi"];
+
+const accessibilityPreferenceOptions = [
+  {
+    id: "plain-language",
+    label: "Plain language",
+    value: "plain language",
+  },
+  {
+    id: "screen-reader",
+    label: "Screen reader friendly",
+    value: "screen reader",
+  },
+];
+
+type SimulatorAnswerPreferences = {
+  language: string;
+  accessibilityNeeds: string[];
+};
 
 const timestampFormatter = new Intl.DateTimeFormat("en-IN", {
   month: "short",
@@ -76,6 +100,15 @@ function getOutputStatusMessage(
   }
 
   return "Ready for the next question.";
+}
+
+function formatPreferenceStatus(preferences: SimulatorAnswerPreferences) {
+  const accessibilityCopy =
+    preferences.accessibilityNeeds.length > 0
+      ? preferences.accessibilityNeeds.join(", ")
+      : "standard layout";
+
+  return `Selected answer preferences: ${preferences.language}; ${accessibilityCopy}.`;
 }
 
 function getPlaygroundSessionView(sessionState: ReturnType<typeof getSimulatorSessionSnapshot>) {
@@ -253,10 +286,12 @@ function useOutputHeadingFocus(result: unknown, error: string | null) {
 
 async function runSimulatorQuestionSubmission({
   submittedQuestion,
+  preferences,
   abortControllerRef,
   setError,
 }: {
   submittedQuestion: string;
+  preferences: SimulatorAnswerPreferences;
   abortControllerRef: MutableRefObject<AbortController | null>;
   setError: (message: string | null) => void;
 }) {
@@ -268,6 +303,7 @@ async function runSimulatorQuestionSubmission({
   try {
     const { data, ok } = await submitAssistantQuestion(
       submittedQuestion,
+      preferences,
       abortControllerRef.current.signal,
     );
 
@@ -287,7 +323,33 @@ async function runSimulatorQuestionSubmission({
   }
 }
 
-async function submitAssistantQuestion(question: string, signal: AbortSignal) {
+function buildSimulatorAssistantRequest(
+  question: string,
+  preferences: SimulatorAnswerPreferences,
+): AssistantRequest {
+  const userConstraints: NonNullable<AssistantRequest["userConstraints"]> = {
+    language: preferences.language,
+    responseStyle: preferences.accessibilityNeeds.includes("plain language")
+      ? "concise"
+      : "standard",
+  };
+
+  if (preferences.accessibilityNeeds.length > 0) {
+    userConstraints.accessibilityNeeds = preferences.accessibilityNeeds;
+  }
+
+  return {
+    contractVersion: "2",
+    question,
+    userConstraints,
+  };
+}
+
+async function submitAssistantQuestion(
+  question: string,
+  preferences: SimulatorAnswerPreferences,
+  signal: AbortSignal,
+) {
   const appCheckToken = await getFirebaseAppCheckToken();
   const headers: Record<string, string> = {
     "Content-Type": "application/json",
@@ -300,7 +362,7 @@ async function submitAssistantQuestion(question: string, signal: AbortSignal) {
   const response = await fetch("/api/assistant", {
     method: "POST",
     headers,
-    body: JSON.stringify({ question }),
+    body: JSON.stringify(buildSimulatorAssistantRequest(question, preferences)),
     signal,
   });
 
@@ -313,9 +375,14 @@ async function submitAssistantQuestion(question: string, signal: AbortSignal) {
 export function SimulatorPlayground() {
   const outputTitleId = useId();
   const outputStatusId = useId();
+  const preferenceStatusId = useId();
   const privacyCopyId = useId();
   const abortControllerRef = useRef<AbortController | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [answerPreferences, setAnswerPreferences] = useState<SimulatorAnswerPreferences>({
+    language: "English",
+    accessibilityNeeds: [],
+  });
   const [isPending, startTransition] = useTransition();
   const { sessionState, currentSession, result, draftQuestion, reversedEntries } =
     useSimulatorSessionView();
@@ -327,6 +394,7 @@ export function SimulatorPlayground() {
   const outputHeadingRef = useOutputHeadingFocus(result, error);
 
   const outputStatusMessage = getOutputStatusMessage(isPending, error, result);
+  const preferenceStatusMessage = formatPreferenceStatus(answerPreferences);
 
   const handleSubmit = useCallback(
     (event: FormEvent<HTMLFormElement>) => {
@@ -344,13 +412,27 @@ export function SimulatorPlayground() {
       startTransition(() => {
         void runSimulatorQuestionSubmission({
           submittedQuestion,
+          preferences: answerPreferences,
           abortControllerRef,
           setError,
         });
       });
     },
-    [draftQuestion, setError, startTransition],
+    [answerPreferences, draftQuestion, setError, startTransition],
   );
+
+  function toggleAccessibilityPreference(value: string, isChecked: boolean) {
+    setAnswerPreferences((previousPreferences) => {
+      const accessibilityNeeds = isChecked
+        ? Array.from(new Set([...previousPreferences.accessibilityNeeds, value]))
+        : previousPreferences.accessibilityNeeds.filter((need) => need !== value);
+
+      return {
+        ...previousPreferences,
+        accessibilityNeeds,
+      };
+    });
+  }
 
   return (
     <section aria-labelledby="simulator-playground-heading" className="space-y-4">
@@ -594,6 +676,62 @@ export function SimulatorPlayground() {
             </CardHeader>
             <CardContent>
               <form className="space-y-4" onSubmit={handleSubmit}>
+                <fieldset
+                  className="space-y-4 rounded-[1.25rem] border border-border bg-background/70 p-4"
+                  aria-describedby={preferenceStatusId}
+                >
+                  <legend className="text-sm font-semibold text-foreground">
+                    Answer preferences
+                  </legend>
+                  <label className="block text-sm font-semibold" htmlFor="answer-language">
+                    Response language
+                    <select
+                      id="answer-language"
+                      className="mt-2 w-full rounded-[1rem] border border-border bg-panel px-4 py-3 text-base font-normal outline-none ring-ring/60 focus:ring-4"
+                      value={answerPreferences.language}
+                      onChange={(event) => {
+                        setAnswerPreferences((previousPreferences) => ({
+                          ...previousPreferences,
+                          language: event.target.value,
+                        }));
+                      }}
+                    >
+                      {answerLanguageOptions.map((language) => (
+                        <option key={language} value={language}>
+                          {language}
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+                  <div className="space-y-3">
+                    {accessibilityPreferenceOptions.map((option) => (
+                      <label
+                        key={option.id}
+                        className="flex items-start gap-3 text-sm font-semibold text-foreground"
+                      >
+                        <input
+                          type="checkbox"
+                          className="mt-1 size-4 rounded border-border accent-[hsl(var(--accent))]"
+                          checked={answerPreferences.accessibilityNeeds.includes(option.value)}
+                          onChange={(event) => {
+                            toggleAccessibilityPreference(
+                              option.value,
+                              event.currentTarget.checked,
+                            );
+                          }}
+                        />
+                        <span>{option.label}</span>
+                      </label>
+                    ))}
+                  </div>
+                  <p
+                    id={preferenceStatusId}
+                    aria-live="polite"
+                    className="rounded-[1rem] bg-panel px-4 py-3 text-sm leading-7 text-muted-foreground"
+                  >
+                    {preferenceStatusMessage}
+                  </p>
+                </fieldset>
                 <label className="block text-sm font-semibold" htmlFor="question">
                   Question
                 </label>
