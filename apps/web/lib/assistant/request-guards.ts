@@ -130,6 +130,10 @@ export async function assertAssistantRateLimit(request: Request) {
   return assertRateLimit("assistant", request);
 }
 
+export async function assertPublicApiRateLimit(request: Request) {
+  return assertRateLimit("public_api", request);
+}
+
 export async function readAndValidateAssistantRequest(request: Request): Promise<AssistantRequest> {
   const requestBody = await readBoundedJsonBody(request);
   return parseAssistantRequest(requestBody);

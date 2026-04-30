@@ -11,13 +11,20 @@
 
 import { NextResponse } from "next/server";
 
-import { readBoundedJsonBody, sanitizeAssistantError } from "@/lib/assistant/request-guards";
+import {
+  AssistantRouteError,
+  assertPublicApiRateLimit,
+  readBoundedJsonBody,
+  sanitizeAssistantError,
+} from "@/lib/assistant/request-guards";
+import { getValidatedRuntimeEnvironment } from "@/lib/config/runtime-env";
 import {
   translateText,
   getSupportedLanguages,
   isSupportedLanguage,
   type SupportedLanguageCode,
 } from "@/lib/google-services/translation-service";
+import { assertValidAppCheckToken } from "@/lib/security/app-check";
 import { assertAllowedOrigin } from "@/lib/security/request-origin";
 import { buildApiPreflightHeaders, buildApiResponseHeaders } from "@/lib/security/response-headers";
 
@@ -61,11 +68,18 @@ function asString(value: unknown) {
   return typeof value === "string" ? value : "";
 }
 
+function createInvalidTranslateRequest(message: string, headers?: Record<string, string>) {
+  return new AssistantRouteError(400, "invalid_request", message, headers);
+}
+
 export async function POST(request: Request) {
   const requestId = createRequestId();
 
   try {
+    getValidatedRuntimeEnvironment();
     assertAllowedOrigin(request);
+    await assertValidAppCheckToken(request);
+    const rateLimitHeaders = await assertPublicApiRateLimit(request);
 
     const body = (await readBoundedJsonBody(request)) as Record<string, unknown>;
     const text = asString(body.text);
@@ -73,47 +87,27 @@ export async function POST(request: Request) {
     const sourceLanguage = asString(body.sourceLanguage) || "en";
 
     if (!text.trim()) {
-      return NextResponse.json(
-        { error: "Text is required for translation." },
-        {
-          status: 400,
-          headers: buildApiResponseHeaders(request, withRequestIdHeader(undefined, requestId)),
-        },
-      );
+      throw createInvalidTranslateRequest("Text is required for translation.", rateLimitHeaders);
     }
 
     if (text.length > MAX_TEXT_LENGTH) {
-      return NextResponse.json(
-        { error: `Text exceeds maximum length of ${MAX_TEXT_LENGTH} characters.` },
-        {
-          status: 400,
-          headers: buildApiResponseHeaders(request, withRequestIdHeader(undefined, requestId)),
-        },
+      throw createInvalidTranslateRequest(
+        `Text exceeds maximum length of ${MAX_TEXT_LENGTH} characters.`,
+        rateLimitHeaders,
       );
     }
 
     if (!targetLanguage || !isSupportedLanguage(targetLanguage)) {
-      return NextResponse.json(
-        {
-          error: `Unsupported or missing target language. Supported: ${getSupportedLanguages()
-            .map((l) => l.code)
-            .join(", ")}`,
-        },
-        {
-          status: 400,
-          headers: buildApiResponseHeaders(request, withRequestIdHeader(undefined, requestId)),
-        },
+      throw createInvalidTranslateRequest(
+        `Unsupported or missing target language. Supported: ${getSupportedLanguages()
+          .map((l) => l.code)
+          .join(", ")}`,
+        rateLimitHeaders,
       );
     }
 
     if (!isSupportedLanguage(sourceLanguage)) {
-      return NextResponse.json(
-        { error: "Unsupported source language." },
-        {
-          status: 400,
-          headers: buildApiResponseHeaders(request, withRequestIdHeader(undefined, requestId)),
-        },
-      );
+      throw createInvalidTranslateRequest("Unsupported source language.", rateLimitHeaders);
     }
 
     const result = await translateText({
@@ -123,7 +117,7 @@ export async function POST(request: Request) {
     });
 
     return NextResponse.json(result, {
-      headers: buildApiResponseHeaders(request, withRequestIdHeader(undefined, requestId)),
+      headers: buildApiResponseHeaders(request, withRequestIdHeader(rateLimitHeaders, requestId)),
     });
   } catch (error) {
     return buildErrorResponse(request, error, requestId);
@@ -134,6 +128,7 @@ export async function GET(request: Request) {
   const requestId = createRequestId();
 
   try {
+    getValidatedRuntimeEnvironment();
     assertAllowedOrigin(request);
 
     return NextResponse.json(
@@ -152,6 +147,7 @@ export async function OPTIONS(request: Request) {
   const requestId = createRequestId();
 
   try {
+    getValidatedRuntimeEnvironment();
     assertAllowedOrigin(request);
 
     return new NextResponse(null, {

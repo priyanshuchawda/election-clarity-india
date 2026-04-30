@@ -9,42 +9,120 @@
 
 import { NextResponse } from "next/server";
 
+import {
+  AssistantRouteError,
+  assertPublicApiRateLimit,
+  readBoundedJsonBody,
+  sanitizeAssistantError,
+} from "@/lib/assistant/request-guards";
+import { getValidatedRuntimeEnvironment } from "@/lib/config/runtime-env";
 import { semanticSearch } from "@/lib/google-services/semantic-search-engine";
+import { assertValidAppCheckToken } from "@/lib/security/app-check";
 import { assertAllowedOrigin } from "@/lib/security/request-origin";
-import { buildApiResponseHeaders } from "@/lib/security/response-headers";
+import { buildApiPreflightHeaders, buildApiResponseHeaders } from "@/lib/security/response-headers";
 
 const MAX_QUERY_LENGTH = 500;
+const DEFAULT_MAX_RESULTS = 5;
+const MAX_RESULTS_LIMIT = 10;
+
+function createRequestId() {
+  if (typeof crypto !== "undefined" && typeof crypto.randomUUID === "function") {
+    return `req-${crypto.randomUUID()}`;
+  }
+
+  return `req-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`;
+}
+
+function withRequestIdHeader(headers: HeadersInit | undefined, requestId: string) {
+  const nextHeaders = new Headers(headers);
+  nextHeaders.set("x-request-id", requestId);
+
+  return nextHeaders;
+}
+
+function buildErrorResponse(request: Request, error: unknown, requestId: string) {
+  const publicError = sanitizeAssistantError(error);
+
+  return NextResponse.json(
+    {
+      code: publicError.code,
+      error: publicError.message,
+      requestId,
+    },
+    {
+      status: publicError.statusCode,
+      headers: buildApiResponseHeaders(
+        request,
+        withRequestIdHeader(publicError.headers, requestId),
+      ),
+    },
+  );
+}
+
+function asString(value: unknown) {
+  return typeof value === "string" ? value : "";
+}
+
+function parseMaxResults(value: unknown, headers: Record<string, string>) {
+  if (value === undefined) {
+    return DEFAULT_MAX_RESULTS;
+  }
+
+  if (
+    typeof value !== "number" ||
+    !Number.isInteger(value) ||
+    value < 1 ||
+    value > MAX_RESULTS_LIMIT
+  ) {
+    throw new AssistantRouteError(
+      400,
+      "invalid_request",
+      `maxResults must be an integer from 1 to ${MAX_RESULTS_LIMIT}.`,
+      headers,
+    );
+  }
+
+  return value;
+}
 
 export async function POST(request: Request) {
+  const requestId = createRequestId();
+
   try {
+    getValidatedRuntimeEnvironment();
     assertAllowedOrigin(request);
+    await assertValidAppCheckToken(request);
+    const rateLimitHeaders = await assertPublicApiRateLimit(request);
 
-    const body = (await request.json()) as {
-      query?: string;
-      maxResults?: number;
-    };
+    const body = (await readBoundedJsonBody(request)) as Record<string, unknown>;
+    const query = asString(body.query);
+    const maxResults = parseMaxResults(body.maxResults, rateLimitHeaders);
 
-    if (!body.query?.trim()) {
-      return NextResponse.json(
-        { error: "Search query is required." },
-        { status: 400, headers: buildApiResponseHeaders(request) },
+    if (!query.trim()) {
+      throw new AssistantRouteError(
+        400,
+        "invalid_request",
+        "Search query is required.",
+        rateLimitHeaders,
       );
     }
 
-    if (body.query.length > MAX_QUERY_LENGTH) {
-      return NextResponse.json(
-        { error: `Query exceeds maximum length of ${MAX_QUERY_LENGTH} characters.` },
-        { status: 400, headers: buildApiResponseHeaders(request) },
+    if (query.length > MAX_QUERY_LENGTH) {
+      throw new AssistantRouteError(
+        400,
+        "invalid_request",
+        `Query exceeds maximum length of ${MAX_QUERY_LENGTH} characters.`,
+        rateLimitHeaders,
       );
     }
 
-    const searchResult = await semanticSearch(body.query, {
-      maxResults: body.maxResults ?? 5,
+    const searchResult = await semanticSearch(query, {
+      maxResults,
     });
 
     return NextResponse.json(
       {
-        query: body.query,
+        query,
         results: searchResult.results.map((r) => ({
           id: r.faq.id,
           question: r.faq.question,
@@ -56,13 +134,27 @@ export async function POST(request: Request) {
         model: searchResult.model,
         provider: "gemini_embedding",
       },
-      { headers: buildApiResponseHeaders(request) },
+      {
+        headers: buildApiResponseHeaders(request, withRequestIdHeader(rateLimitHeaders, requestId)),
+      },
     );
   } catch (error) {
-    console.error("[SemanticSearchRoute] Error:", error);
-    return NextResponse.json(
-      { error: "Semantic search request failed." },
-      { status: 500, headers: buildApiResponseHeaders(request) },
-    );
+    return buildErrorResponse(request, error, requestId);
+  }
+}
+
+export async function OPTIONS(request: Request) {
+  const requestId = createRequestId();
+
+  try {
+    getValidatedRuntimeEnvironment();
+    assertAllowedOrigin(request);
+
+    return new NextResponse(null, {
+      status: 204,
+      headers: withRequestIdHeader(buildApiPreflightHeaders(request), requestId),
+    });
+  } catch (error) {
+    return buildErrorResponse(request, error, requestId);
   }
 }
