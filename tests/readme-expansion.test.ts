@@ -7,11 +7,13 @@ describe("expanded README", () => {
 
   const getSection = (heading: string) => {
     const lines = readme.split("\n");
-    const startIndex = lines.findIndex((line) => line === `## ${heading}`);
+    const startIndex = lines.findIndex((line) => line.trim() === `## ${heading}`);
 
     expect(startIndex).toBeGreaterThanOrEqual(0);
 
-    const endIndex = lines.findIndex((line, index) => index > startIndex && line.startsWith("## "));
+    const endIndex = lines.findIndex(
+      (line, index) => index > startIndex && line.trim().startsWith("## "),
+    );
     return lines.slice(startIndex + 1, endIndex === -1 ? undefined : endIndex).join("\n");
   };
 
@@ -37,6 +39,26 @@ describe("expanded README", () => {
     expect(readme).toContain("## Contributing");
   });
 
+  it("includes challenge alignment, demo flow, assumptions, and environment boundaries", () => {
+    for (const heading of [
+      "Challenge Vertical",
+      "Problem Statement",
+      "Solution Summary",
+      "Differentiators",
+      "Judge Demo Flow",
+      "Assumptions And Limitations",
+    ]) {
+      expect(readme).toContain(`## ${heading}`);
+    }
+
+    expect(readme).toMatch(/Indian election\s+process clarity/);
+    expect(readme).toContain("Who should I vote for?");
+    expect(readme).toContain("[.env.example](./.env.example)");
+    expect(readme).toContain("GEMINI_API_KEY");
+    expect(readme).toContain("Server-side only");
+    expect(readme).toContain("not a live all-India election database");
+  });
+
   it("separates google services, AI capabilities, and features into distinct sections", () => {
     expect(readme).toContain("process clarity");
 
@@ -53,6 +75,7 @@ describe("expanded README", () => {
     expect(googleServices).toContain("Cloud Run");
     expect(aiCapabilities).toContain("Function Calling");
     expect(aiCapabilities).toContain("Semantic Search");
+    expect(aiCapabilities).toContain("does not assign or verify booths");
     expect(features).toContain("Voter guide");
     expect(architecture).toContain("seed service with freshness metadata");
   });
