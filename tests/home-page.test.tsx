@@ -23,5 +23,12 @@ describe("Home page", () => {
     expect(screen.getByRole("heading", { name: /candidate explorer/i })).toBeInTheDocument();
 
     expect(screen.getByRole("heading", { name: /scenario simulator/i })).toBeInTheDocument();
+
+    expect(
+      screen.getByRole("heading", { name: /pick the task that matches/i }),
+    ).toBeInTheDocument();
+    expect(screen.getByText(/common voter tasks/i)).toBeInTheDocument();
+    expect(screen.queryByText(/issue-linked prs/i)).not.toBeInTheDocument();
+    expect(screen.queryByText(/cloud run/i)).not.toBeInTheDocument();
   });
 });

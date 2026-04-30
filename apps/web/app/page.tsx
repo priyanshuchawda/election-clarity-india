@@ -123,24 +123,24 @@ export default function Home() {
       <section className="grid gap-5 rounded-[2rem] border border-border/80 bg-[#1b2430] px-6 py-8 text-white md:grid-cols-[1.3fr_0.7fr] md:px-8">
         <div className="space-y-3">
           <p className="text-sm font-semibold uppercase tracking-[0.24em] text-cyan-200">
-            Delivery method
+            What to do next
           </p>
           <h2 className="font-serif text-3xl leading-tight sm:text-4xl">
-            Built phase by phase with issue-linked PRs, tests, and verifiable milestones.
+            Pick the task that matches your election question.
           </h2>
           <p className="max-w-2xl text-sm leading-7 text-slate-300">
-            The app now combines official India election source references, safety-bounded assistant
-            flows, and a verified Cloud Run deployment path.
+            Start with official source-backed guidance, then use the assistant when you need a
+            neutral explanation of the process, timeline, records, or common myths.
           </p>
         </div>
         <div className="rounded-[1.5rem] border border-white/10 bg-white/6 p-5">
           <p className="text-sm font-semibold uppercase tracking-[0.2em] text-slate-300">
-            Next milestones
+            Common voter tasks
           </p>
           <ol className="mt-4 space-y-3 text-sm leading-6 text-slate-100">
-            <li>Official ECI source links are now part of the product flow.</li>
-            <li>Gemini responses keep the no-recommendation boundary.</li>
-            <li>Cloud Run is live as the verified deployment path.</li>
+            <li>Check where official voter-service and electoral-search links apply.</li>
+            <li>Find the loaded election timeline for a state or constituency.</li>
+            <li>Inspect candidate records without rankings, persuasion, or recommendations.</li>
           </ol>
         </div>
       </section>
