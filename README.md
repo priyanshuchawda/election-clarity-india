@@ -71,6 +71,8 @@ The assistant declares **5 executable tools** that Gemini can invoke during conv
 - 🗳️ **Voter guide** — step-by-step registration, eligibility, and polling-day walkthrough
 - 🧭 **Full voter journey** — election type, eligibility, registration, timeline, candidates,
   polling day, results, and complaint/help guidance in one flow
+- 🧩 **Election type guide** — Lok Sabha, Vidhan Sabha, Rajya Sabha, municipal, panchayat,
+  and by-election education with explicit data boundaries
 - 📅 **Election timeline** — official dates with Google Calendar deep-link reminders
 - 🔍 **Candidate explorer** — official record lookup with ECI source citations
 - 🤖 **AI assistant** — Gemini-powered with function calling, grounding, and safety controls

@@ -14,6 +14,14 @@ const pillars = [
     cta: "Follow Journey",
   },
   {
+    title: "Election Type Guide",
+    description:
+      "Separate Lok Sabha, Vidhan Sabha, Rajya Sabha, municipal, panchayat, and by-election processes before trusting dates.",
+    icon: Landmark,
+    href: "/election-types",
+    cta: "Compare Types",
+  },
+  {
     title: "First-Time Voter Guide",
     description:
       "Break polling-day steps, required preparation, and common mistakes into plain language.",
@@ -82,10 +90,10 @@ export default function Home() {
 
       <section
         id="pillars"
-        className="grid gap-5 py-12 md:grid-cols-2 xl:grid-cols-5"
+        className="grid gap-5 py-12 md:grid-cols-2 xl:grid-cols-3"
         aria-label="Product pillars"
       >
-        <div className="space-y-3 md:col-span-2 xl:col-span-5">
+        <div className="space-y-3 md:col-span-2 xl:col-span-3">
           <h2 className="font-serif text-3xl leading-tight text-foreground sm:text-4xl">
             Core product pillars
           </h2>

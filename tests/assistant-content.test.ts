@@ -114,6 +114,27 @@ describe("assistant content boundary", () => {
     expect(response.steps[0]).toContain("one concrete task");
   });
 
+  it("includes broad election-type education without presenting it as live current data", () => {
+    const response = buildBaseAssistantResponse({
+      contractVersion: "2",
+      question:
+        "Explain Lok Sabha, Vidhan Sabha, Rajya Sabha, municipal, panchayat, and by-elections.",
+      intent: "guide",
+    });
+
+    expect(response.mode).toBe("guide");
+    expect(response.steps.join(" ")).toContain("Lok Sabha election");
+    expect(response.steps.join(" ")).toContain("Vidhan Sabha election");
+    expect(response.steps.join(" ")).toContain("Rajya Sabha election");
+    expect(response.steps.join(" ")).toContain("Municipal election");
+    expect(response.steps.join(" ")).toContain("Panchayat election");
+    expect(response.steps.join(" ")).toContain("By-election");
+    expect(response.steps.join(" ")).toMatch(/does not claim|does not currently/i);
+    expect(response.citations.map((citation) => citation.label)).toEqual(
+      expect.arrayContaining(["Election Commission of India", "State Election Commission, Odisha"]),
+    );
+  });
+
   it("answers timeline questions from official timeline records", () => {
     const response = buildBaseAssistantResponse({
       contractVersion: "2",
