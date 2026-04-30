@@ -14,6 +14,10 @@ function formatStatus(status: string) {
   return status.replaceAll("_", " ");
 }
 
+function normalizeChoice(value: string | undefined) {
+  return (value ?? "").trim().toLowerCase();
+}
+
 function FreshnessBadge({ status }: { status: OfficialTimelineRecord["freshnessStatus"] }) {
   const label =
     status === "verified"
@@ -149,10 +153,27 @@ export function TimelineTracker({ records }: { records: OfficialTimelineRecord[]
   const [electionId, setElectionId] = useState(options.elections[0]?.id ?? "");
   const [stateOrUt, setStateOrUt] = useState("");
   const [constituency, setConstituency] = useState("");
+  const selectedState = stateOrUt.trim();
+  const selectedConstituency = constituency.trim();
+  const selectedElectionLabel =
+    options.elections.find((election) => election.id === electionId)?.label ??
+    "No election selected";
 
   const resolution = useMemo(
     () => resolveOfficialTimelineRecords({ electionId, stateOrUt, constituency }, records),
     [constituency, electionId, records, stateOrUt],
+  );
+  const stateChoices = useMemo(
+    () =>
+      Array.from(
+        new Set(
+          records
+            .filter((record) => !electionId || record.electionId === electionId)
+            .map((record) => record.stateOrUt)
+            .filter((value): value is string => !!value),
+        ),
+      ).sort(),
+    [electionId, records],
   );
   const constituencyOptions = useMemo(() => {
     const selectedState = stateOrUt.trim().toLowerCase();
@@ -168,6 +189,45 @@ export function TimelineTracker({ records }: { records: OfficialTimelineRecord[]
       .filter((value, index, values): value is string => !!value && values.indexOf(value) === index)
       .sort();
   }, [records, stateOrUt]);
+  const jurisdictionChoices = useMemo(() => {
+    const selectedStateKey = normalizeChoice(stateOrUt);
+
+    return records
+      .filter((record) => {
+        if (!record.constituency || !record.stateOrUt) return false;
+        if (!electionId || record.electionId !== electionId) return false;
+        if (!selectedStateKey) return true;
+
+        return normalizeChoice(record.stateOrUt).includes(selectedStateKey);
+      })
+      .map((record) => ({
+        constituency: record.constituency as string,
+        stateOrUt: record.stateOrUt as string,
+      }))
+      .filter(
+        (choice, index, choices) =>
+          choices.findIndex(
+            (candidate) =>
+              candidate.constituency === choice.constituency &&
+              candidate.stateOrUt === choice.stateOrUt,
+          ) === index,
+      )
+      .sort((left, right) =>
+        `${left.stateOrUt} ${left.constituency}`.localeCompare(
+          `${right.stateOrUt} ${right.constituency}`,
+        ),
+      );
+  }, [electionId, records, stateOrUt]);
+
+  function selectStateChoice(nextState: string) {
+    setStateOrUt(nextState);
+    setConstituency("");
+  }
+
+  function selectConstituencyChoice(nextState: string, nextConstituency: string) {
+    setStateOrUt(nextState);
+    setConstituency(nextConstituency);
+  }
 
   return (
     <section aria-label="Official election timeline tracker" className="space-y-5">
@@ -178,7 +238,12 @@ export function TimelineTracker({ records }: { records: OfficialTimelineRecord[]
             <select
               className="mt-2 w-full rounded-[1rem] border border-border bg-background px-4 py-3 text-base outline-none transition focus-visible:ring-4 focus-visible:ring-ring/60"
               value={electionId}
-              onChange={(event) => setElectionId(event.target.value)}
+              onChange={(event) => {
+                setElectionId(event.target.value);
+                setStateOrUt("");
+                setConstituency("");
+              }}
+              aria-describedby="timeline-selection-help"
             >
               {options.elections.map((election) => (
                 <option key={election.id} value={election.id}>
@@ -196,6 +261,7 @@ export function TimelineTracker({ records }: { records: OfficialTimelineRecord[]
               placeholder="India or Uttar Pradesh"
               value={stateOrUt}
               onChange={(event) => setStateOrUt(event.target.value)}
+              aria-describedby="timeline-selection-help timeline-selected-summary"
             />
           </label>
 
@@ -207,12 +273,13 @@ export function TimelineTracker({ records }: { records: OfficialTimelineRecord[]
               placeholder="Varanasi"
               value={constituency}
               onChange={(event) => setConstituency(event.target.value)}
+              aria-describedby="timeline-selection-help timeline-selected-summary"
             />
           </label>
         </div>
 
         <datalist id="timeline-state-options">
-          {options.states.map((state) => (
+          {stateChoices.map((state) => (
             <option key={state} value={state} />
           ))}
         </datalist>
@@ -222,6 +289,67 @@ export function TimelineTracker({ records }: { records: OfficialTimelineRecord[]
           ))}
         </datalist>
 
+        <div
+          className="mt-5 rounded-[1rem] border border-border bg-background/80 px-4 py-4"
+          aria-labelledby="timeline-choice-heading"
+        >
+          <h2 id="timeline-choice-heading" className="text-sm font-semibold text-foreground">
+            Choose from loaded jurisdictions
+          </h2>
+          <p id="timeline-selection-help" className="mt-2 text-sm leading-7 text-muted-foreground">
+            Use these choices if you do not know the exact official spelling. Constituency choices
+            update after a state or UT is selected.
+          </p>
+
+          <div className="mt-4">
+            <p className="text-xs font-semibold uppercase tracking-[0.14em] text-muted-foreground">
+              Loaded State/UT choices
+            </p>
+            <div className="mt-2 flex flex-wrap gap-2">
+              {stateChoices.map((state) => (
+                <button
+                  key={state}
+                  type="button"
+                  className="rounded-full border border-border bg-panel px-3 py-2 text-sm font-semibold text-accent underline-offset-4 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                  aria-pressed={normalizeChoice(selectedState) === normalizeChoice(state)}
+                  onClick={() => selectStateChoice(state)}
+                >
+                  Use State/UT: {state}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          {jurisdictionChoices.length > 0 ? (
+            <div className="mt-4">
+              <p className="text-xs font-semibold uppercase tracking-[0.14em] text-muted-foreground">
+                Loaded constituency choices
+              </p>
+              <div className="mt-2 flex flex-wrap gap-2">
+                {jurisdictionChoices.map((choice) => (
+                  <button
+                    key={`${choice.stateOrUt}-${choice.constituency}`}
+                    type="button"
+                    className="rounded-full border border-border bg-panel px-3 py-2 text-sm font-semibold text-accent underline-offset-4 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                    aria-pressed={
+                      normalizeChoice(selectedState) === normalizeChoice(choice.stateOrUt) &&
+                      normalizeChoice(selectedConstituency) === normalizeChoice(choice.constituency)
+                    }
+                    onClick={() => selectConstituencyChoice(choice.stateOrUt, choice.constituency)}
+                  >
+                    Use constituency: {choice.constituency}, {choice.stateOrUt}
+                  </button>
+                ))}
+              </div>
+            </div>
+          ) : null}
+        </div>
+
+        <p id="timeline-selected-summary" className="mt-4 text-sm leading-7 text-muted-foreground">
+          Selected relationship: {selectedElectionLabel}
+          {selectedState ? `, ${selectedState}` : ", national schedule"}
+          {selectedConstituency ? `, ${selectedConstituency}` : ""}.
+        </p>
         <p className="mt-4 text-sm leading-7 text-muted-foreground" role="status">
           {resolution.message} {resolution.records.length} official phase
           {resolution.records.length === 1 ? "" : "s"} shown. Freshness:{" "}
@@ -244,6 +372,33 @@ export function TimelineTracker({ records }: { records: OfficialTimelineRecord[]
             The tracker is intentionally degrading instead of guessing. Use the national official
             schedule links below, or provide a jurisdiction already present in the verified dataset.
           </p>
+          <div className="mt-5 rounded-[1rem] border border-border bg-background/80 px-4 py-4">
+            <p className="text-sm font-semibold text-foreground">
+              Try a loaded jurisdiction choice:
+            </p>
+            <div className="mt-3 flex flex-wrap gap-2">
+              {stateChoices.slice(0, 3).map((state) => (
+                <button
+                  key={`fallback-${state}`}
+                  type="button"
+                  className="rounded-full border border-border bg-panel px-3 py-2 text-sm font-semibold text-accent underline-offset-4 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                  onClick={() => selectStateChoice(state)}
+                >
+                  Use State/UT: {state}
+                </button>
+              ))}
+              {jurisdictionChoices.slice(0, 3).map((choice) => (
+                <button
+                  key={`fallback-${choice.stateOrUt}-${choice.constituency}`}
+                  type="button"
+                  className="rounded-full border border-border bg-panel px-3 py-2 text-sm font-semibold text-accent underline-offset-4 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                  onClick={() => selectConstituencyChoice(choice.stateOrUt, choice.constituency)}
+                >
+                  Use constituency: {choice.constituency}, {choice.stateOrUt}
+                </button>
+              ))}
+            </div>
+          </div>
           <div className="mt-5 grid gap-3">
             {resolution.fallbackRecords.slice(0, 3).map((record) => (
               <a
