@@ -72,6 +72,12 @@ function createInvalidTranslateRequest(message: string, headers?: Record<string,
   return new AssistantRouteError(400, "invalid_request", message, headers);
 }
 
+async function translateTextSafely(input: Parameters<typeof translateText>[0]) {
+  const { error: _providerError, ...result } = await translateText(input);
+
+  return result;
+}
+
 export async function POST(request: Request) {
   const requestId = createRequestId();
 
@@ -110,7 +116,7 @@ export async function POST(request: Request) {
       throw createInvalidTranslateRequest("Unsupported source language.", rateLimitHeaders);
     }
 
-    const result = await translateText({
+    const result = await translateTextSafely({
       text,
       targetLanguage: targetLanguage as SupportedLanguageCode,
       sourceLanguage: sourceLanguage as SupportedLanguageCode,
