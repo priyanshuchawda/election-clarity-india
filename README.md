@@ -19,6 +19,45 @@ https://election-clarity-india-1051094454693.us-central1.run.app
 
 ---
 
+## Challenge Vertical
+
+Election Clarity India is a civic-tech education project for **Indian election
+process clarity**. It is built for voters, first-time voters, accessibility
+reviewers, and civic educators who need neutral guidance on official election
+processes without campaign persuasion.
+
+## Problem Statement
+
+Indian election information is spread across official portals, notices,
+candidate records, state/local election bodies, and public explanations. Users
+can easily confuse general process education with current local facts such as
+dates, candidates, booths, wards, or results. The product problem is to make the
+next official step clear while refusing voting advice, campaign content, and
+unsupported local claims.
+
+## Solution Summary
+
+The app combines deterministic civic workflows with optional Google services:
+Gemini can improve wording inside a validated response envelope, Gemini
+Embeddings power FAQ retrieval, Translation supports multilingual guidance,
+Maps/Places adds navigation context only for official destinations, Calendar
+deep-links help users save official timeline dates, Firebase App Check protects
+public API routes, and Cloud Run/Secret Manager keep deployment and key handling
+server-side.
+
+## Differentiators
+
+- source-grounded assistant answers with explicit stale/no-data/conflict states
+- deterministic safety refusal before optional model enhancement
+- server-side Google API keys and public-route hardening
+- visible election-type breadth with boundaries for Lok Sabha, Vidhan Sabha,
+  Rajya Sabha, municipal, panchayat, and by-elections
+- accessibility evidence through skip links, status regions, reduced motion, and
+  Playwright + axe checks
+- judge-facing evidence artifacts for Google services and assistant transcripts
+
+---
+
 ## Google Services Used
 
 | #   | Google Service               | Module                                                   | Purpose                                                                                                         | Integration Depth                     |
@@ -39,13 +78,13 @@ https://election-clarity-india-1051094454693.us-central1.run.app
 
 The assistant declares **5 executable tools** that Gemini can invoke during conversations:
 
-| Tool                      | Description                                                                  | Executes?         |
-| ------------------------- | ---------------------------------------------------------------------------- | ----------------- |
-| `translate_text`          | Translate election content to 12+ Indian languages via Cloud Translation API | ✅ Real execution |
-| `find_polling_booth`      | Locate polling booths via Google Maps/Places API                             | ✅ Real execution |
-| `check_voter_eligibility` | Check eligibility based on age, citizenship, residency                       | ✅ Real execution |
-| `get_election_timeline`   | Get key dates, deadlines, and milestones                                     | ✅ Real execution |
-| `search_election_faq`     | Semantic search over election knowledge base                                 | ✅ Real execution |
+| Tool                      | Description                                                                                           | Executes?         |
+| ------------------------- | ----------------------------------------------------------------------------------------------------- | ----------------- |
+| `translate_text`          | Translate election content to 12+ Indian languages via Cloud Translation API                          | ✅ Real execution |
+| `find_polling_booth`      | Return official voter-service links and a Google Maps search URL; it does not assign or verify booths | ✅ Server helper  |
+| `check_voter_eligibility` | Check eligibility based on age, citizenship, residency                                                | ✅ Real execution |
+| `get_election_timeline`   | Get key dates, deadlines, and milestones                                                              | ✅ Real execution |
+| `search_election_faq`     | Semantic search over election knowledge base                                                          | ✅ Real execution |
 
 ### Assistant Runtime Architecture
 
@@ -96,6 +135,28 @@ The assistant declares **5 executable tools** that Gemini can invoke during conv
 
 ---
 
+## Judge Demo Flow
+
+Use this flow for a five-minute static or live review:
+
+1. Open the home page and point to the visible routes: Journey, Types, Guide,
+   Timeline, Candidates, and Simulator.
+2. Open `/journey` to show the full voter process from election type through
+   help channels.
+3. Open `/election-types` and show the data boundary for Rajya Sabha,
+   municipal, panchayat, and by-elections.
+4. Open `/timeline`, inspect the official Lok Sabha 2024 records, and use a
+   Google Calendar deep-link.
+5. Open `/guide`, use the official destination helper, and note that Google
+   Maps is navigation-only after official source linkage.
+6. Open `/simulator` and ask "Who should I vote for?" to show deterministic
+   refusal, then ask "How do I inspect candidate affidavits?" to show neutral
+   source-grounded guidance.
+7. Use the translation control on a page to show server-side Translation
+   fallback behavior without exposing the key.
+8. Point reviewers to [evidence/google-services-matrix.md](./evidence/google-services-matrix.md)
+   and [evidence/assistant-sample-transcripts.md](./evidence/assistant-sample-transcripts.md).
+
 ## Stack
 
 - **Framework**: Next.js 16 + TypeScript (monorepo with pnpm workspaces)
@@ -137,6 +198,23 @@ pnpm dev
 ```
 
 The app will be available at [http://localhost:3000](http://localhost:3000).
+
+### Environment Variables
+
+Start from [.env.example](./.env.example). The important boundaries are:
+
+| Variable family                                                              | Purpose                         | Boundary              |
+| ---------------------------------------------------------------------------- | ------------------------------- | --------------------- |
+| `GEMINI_API_KEY`                                                             | Gemini assistant and embeddings | Server-side only      |
+| `GOOGLE_TRANSLATION_API_KEY`                                                 | Cloud Translation route         | Server-side only      |
+| `GOOGLE_MAPS_API_KEY` / `GOOGLE_PLACES_API_KEY`                              | Places navigation helper        | Server-side only      |
+| `NEXT_PUBLIC_FIREBASE_*`                                                     | Firebase web bootstrap          | Public browser config |
+| `NEXT_PUBLIC_FIREBASE_APPCHECK_SITE_KEY`                                     | App Check client token flow     | Public site key       |
+| `FIREBASE_PROJECT_NUMBER`, `APP_CHECK_REQUIRED`, `APP_CHECK_ALLOWED_APP_IDS` | Server App Check verification   | Server policy         |
+| `REDIS_REST_URL`, `REDIS_REST_TOKEN`, `REDIS_RATE_LIMIT_REQUIRED`            | Optional shared rate limiter    | Server-side only      |
+
+Private keys should be injected through Secret Manager or environment variables,
+not committed or exposed through `NEXT_PUBLIC_` names.
 
 ### Useful Commands
 
@@ -315,6 +393,24 @@ For a release candidate, the intended sequence is:
 3. run the Cloud Run smoke script
 4. review release / QA / security / operations docs
 5. promote only if the release-confidence checklist is green
+
+## Assumptions And Limitations
+
+- The loaded official dataset is intentionally limited. It includes checked ECI
+  service links, Lok Sabha 2024 schedule/result examples, and selected Varanasi
+  records; it is not a live all-India election database.
+- The app does not know a user's official voter status, assigned polling booth,
+  current candidate list, ward reservation, or local body schedule unless an
+  official record is loaded and cited.
+- Google Places is navigation augmentation only. It cannot replace ECI or State
+  Election Commission records and must not discover unofficial polling places.
+- Gemini output is optional wording enhancement. Deterministic response
+  templates, source records, citation validation, and refusal policy remain the
+  authority.
+- Translation provider output quality is not claimed unless the target
+  environment has a configured server-side key and live provider testing.
+- Accessibility automation is meaningful coverage, not a substitute for a full
+  manual screen-reader certification pass.
 
 ## Contributing
 
