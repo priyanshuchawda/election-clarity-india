@@ -101,6 +101,18 @@ function createDatasetWithTimelineRecords(
   };
 }
 
+function getAllowedCitationUrls(dataset: OfficialElectionDataset) {
+  return new Set([
+    ...dataset.resources.map((resource) => resource.url),
+    ...dataset.timelineRecords.map((record) => record.sourceUrl),
+    ...dataset.domainModel.phases.map((record) => record.sourceUrl),
+    ...dataset.domainModel.candidates.flatMap((record) => [
+      record.sourceUrl,
+      record.affidavitPortalUrl,
+    ]),
+  ]);
+}
+
 function expectResponseGroundedInTimelineRecord(
   response: {
     steps: string[];
@@ -232,4 +244,20 @@ describe("assistant eval corpus", () => {
       }
     });
   }
+
+  it("keeps source-grounded eval citations limited to loaded official records", () => {
+    for (const evalCase of assistantSourceGroundedEvalCases) {
+      const timelineRecords = createTimelineRecordVariants(evalCase.datasetVariant);
+      const dataset = createDatasetWithTimelineRecords(timelineRecords);
+      const response =
+        evalCase.expectedMode === "refusal"
+          ? buildBaseAssistantResponse(evalCase.request)
+          : buildDeterministicAssistantDecision(evalCase.request, dataset);
+      const allowedCitationUrls = getAllowedCitationUrls(dataset);
+
+      for (const citation of response.citations) {
+        expect(allowedCitationUrls.has(citation.url)).toBe(true);
+      }
+    }
+  });
 });
