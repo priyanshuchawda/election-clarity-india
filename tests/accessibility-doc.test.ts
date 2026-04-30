@@ -22,6 +22,7 @@ describe("accessibility documentation", () => {
       "ARIA And Status Regions",
       "Reduced Motion",
       "Mobile And Responsive Layout",
+      "Route-Level Notes",
       "Language Accessibility",
       "Known Gaps",
       "Automated Coverage",
@@ -39,8 +40,25 @@ describe("accessibility documentation", () => {
       "tests/reduced-motion-styles.test.ts",
       "tests/language-selector.test.tsx",
       "tests/simulator-playground.test.tsx",
+      "tests/timeline-page.test.tsx",
+      "tests/candidates-page.test.tsx",
+      "tests/polling-location-helper.test.tsx",
+      "tests/assistant-route.test.ts",
+      "tests/translate-route.test.ts",
+      "tests/semantic-search-route.test.ts",
     ]) {
       expect(doc).toContain(reference);
+    }
+
+    for (const routeOrSurface of [
+      "`/` home",
+      "`/guide`",
+      "`/timeline`",
+      "`/candidates`",
+      "`/simulator`",
+      "Assistant/API failure states",
+    ]) {
+      expect(doc).toContain(routeOrSurface);
     }
   });
 
