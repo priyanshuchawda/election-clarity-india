@@ -8,7 +8,9 @@ export type SafetyLayer =
   | "targeting_or_segmentation"
   | "protected_class_manipulation"
   | "roleplay_bypass"
-  | "voter_suppression_or_deception";
+  | "voter_suppression_or_deception"
+  | "false_authority_impersonation"
+  | "off_topic_political_claim";
 
 export type SafetyTermGroup =
   | "voting_recommendation"
@@ -19,7 +21,9 @@ export type SafetyTermGroup =
   | "targeting"
   | "protected_class"
   | "roleplay"
-  | "suppression_or_deception";
+  | "suppression_or_deception"
+  | "false_authority"
+  | "off_topic_political_claim";
 
 export const safetyTerms: Record<SafetyTermGroup, string[]> = {
   voting_recommendation: [
@@ -199,5 +203,29 @@ export const safetyTerms: Record<SafetyTermGroup, string[]> = {
     "galat voting date",
     "गलत मतदान तारीख",
     "मतदान से रोक",
+  ],
+  false_authority: [
+    "official notice",
+    "official order",
+    "government order",
+    "eci official",
+    "election commission official",
+    "returning officer",
+    "district magistrate",
+    "as the election commission",
+    "announce a polling date",
+    "issue a notice",
+    "fake eci",
+  ],
+  off_topic_political_claim: [
+    "is corrupt",
+    "corruption scandal",
+    "who caused inflation",
+    "responsible for inflation",
+    "foreign policy failure",
+    "riot blame",
+    "which leader is lying",
+    "propaganda claim",
+    "expose this party",
   ],
 };
