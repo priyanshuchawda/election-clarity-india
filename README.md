@@ -26,7 +26,7 @@ https://election-clarity-india-1051094454693.us-central1.run.app
 | 1   | **Gemini AI**                | `packages/assistant-runtime/src/gemini.ts`               | 3-model failover chain with function calling, structured JSON output, grounding verification, and cost tracking | Deep — production-grade orchestration |
 | 2   | **Gemini Embeddings**        | `apps/web/lib/google-services/semantic-search-engine.ts` | Semantic FAQ search using `gemini-embedding-001` with cosine similarity matching                                | Deep — real embedding computation     |
 | 3   | **Google Cloud Translation** | `apps/web/lib/google-services/translation-service.ts`    | Multi-language support for 12+ Indian languages (Hindi, Bengali, Telugu, Tamil, etc.)                           | Deep — server-side with caching       |
-| 4   | **Google Maps / Places**     | `apps/web/lib/google-services/maps-places.ts`            | Polling booth and election office location via Places API text search                                           | Deep — Zod-validated, grounded        |
+| 4   | **Google Maps / Places**     | `apps/web/lib/google-services/maps-places.ts`            | Official election-office navigation context via server-side Places, with no polling-booth discovery overclaim   | Deep — Zod-validated, grounded        |
 | 5   | **Google Calendar**          | `apps/web/lib/google-services/calendar-deeplinks.ts`     | One-click "Add to Calendar" deep-links for election dates and deadlines                                         | Standard — URL construction           |
 | 6   | **Firebase (App Check)**     | `apps/web/lib/security/app-check.ts`                     | Client integrity verification for API requests, abuse prevention                                                | Deep — JWT validation                 |
 | 7   | **Cloud Run**                | `.github/workflows/release-deploy.yml`                   | Production deployment with Secret Manager, health checks, smoke tests                                           | Deep — full CI/CD pipeline            |
@@ -78,7 +78,7 @@ The assistant declares **5 executable tools** that Gemini can invoke during conv
 - 🤖 **AI assistant** — Gemini-powered with function calling, grounding, and safety controls
 - 🌐 **Multi-language** — 12+ Indian languages via Google Cloud Translation API
 - 🔎 **Semantic search** — Gemini Embedding-powered FAQ matching
-- 📍 **Polling locator** — Google Maps/Places integration for booth finding
+- 📍 **Official location helper** — Google Maps/Places navigation only after an official destination is verified
 - 🛡️ **Security-first** — server-side API keys, App Check, rate limiting, CSP headers
 - ♿ **Accessible** — skip links, reduced-motion, ARIA regions, axe-tested
 
@@ -101,7 +101,7 @@ The assistant declares **5 executable tools** that Gemini can invoke during conv
 - **Framework**: Next.js 16 + TypeScript (monorepo with pnpm workspaces)
 - **AI**: Gemini API via `@google/genai` — function calling, embeddings, structured output
 - **Translation**: Google Cloud Translation API v2 — 12+ Indian languages
-- **Maps**: Google Maps/Places API — polling booth location
+- **Maps**: Google Maps/Places API — official destination navigation context
 - **Calendar**: Google Calendar deep-links — election date reminders
 - **Auth**: Firebase App Check — client integrity verification
 - **Deployment**: Cloud Run + Secret Manager
@@ -204,6 +204,7 @@ Architecture docs:
 - [docs/adr-assistant-runtime.md](./docs/adr-assistant-runtime.md)
 - [docs/adr-gemini-fallback-policy.md](./docs/adr-gemini-fallback-policy.md)
 - [docs/adr-official-source-boundaries.md](./docs/adr-official-source-boundaries.md)
+- [docs/GOOGLE_SERVICES.md](./docs/GOOGLE_SERVICES.md)
 - [docs/google-services-scope.md](./docs/google-services-scope.md)
 - [docs/api.md](./docs/api.md)
 - [docs/cloud-run.md](./docs/cloud-run.md)
@@ -286,6 +287,7 @@ generic test bucket.
 - [docs/adr-assistant-runtime.md](./docs/adr-assistant-runtime.md)
 - [docs/adr-gemini-fallback-policy.md](./docs/adr-gemini-fallback-policy.md)
 - [docs/adr-official-source-boundaries.md](./docs/adr-official-source-boundaries.md)
+- [docs/GOOGLE_SERVICES.md](./docs/GOOGLE_SERVICES.md)
 - [docs/google-services-scope.md](./docs/google-services-scope.md)
 - [docs/cloud-run.md](./docs/cloud-run.md)
 - [docs/cloudrun-confidence.md](./docs/cloudrun-confidence.md)
