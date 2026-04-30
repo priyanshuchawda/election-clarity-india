@@ -204,6 +204,7 @@ Architecture docs:
 - [docs/adr-assistant-runtime.md](./docs/adr-assistant-runtime.md)
 - [docs/adr-gemini-fallback-policy.md](./docs/adr-gemini-fallback-policy.md)
 - [docs/adr-official-source-boundaries.md](./docs/adr-official-source-boundaries.md)
+- [docs/ASSISTANT_SAFETY.md](./docs/ASSISTANT_SAFETY.md)
 - [docs/GOOGLE_SERVICES.md](./docs/GOOGLE_SERVICES.md)
 - [docs/google-services-scope.md](./docs/google-services-scope.md)
 - [docs/api.md](./docs/api.md)
@@ -234,6 +235,7 @@ The current product security posture is intentionally explicit:
 
 Security and support references:
 
+- [docs/ASSISTANT_SAFETY.md](./docs/ASSISTANT_SAFETY.md)
 - [docs/security-review.md](./docs/security-review.md)
 - [docs/support-and-security.md](./docs/support-and-security.md)
 - [docs/production-secrets.md](./docs/production-secrets.md)
@@ -287,6 +289,7 @@ generic test bucket.
 - [docs/adr-assistant-runtime.md](./docs/adr-assistant-runtime.md)
 - [docs/adr-gemini-fallback-policy.md](./docs/adr-gemini-fallback-policy.md)
 - [docs/adr-official-source-boundaries.md](./docs/adr-official-source-boundaries.md)
+- [docs/ASSISTANT_SAFETY.md](./docs/ASSISTANT_SAFETY.md)
 - [docs/GOOGLE_SERVICES.md](./docs/GOOGLE_SERVICES.md)
 - [docs/google-services-scope.md](./docs/google-services-scope.md)
 - [docs/cloud-run.md](./docs/cloud-run.md)
