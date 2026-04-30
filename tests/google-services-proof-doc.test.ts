@@ -4,6 +4,10 @@ import { resolve } from "node:path";
 describe("Google services proof doc", () => {
   const docPath = resolve(__dirname, "../docs/GOOGLE_SERVICES.md");
   const evidenceMatrixPath = resolve(__dirname, "../evidence/google-services-matrix.md");
+  const fallbackExamplesPath = resolve(
+    __dirname,
+    "../evidence/google-service-fallback-examples.md",
+  );
   const readmePath = resolve(__dirname, "../README.md");
   const scopeDocPath = resolve(__dirname, "../docs/google-services-scope.md");
 
@@ -26,6 +30,7 @@ describe("Google services proof doc", () => {
   it("exists and is linked from README and Google services scope docs", () => {
     expect(existsSync(docPath)).toBe(true);
     expect(existsSync(evidenceMatrixPath)).toBe(true);
+    expect(existsSync(fallbackExamplesPath)).toBe(true);
     expect(readFileSync(readmePath, "utf-8")).toContain(
       "[docs/GOOGLE_SERVICES.md](./docs/GOOGLE_SERVICES.md)",
     );
@@ -140,6 +145,7 @@ describe("Google services proof doc", () => {
 
     for (const requiredEvidence of [
       "../docs/GOOGLE_SERVICES.md",
+      "./google-service-fallback-examples.md",
       "../apps/web/app/api/translate/route.ts",
       "../apps/web/app/api/semantic-search/route.ts",
       "../tests/translate-route.test.ts",

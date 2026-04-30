@@ -5,6 +5,8 @@ full proof table lives in [docs/GOOGLE_SERVICES.md](../docs/GOOGLE_SERVICES.md).
 Every claimed service below points to product code, tests, environment
 boundaries, fallback behavior, and current limitations. Unsupported services are
 named explicitly so they are not mistaken for hidden integrations.
+Concrete degraded-state examples are documented in
+[evidence/google-service-fallback-examples.md](./google-service-fallback-examples.md).
 
 ## Implemented Services
 
@@ -35,7 +37,7 @@ named explicitly so they are not mistaken for hidden integrations.
 The matrix is covered by repository tests:
 
 ```bash
-pnpm vitest run tests/google-services-proof-doc.test.ts tests/repo-evidence-artifacts.test.ts tests/docs-local-links.test.ts
+pnpm vitest run tests/google-service-fallback-examples.test.ts tests/google-services-proof-doc.test.ts tests/repo-evidence-artifacts.test.ts tests/docs-local-links.test.ts
 ```
 
 Broader release confidence for the services above comes from:
