@@ -24,3 +24,9 @@ scn/
 .agent/
 .claude/
 .kiro/
+
+# Audit & analysis (local only)
+competetor/
+gemini_docs/
+testing-analysis.md
+report-analysis.md

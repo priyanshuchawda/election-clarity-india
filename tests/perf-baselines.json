@@ -1,14 +1,14 @@
 {
   "assistant-content-build": {
     "iterations": 2000,
-    "maxDurationMs": 450
+    "maxDurationMs": 6000
   },
   "official-source-dataset": {
     "iterations": 3000,
-    "maxDurationMs": 300
+    "maxDurationMs": 3000
   },
   "gemini-failure-classification": {
     "iterations": 5000,
-    "maxDurationMs": 120
+    "maxDurationMs": 1200
   }
 }

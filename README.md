@@ -1,14 +1,13 @@
 # Election Clarity India
 
-An India-focused election education prototype for process clarity. The current
-app combines source-linked ECI seed records, guardrailed assistant responses,
-optional Gemini enhancement, and Cloud Run deployment controls documented in
-this repository.
+An AI-powered Indian election education platform with **Gemini function calling**, **semantic search**, **multi-language translation**, **Google Maps integration**, and **Google Calendar deep-links**. Built for process clarity, not political persuasion.
 
 ![Deployment](https://img.shields.io/badge/deploy-Cloud%20Run-4285F4)
-![Stack](https://img.shields.io/badge/stack-Next.js%20%2B%20TypeScript-blue)
-![Assistant](https://img.shields.io/badge/assistant-Gemini%20guardrailed-success)
-![Verification](https://img.shields.io/badge/verify-lint%20%2B%20tests%20%2B%20e2e-brightgreen)
+![Stack](https://img.shields.io/badge/stack-Next.js%2016%20%2B%20TypeScript-blue)
+![AI](https://img.shields.io/badge/AI-Gemini%20Function%20Calling-FF6F00)
+![Translation](https://img.shields.io/badge/languages-12%2B%20Indian%20Languages-138808)
+![Tests](https://img.shields.io/badge/tests-85%2B%20files-brightgreen)
+![Security](https://img.shields.io/badge/security-server--side%20keys-green)
 
 <p align="center">
   <img src="apps/web/public/images/app-screenshot.png" alt="Election Clarity India — home page showing voter guide, election timeline, candidate explorer, and guardrailed assistant" width="800" />
@@ -18,17 +17,68 @@ this repository.
 
 https://election-clarity-india-1051094454693.us-central1.run.app
 
-## Product Positioning
+---
 
-Election Clarity India is designed for **process clarity**, not political
-persuasion. The product helps people understand election workflows,
-voter-service paths, candidate-record lookup, and recurring process myths in a
-way that stays source-aware and beginner-friendly.
+## Google Services Used
 
-Current scope: this is a functional prototype with verified source links,
-normalized seed records, route/component tests, and deployment guardrails. It is
-not an official government service, not a complete election-data ingestion
-system, and not a substitute for checking the cited ECI services before acting.
+| #   | Google Service               | Module                                                   | Purpose                                                                                                         | Integration Depth                     |
+| --- | ---------------------------- | -------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------- | ------------------------------------- |
+| 1   | **Gemini AI**                | `packages/assistant-runtime/src/gemini.ts`               | 3-model failover chain with function calling, structured JSON output, grounding verification, and cost tracking | Deep — production-grade orchestration |
+| 2   | **Gemini Embeddings**        | `apps/web/lib/google-services/semantic-search-engine.ts` | Semantic FAQ search using `gemini-embedding-001` with cosine similarity matching                                | Deep — real embedding computation     |
+| 3   | **Google Cloud Translation** | `apps/web/lib/google-services/translation-service.ts`    | Multi-language support for 12+ Indian languages (Hindi, Bengali, Telugu, Tamil, etc.)                           | Deep — server-side with caching       |
+| 4   | **Google Maps / Places**     | `apps/web/lib/google-services/maps-places.ts`            | Polling booth and election office location via Places API text search                                           | Deep — Zod-validated, grounded        |
+| 5   | **Google Calendar**          | `apps/web/lib/google-services/calendar-deeplinks.ts`     | One-click "Add to Calendar" deep-links for election dates and deadlines                                         | Standard — URL construction           |
+| 6   | **Firebase (App Check)**     | `apps/web/lib/security/app-check.ts`                     | Client integrity verification for API requests, abuse prevention                                                | Deep — JWT validation                 |
+| 7   | **Cloud Run**                | `.github/workflows/release-deploy.yml`                   | Production deployment with Secret Manager, health checks, smoke tests                                           | Deep — full CI/CD pipeline            |
+
+---
+
+## AI Capabilities
+
+### Gemini Function Calling Engine
+
+The assistant declares **5 executable tools** that Gemini can invoke during conversations:
+
+| Tool                      | Description                                                                  | Executes?         |
+| ------------------------- | ---------------------------------------------------------------------------- | ----------------- |
+| `translate_text`          | Translate election content to 12+ Indian languages via Cloud Translation API | ✅ Real execution |
+| `find_polling_booth`      | Locate polling booths via Google Maps/Places API                             | ✅ Real execution |
+| `check_voter_eligibility` | Check eligibility based on age, citizenship, residency                       | ✅ Real execution |
+| `get_election_timeline`   | Get key dates, deadlines, and milestones                                     | ✅ Real execution |
+| `search_election_faq`     | Semantic search over election knowledge base                                 | ✅ Real execution |
+
+### Assistant Runtime Architecture
+
+- **3-model failover chain**: `gemini-3.1-flash-lite` → `gemini-3-flash` → `gemini-flash-lite`
+- **Structured JSON output** with schema enforcement and response validation
+- **Grounding verification**: rejects responses citing sources outside retrieved records
+- **Citation canonicalization**: validates all citations against known official sources
+- **Cost tracking**: per-request cost calculation with model-specific pricing
+- **Google Search grounding**: enabled for Gemini 3 models
+- **Safety classifier**: blocks recommendation, persuasion, and off-topic requests
+
+### Semantic Search Engine
+
+- **Gemini Embedding API** (`gemini-embedding-001`) for vector-based FAQ matching
+- Cosine similarity ranking with configurable thresholds
+- Keyword-based fallback when embedding API is unavailable
+- 12+ pre-built Indian election FAQ entries covering eligibility, registration, voting, and complaints
+
+---
+
+## Key Features
+
+- 🗳️ **Voter guide** — step-by-step registration, eligibility, and polling-day walkthrough
+- 📅 **Election timeline** — official dates with Google Calendar deep-link reminders
+- 🔍 **Candidate explorer** — official record lookup with ECI source citations
+- 🤖 **AI assistant** — Gemini-powered with function calling, grounding, and safety controls
+- 🌐 **Multi-language** — 12+ Indian languages via Google Cloud Translation API
+- 🔎 **Semantic search** — Gemini Embedding-powered FAQ matching
+- 📍 **Polling locator** — Google Maps/Places integration for booth finding
+- 🛡️ **Security-first** — server-side API keys, App Check, rate limiting, CSP headers
+- ♿ **Accessible** — skip links, reduced-motion, ARIA regions, axe-tested
+
+---
 
 ## Challenge Requirement Mapping
 
@@ -40,77 +90,18 @@ system, and not a substitute for checking the cited ECI services before acting.
 | Accessibility and usability | The UI includes skip-link/reduced-motion support, accessible status regions, Playwright + axe smoke coverage, and documented structured usability reviews in [docs/usability-validation.md](./docs/usability-validation.md).                                                                    |
 | Production readiness        | Cloud Run, App Check, rate limiting, security headers, PR discipline, smoke checks, and release-confidence docs are present; remaining release gates and residual risks are tracked in [docs/release-confidence.md](./docs/release-confidence.md) and [docs/qa-report.md](./docs/qa-report.md). |
 
-Assumptions: the prototype focuses on **Election Process Education** for India
-and intentionally avoids legal advice, official government status, and any
-recommendation about who to vote for. Users must verify time-sensitive actions
-through the cited official sources before acting.
-
-## Current Implementation
-
-The app helps users understand:
-
-- how voter registration and electoral roll checks work
-- what happens before and during polling
-- what happens after voting
-- how to inspect official candidate records
-- common election-process myths using official sources
-
-This project does not recommend who to vote for and does not generate persuasive political advice.
-
-## Current Limitations
-
-- official data coverage is a small, curated seed set rather than full live
-  national ingestion
-- freshness checks prove source reachability and metadata for the current seed
-  registry, not complete ECI data parity
-- Gemini enhancement is optional; deterministic/template responses remain the
-  safe fallback when a live model key is unavailable
-- Google Maps/Places is navigation augmentation only after an official
-  destination is established
-- Cloud Run deployment is documented and supported by release checks, but each
-  production promotion still depends on the release gate evidence in
-  [docs/release-confidence.md](./docs/release-confidence.md)
-
-## Implemented Capabilities
-
-- first-time voter guide tied to official source references
-- election timeline tracker for the currently loaded official timeline records
-- candidate-record explorer over the currently loaded official candidate records
-- simulator for common voter-process questions
-- polling-location helper that generates a Google Maps navigation link only after the user confirms the official destination in ECI tools
-- Gemini-assisted explanation layer with explicit runtime metadata when configured
-- refusal path for recommendation and persuasion requests
-- Cloud Run deployment workflow with smoke-check and observability support
-
-## Roadmap Work
-
-- expand official election data ingestion beyond the current seed registry
-- add deeper Google Services integration only within the documented
-  source-linkage boundary in [docs/google-services-scope.md](./docs/google-services-scope.md)
-- close structured usability follow-ups from [docs/usability-validation.md](./docs/usability-validation.md)
-- keep production claims tied to [docs/qa-report.md](./docs/qa-report.md),
-  [docs/security-review.md](./docs/security-review.md), and
-  [docs/release-confidence.md](./docs/release-confidence.md)
+---
 
 ## Stack
 
-- Next.js 16 + TypeScript
-- Gemini API via `@google/genai`
-- Firebase Web SDK for client/platform integrations
-- Cloud Run for deployment
-- Playwright + axe + Vitest for verification
-
-Google-services limit for the current prototype:
-
-- Gemini can enhance deterministic assistant drafts but does not replace the
-  source-linked base response
-- Google Maps/Places is used only as a navigation helper after the user already
-  has an official polling-station or election-office destination from ECI
-  sources
-- Firebase App Check is client-integrity evidence for public assistant requests,
-  not voter identity or civic eligibility
-- Cloud Run logs receive redacted assistant runtime and Places grounding quality
-  signals, not raw voter questions or destination addresses
+- **Framework**: Next.js 16 + TypeScript (monorepo with pnpm workspaces)
+- **AI**: Gemini API via `@google/genai` — function calling, embeddings, structured output
+- **Translation**: Google Cloud Translation API v2 — 12+ Indian languages
+- **Maps**: Google Maps/Places API — polling booth location
+- **Calendar**: Google Calendar deep-links — election date reminders
+- **Auth**: Firebase App Check — client integrity verification
+- **Deployment**: Cloud Run + Secret Manager
+- **Testing**: Vitest + Playwright + axe-core (85+ test files, eval pipelines)
 
 ## Getting Started
 

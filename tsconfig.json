@@ -28,5 +28,5 @@
     }
   },
   "include": ["**/*.ts", "**/*.tsx", "**/*.mts"],
-  "exclude": ["node_modules", ".next", "apps/web/.next", "gemini-cli", "scn"]
+  "exclude": ["node_modules", ".next", "apps/web/.next", "gemini-cli", "scn", "competetor"]
 }
