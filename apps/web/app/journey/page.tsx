@@ -3,6 +3,7 @@ import Link from "next/link";
 import { CalendarPlus, ExternalLink, MessageSquareText, ShieldCheck } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
+import { LanguageSelector } from "@/components/translation/language-selector";
 import { generateCalendarDeepLink } from "@/lib/google-services/calendar-deeplinks";
 import { getOfficialElectionDataset, getOfficialResourceById } from "@/lib/election/source-service";
 import { voterJourneyStages, type VoterJourneyStage } from "@/lib/election/voter-journey";
@@ -69,6 +70,11 @@ export default function JourneyPage() {
           Source registry last checked: {officialElectionDataset.lastCheckedAt}
         </p>
       </section>
+
+      <LanguageSelector
+        sourceLabel="Full voter journey summary"
+        sourceText="This voter journey explains election type, eligibility, registration or updates, timeline tracking, candidate records, polling-day preparation, counting, results, and official help channels without giving political advice."
+      />
 
       <section
         aria-labelledby="journey-principles-heading"

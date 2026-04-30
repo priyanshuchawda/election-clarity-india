@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { ExternalLink, FileQuestion, ShieldAlert } from "lucide-react";
 
+import { LanguageSelector } from "@/components/translation/language-selector";
 import { electionTypeEducationRecords } from "@/lib/election/election-type-education";
 
 export const metadata: Metadata = {
@@ -45,6 +46,11 @@ export default function ElectionTypesPage() {
           </div>
         </div>
       </section>
+
+      <LanguageSelector
+        sourceLabel="Election type boundary summary"
+        sourceText="This election type guide explains Lok Sabha, Vidhan Sabha, Rajya Sabha, municipal, panchayat, and by-election processes while separating general education from verified current facts."
+      />
 
       <div className="grid gap-5 lg:grid-cols-2">
         {electionTypeEducationRecords.map((record) => (
