@@ -10,6 +10,7 @@ describe("README accessibility practices section", () => {
   });
 
   it("mentions the skip link and main content target", () => {
+    expect(readme).toContain("[docs/ACCESSIBILITY.md](./docs/ACCESSIBILITY.md)");
     expect(readme).toContain("keyboard skip link");
     expect(readme).toContain("#main-content");
   });
