@@ -9,23 +9,17 @@
  * @see https://cloud.google.com/translate/docs/reference/rest/v2/translations/translate
  */
 
-/** Supported Indian languages for election content translation. */
-export const SUPPORTED_LANGUAGES = {
-  en: "English",
-  hi: "Hindi (हिन्दी)",
-  bn: "Bengali (বাংলা)",
-  te: "Telugu (తెలుగు)",
-  mr: "Marathi (मराठी)",
-  ta: "Tamil (தமிழ்)",
-  gu: "Gujarati (ગુજરાતી)",
-  kn: "Kannada (ಕನ್ನಡ)",
-  ml: "Malayalam (മലയാളം)",
-  pa: "Punjabi (ਪੰਜਾਬੀ)",
-  or: "Odia (ଓଡ଼ିଆ)",
-  ur: "Urdu (اردو)",
-} as const;
+import {
+  isSupportedLanguage,
+  type SupportedLanguageCode,
+} from "@/lib/google-services/supported-languages";
 
-export type SupportedLanguageCode = keyof typeof SUPPORTED_LANGUAGES;
+export {
+  SUPPORTED_LANGUAGES,
+  getSupportedLanguages,
+  isSupportedLanguage,
+  type SupportedLanguageCode,
+} from "./supported-languages";
 
 /** Input for a translation request. */
 export interface TranslationRequest {
@@ -74,23 +68,6 @@ function buildCacheKey(text: string, targetLanguage: string, sourceLanguage: str
 export function resolveTranslationApiKey(): string | null {
   const key = process.env.GOOGLE_TRANSLATION_API_KEY?.trim();
   return key && key.length > 0 ? key : null;
-}
-
-/**
- * Check if a language code is supported.
- */
-export function isSupportedLanguage(code: string): code is SupportedLanguageCode {
-  return code in SUPPORTED_LANGUAGES;
-}
-
-/**
- * Get all supported languages with their display names.
- */
-export function getSupportedLanguages(): Array<{ code: SupportedLanguageCode; name: string }> {
-  return Object.entries(SUPPORTED_LANGUAGES).map(([code, name]) => ({
-    code: code as SupportedLanguageCode,
-    name,
-  }));
 }
 
 /**
