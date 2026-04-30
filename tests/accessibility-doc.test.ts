@@ -50,6 +50,8 @@ describe("accessibility documentation", () => {
     expect(doc).toContain("pnpm vitest run tests/accessibility-doc.test.ts");
     expect(doc).toContain("pnpm test:e2e -- e2e/accessibility.spec.ts");
     expect(doc).toContain("Axe smoke tests do not replace manual screen-reader testing");
+    expect(doc).toContain("390px");
+    expect(doc).toContain("horizontal overflow");
     expect(doc).toContain("does not claim certified localization quality");
     expect(doc).not.toMatch(/fully accessible|certified accessible|wcag compliant/i);
   });

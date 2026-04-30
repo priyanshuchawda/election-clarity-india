@@ -96,7 +96,7 @@ export default function ElectionTypesPage() {
               </div>
             </dl>
 
-            <section aria-labelledby={`${record.slug}-steps-heading`} className="mt-6">
+            <div className="mt-6">
               <h3
                 id={`${record.slug}-steps-heading`}
                 className="text-sm font-semibold uppercase tracking-[0.16em] text-accent"
@@ -110,9 +110,9 @@ export default function ElectionTypesPage() {
                   </li>
                 ))}
               </ol>
-            </section>
+            </div>
 
-            <section aria-labelledby={`${record.slug}-prompt-heading`} className="mt-6">
+            <div className="mt-6">
               <h3
                 id={`${record.slug}-prompt-heading`}
                 className="text-sm font-semibold uppercase tracking-[0.16em] text-accent"
@@ -122,9 +122,9 @@ export default function ElectionTypesPage() {
               <p className="mt-3 rounded-2xl border border-border bg-background/80 p-4 text-sm leading-7 text-foreground">
                 {record.assistantSafePrompt}
               </p>
-            </section>
+            </div>
 
-            <section aria-labelledby={`${record.slug}-sources-heading`} className="mt-6">
+            <div className="mt-6">
               <h3
                 id={`${record.slug}-sources-heading`}
                 className="text-sm font-semibold uppercase tracking-[0.16em] text-accent"
@@ -146,7 +146,7 @@ export default function ElectionTypesPage() {
                   </a>
                 ))}
               </div>
-            </section>
+            </div>
           </article>
         ))}
       </div>
