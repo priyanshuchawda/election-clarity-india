@@ -1,10 +1,18 @@
 import Link from "next/link";
-import { ArrowRight, FileSearch, Landmark, Route, Sparkles, Waypoints } from "lucide-react";
+import { ArrowRight, FileSearch, Landmark, Map, Route, Sparkles, Waypoints } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 
 const pillars = [
+  {
+    title: "Full Voter Journey",
+    description:
+      "Follow the complete process from election type and eligibility to registration, polling, counting, and help channels.",
+    icon: Map,
+    href: "/journey",
+    cta: "Follow Journey",
+  },
   {
     title: "First-Time Voter Guide",
     description:
@@ -74,10 +82,10 @@ export default function Home() {
 
       <section
         id="pillars"
-        className="grid gap-5 py-12 md:grid-cols-2 xl:grid-cols-4"
+        className="grid gap-5 py-12 md:grid-cols-2 xl:grid-cols-5"
         aria-label="Product pillars"
       >
-        <div className="space-y-3 md:col-span-2 xl:col-span-4">
+        <div className="space-y-3 md:col-span-2 xl:col-span-5">
           <h2 className="font-serif text-3xl leading-tight text-foreground sm:text-4xl">
             Core product pillars
           </h2>

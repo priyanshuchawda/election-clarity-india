@@ -30,7 +30,7 @@ describe("site shell components", () => {
     expect(screen.getByText(/election clarity india/i)).toBeInTheDocument();
     expect(screen.getByRole("navigation", { name: /primary/i })).toBeInTheDocument();
 
-    for (const label of ["Home", "Guide", "Timeline", "Candidates", "Simulator"]) {
+    for (const label of ["Home", "Journey", "Guide", "Timeline", "Candidates", "Simulator"]) {
       expect(screen.getByRole("link", { name: label })).toBeInTheDocument();
     }
   });

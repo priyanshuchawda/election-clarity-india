@@ -69,6 +69,8 @@ The assistant declares **5 executable tools** that Gemini can invoke during conv
 ## Key Features
 
 - 🗳️ **Voter guide** — step-by-step registration, eligibility, and polling-day walkthrough
+- 🧭 **Full voter journey** — election type, eligibility, registration, timeline, candidates,
+  polling day, results, and complaint/help guidance in one flow
 - 📅 **Election timeline** — official dates with Google Calendar deep-link reminders
 - 🔍 **Candidate explorer** — official record lookup with ECI source citations
 - 🤖 **AI assistant** — Gemini-powered with function calling, grounding, and safety controls
@@ -84,7 +86,7 @@ The assistant declares **5 executable tools** that Gemini can invoke during conv
 
 | Challenge requirement       | Product evidence                                                                                                                                                                                                                                                                                |
 | --------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Election Process Education  | Guide, timeline, candidate-record, and simulator flows explain registration checks, polling-day preparation, candidate affidavit lookup, counting/results awareness, and EVM/VVPAT myth checks.                                                                                                 |
+| Election Process Education  | Full voter journey, guide, timeline, candidate-record, and simulator flows explain election type, eligibility, registration/update, polling-day preparation, candidate affidavit lookup, counting/results awareness, help channels, and EVM/VVPAT myth checks.                                  |
 | Official-source grounding   | The source service cites ECI voter services, electoral search, candidate affidavit, Myth vs Reality, and the ECI home site; coverage is intentionally limited to checked seed records and freshness metadata in `apps/web/data/official-source-freshness.json`.                                 |
 | Safety and neutrality       | The assistant refuses voting recommendations, party persuasion, candidate ranking, and campaign-style targeting through deterministic safety paths before optional model enhancement.                                                                                                           |
 | Accessibility and usability | The UI includes skip-link/reduced-motion support, accessible status regions, Playwright + axe smoke coverage, and documented structured usability reviews in [docs/usability-validation.md](./docs/usability-validation.md).                                                                    |
