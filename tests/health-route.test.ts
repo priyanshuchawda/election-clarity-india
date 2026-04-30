@@ -19,6 +19,7 @@ describe("health route", () => {
     firebaseMessagingSenderId: process.env.NEXT_PUBLIC_FIREBASE_MESSAGING_SENDER_ID,
     firebaseAppId: process.env.NEXT_PUBLIC_FIREBASE_APP_ID,
     firebaseMeasurementId: process.env.NEXT_PUBLIC_FIREBASE_MEASUREMENT_ID,
+    trustProxy: process.env.TRUST_PROXY,
   };
 
   afterEach(() => {
@@ -38,6 +39,7 @@ describe("health route", () => {
     process.env.NEXT_PUBLIC_FIREBASE_MESSAGING_SENDER_ID = envSnapshot.firebaseMessagingSenderId;
     process.env.NEXT_PUBLIC_FIREBASE_APP_ID = envSnapshot.firebaseAppId;
     process.env.NEXT_PUBLIC_FIREBASE_MEASUREMENT_ID = envSnapshot.firebaseMeasurementId;
+    process.env.TRUST_PROXY = envSnapshot.trustProxy;
     resetValidatedRuntimeEnvironmentForTests();
   });
 
@@ -49,6 +51,7 @@ describe("health route", () => {
     process.env.REDIS_REST_TOKEN = "token";
     process.env.REDIS_RATE_LIMIT_REQUIRED = "true";
     process.env.APP_CHECK_REQUIRED = "false";
+    process.env.TRUST_PROXY = "true";
     process.env.NEXT_PUBLIC_FIREBASE_API_KEY = "firebase-key";
     process.env.NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN = "example.firebaseapp.com";
     process.env.NEXT_PUBLIC_FIREBASE_PROJECT_ID = "project-id";

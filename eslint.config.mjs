@@ -84,6 +84,7 @@ const eslintConfig = defineConfig([
     "scn/**",
     ".agent/**",
     ".agents/**",
+    "competetor/**",
   ]),
 ]);
 

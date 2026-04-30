@@ -16,7 +16,7 @@
  * @see https://ai.google.dev/gemini-api/docs/function-calling — Gemini Function Calling docs
  */
 
-import type { FunctionDeclaration } from "@google/genai";
+import { Type, type FunctionDeclaration } from "@google/genai";
 
 /**
  * Tool declarations for Gemini function calling.
@@ -34,14 +34,14 @@ export const ASSISTANT_FUNCTION_DECLARATIONS: FunctionDeclaration[] = [
       "content in Hindi, Bengali, Telugu, Tamil, Marathi, Gujarati, Kannada, Malayalam, " +
       "Punjabi, Odia, or Urdu.",
     parameters: {
-      type: "object" as const,
+      type: Type.OBJECT,
       properties: {
         text: {
-          type: "string" as const,
+          type: Type.STRING,
           description: "The text to translate.",
         },
         targetLanguage: {
-          type: "string" as const,
+          type: Type.STRING,
           description:
             "ISO 639-1 language code for the target language. " +
             "Supported: hi (Hindi), bn (Bengali), te (Telugu), mr (Marathi), " +
@@ -60,14 +60,14 @@ export const ASSISTANT_FUNCTION_DECLARATIONS: FunctionDeclaration[] = [
       "Use when a user asks where to vote, where their polling station is, " +
       "or wants directions to a booth or election office.",
     parameters: {
-      type: "object" as const,
+      type: Type.OBJECT,
       properties: {
         location: {
-          type: "string" as const,
+          type: Type.STRING,
           description: "The voter's area, address, or constituency to search near.",
         },
         searchType: {
-          type: "string" as const,
+          type: Type.STRING,
           description: "Type of location to find.",
           enum: ["polling_booth", "election_office", "voter_registration_centre"],
         },
@@ -82,18 +82,18 @@ export const ASSISTANT_FUNCTION_DECLARATIONS: FunctionDeclaration[] = [
       "their age, citizenship, and other criteria. Use when a user asks about " +
       "eligibility, age requirements, or whether they can vote.",
     parameters: {
-      type: "object" as const,
+      type: Type.OBJECT,
       properties: {
         age: {
-          type: "number" as const,
+          type: Type.NUMBER,
           description: "The person's age in years.",
         },
         isCitizen: {
-          type: "boolean" as const,
+          type: Type.BOOLEAN,
           description: "Whether the person is an Indian citizen.",
         },
         hasResidencyProof: {
-          type: "boolean" as const,
+          type: Type.BOOLEAN,
           description: "Whether the person has proof of ordinary residence in their constituency.",
         },
       },
@@ -107,15 +107,15 @@ export const ASSISTANT_FUNCTION_DECLARATIONS: FunctionDeclaration[] = [
       "Use when a user asks about election dates, registration deadlines, " +
       "polling schedules, or counting day information.",
     parameters: {
-      type: "object" as const,
+      type: Type.OBJECT,
       properties: {
         electionType: {
-          type: "string" as const,
+          type: Type.STRING,
           description: "The type of election to get timeline for.",
           enum: ["lok_sabha", "rajya_sabha", "state_assembly", "panchayat", "municipal", "general"],
         },
         state: {
-          type: "string" as const,
+          type: Type.STRING,
           description: "Optional state name to filter state-specific election timelines.",
         },
       },
@@ -128,14 +128,14 @@ export const ASSISTANT_FUNCTION_DECLARATIONS: FunctionDeclaration[] = [
       "similarity. Use when a user asks a general question about Indian " +
       "elections that might match existing FAQ content.",
     parameters: {
-      type: "object" as const,
+      type: Type.OBJECT,
       properties: {
         query: {
-          type: "string" as const,
+          type: Type.STRING,
           description: "The search query to find relevant election FAQs.",
         },
         maxResults: {
-          type: "number" as const,
+          type: Type.NUMBER,
           description: "Maximum number of FAQ results to return. Defaults to 3.",
         },
       },
