@@ -159,6 +159,7 @@ Use this flow for a five-minute static or live review:
    fallback behavior without exposing the key.
 8. Point reviewers to [evidence/demo-screenshots.md](./evidence/demo-screenshots.md),
    [evidence/google-services-matrix.md](./evidence/google-services-matrix.md),
+   [evidence/google-service-fallback-examples.md](./evidence/google-service-fallback-examples.md),
    [evidence/source-freshness.md](./evidence/source-freshness.md), and
    [evidence/assistant-sample-transcripts.md](./evidence/assistant-sample-transcripts.md).
 
