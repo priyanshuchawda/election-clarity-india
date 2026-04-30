@@ -31,7 +31,7 @@ In all approved cases:
 | ---------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Gemini API                         | Restructures deterministic, official-source-backed assistant drafts into clearer explanations while preserving mode, citations, safety notice, and metadata. | Gemini is an explainer, not the truth source; deterministic base responses and refusal policy remain authoritative.           | Add persona/context eval dashboards for language fit, accessibility fit, fallback rate, and refusal precision before broad live rollout.            |
 | Firebase Web SDK and App Check     | Boots the client Firebase surface and verifies public assistant requests with App Check when production protection is enabled.                               | Firebase client config is public; App Check is client-integrity evidence, not identity or official civic status.              | Introduce Firebase Auth only for future protected operator/admin workflows with documented Firestore rules and role boundaries.                     |
-| Google Places and Maps             | Adds optional server-side Places grounding and Maps links for already official, location-sensitive polling guidance.                                         | Places/Maps can augment official destinations but cannot replace ECI source linkage, rank civic choices, or infer preference. | Expand from assistant metadata to a UI review panel that shows official citation, grounded address, degraded status, and accessible route framing.  |
+| Google Places and Maps             | Adds optional server-side Places grounding and visible guide-page Maps links for already official, location-sensitive polling guidance.                      | Places/Maps can augment official destinations but cannot replace ECI source linkage, rank civic choices, or infer preference. | Expand the visible helper from curated ECI office records to more official destination records only when official source data is available.         |
 | Cloud Run, Secret Manager, Logging | Provides the production runtime, server-side secret boundary, smoke-check target, and log surface for assistant/security telemetry.                          | Cloud Run configuration must fail closed for missing secrets, App Check, and Redis-compatible limiter requirements.           | Release dashboards and alerts are defined for assistant latency, fallback/template rate, grounding success, App Check failures, and limiter health. |
 
 This map is intentionally conservative: the integration depth comes from
@@ -111,8 +111,8 @@ navigation augmentation layer, with deterministic policy gates:
 
 ## Implemented deep workflow: official destination navigation
 
-The current deep Google-service workflow is the assistant navigation path for an
-official destination:
+The current deep Google-service workflow covers both the assistant navigation
+path and the visible guide-page helper for an official destination:
 
 1. the assistant first builds a deterministic response from retrieved official
    records
@@ -128,6 +128,13 @@ official destination:
 6. Cloud Run logs receive redacted grounding quality signals:
    `groundingProvider`, `groundingStatus`, `groundingRequired`,
    `groundingOfficialRecordId`, and `groundingHasPlace`
+7. the guide page exposes a curated official election-office selector backed by
+   `/api/official-destination-place`; the browser sends only a record id, while
+   the server keeps the Google Places key private and returns source freshness,
+   disclaimer text, Places status, and fallback links to ECI services
+8. if Places is missing, unavailable, or returns no result, the visible helper
+   keeps the official source and fallback ECI services visible instead of
+   claiming polling-booth discovery
 
 This improves a real user task end to end: "How do I reach the ECI
 headquarters?" can return official-source-backed navigation metadata, while

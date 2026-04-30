@@ -5,7 +5,11 @@ import type {
 } from "@/lib/ai/types";
 import {
   buildPollingGroundingMetadata,
+  getOfficialDestinationFallbackLinks,
+  getOfficialGroundingDestinationOptions,
   lookupPollingGuidancePlace,
+  lookupOfficialDestinationPlace,
+  officialDestinationLookupDisclaimer,
   resolvePollingGroundingPolicy,
 } from "@/lib/google-services/maps-places";
 
@@ -40,6 +44,95 @@ const officialEciDestination: AssistantGroundingOfficialSource = {
 };
 
 describe("assistant places grounding", () => {
+  it("exposes official destination options with source freshness and disclaimer copy", () => {
+    expect(getOfficialGroundingDestinationOptions()).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({
+          recordId: "eci-headquarters",
+          destinationLabel: "Election Commission of India headquarters",
+          sourceLabel: "Election Commission of India",
+          sourceUrl: "https://www.eci.gov.in/",
+          sourceLastCheckedAt: expect.stringMatching(/^\d{4}-\d{2}-\d{2}$/),
+          sourceFreshnessStatus: expect.any(String),
+        }),
+      ]),
+    );
+    expect(getOfficialDestinationFallbackLinks()).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({
+          label: "Voters' Services Portal",
+          url: "https://voters.eci.gov.in/",
+        }),
+        expect.objectContaining({
+          label: "Electoral Search",
+          url: "https://electoralsearch.eci.gov.in/",
+        }),
+      ]),
+    );
+    expect(officialDestinationLookupDisclaimer).toContain("does not identify");
+    expect(officialDestinationLookupDisclaimer).toContain("official polling booth");
+  });
+
+  it("looks up a curated official destination by record id", async () => {
+    const fetchImpl = async () =>
+      new Response(
+        JSON.stringify({
+          places: [
+            {
+              id: "place-123",
+              displayName: {
+                text: "Election Commission of India",
+              },
+              formattedAddress: "Nirvachan Sadan, Ashoka Road, New Delhi, India",
+              googleMapsUri: "https://maps.google.com/?cid=123456",
+            },
+          ],
+        }),
+        {
+          status: 200,
+          headers: {
+            "Content-Type": "application/json",
+          },
+        },
+      );
+
+    await expect(
+      lookupOfficialDestinationPlace("eci-headquarters", {
+        apiKey: "test-key",
+        fetchImpl: fetchImpl as typeof fetch,
+      }),
+    ).resolves.toEqual({
+      officialSource: officialEciDestination,
+      lookup: {
+        status: "applied",
+        place: {
+          placeId: "place-123",
+          displayName: "Election Commission of India",
+          formattedAddress: "Nirvachan Sadan, Ashoka Road, New Delhi, India",
+          googleMapsUri: "https://maps.google.com/?cid=123456",
+        },
+      },
+    });
+  });
+
+  it("returns invalid_input for unknown curated destination records", async () => {
+    const fetchImpl = async () => {
+      throw new Error("Unknown destinations must not call Places");
+    };
+
+    await expect(
+      lookupOfficialDestinationPlace("unknown-office", {
+        apiKey: "test-key",
+        fetchImpl: fetchImpl as typeof fetch,
+      }),
+    ).resolves.toEqual({
+      officialSource: undefined,
+      lookup: {
+        status: "invalid_input",
+      },
+    });
+  });
+
   it("marks grounding allowed only for official destination records", () => {
     const request: AssistantRequest = {
       contractVersion: "2",

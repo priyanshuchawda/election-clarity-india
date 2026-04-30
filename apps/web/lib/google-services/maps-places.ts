@@ -44,6 +44,19 @@ type OfficialGroundingDestinationRecord = {
   aliases: string[];
 };
 
+export type OfficialGroundingDestinationOption = {
+  recordId: string;
+  destinationLabel: string;
+  destinationAddress: string;
+  sourceLabel: string;
+  sourceUrl: string;
+  sourceLastCheckedAt: string;
+  sourceFreshnessStatus: string;
+};
+
+export const officialDestinationLookupDisclaimer =
+  "Google Places is used only for navigation context after an official election source establishes the destination. This helper does not identify, assign, or verify your official polling booth.";
+
 const lookupInputSchema = z
   .object({
     recordId: z
@@ -170,6 +183,78 @@ function buildOfficialGroundingSource(
     url: resource.url,
     destinationLabel: destination.destinationLabel,
     destinationAddress: destination.destinationAddress,
+  };
+}
+
+function resolveOfficialDestinationByRecordId(recordId: string) {
+  return officialGroundingDestinations.find((destination) => destination.recordId === recordId);
+}
+
+export function getOfficialGroundingDestinationOptions(): OfficialGroundingDestinationOption[] {
+  return officialGroundingDestinations.flatMap((destination) => {
+    const resource = getOfficialResourceById(destination.sourceResourceId);
+
+    if (!resource) {
+      return [];
+    }
+
+    return [
+      {
+        recordId: destination.recordId,
+        destinationLabel: destination.destinationLabel,
+        destinationAddress: destination.destinationAddress,
+        sourceLabel: resource.title,
+        sourceUrl: resource.url,
+        sourceLastCheckedAt: resource.lastCheckedAt,
+        sourceFreshnessStatus: resource.freshness.status,
+      },
+    ];
+  });
+}
+
+export function getOfficialDestinationFallbackLinks() {
+  return ["voters-portal", "electoral-search", "eci-home"].flatMap((resourceId) => {
+    const resource = getOfficialResourceById(resourceId);
+
+    if (!resource) {
+      return [];
+    }
+
+    return [
+      {
+        label: resource.title,
+        url: resource.url,
+        lastCheckedAt: resource.lastCheckedAt,
+      },
+    ];
+  });
+}
+
+export async function lookupOfficialDestinationPlace(
+  recordId: string,
+  options: PollingPlaceLookupOptions = {},
+) {
+  const destination = resolveOfficialDestinationByRecordId(recordId);
+
+  if (!destination) {
+    return {
+      officialSource: undefined,
+      lookup: invalidInputResult(),
+    };
+  }
+
+  const officialSource = buildOfficialGroundingSource(destination);
+
+  if (!officialSource) {
+    return {
+      officialSource: undefined,
+      lookup: invalidInputResult(),
+    };
+  }
+
+  return {
+    officialSource,
+    lookup: await lookupPollingGuidancePlace(officialSource, options),
   };
 }
 
