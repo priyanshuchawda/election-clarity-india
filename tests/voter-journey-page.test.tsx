@@ -55,6 +55,7 @@ describe("Voter journey page", () => {
     expect(calendarLinks.length).toBeGreaterThan(0);
     for (const link of calendarLinks) {
       expect(link).toHaveAttribute("href", expect.stringContaining("calendar.google.com"));
+      expect(link).toHaveAttribute("href", expect.stringContaining("ctz=Asia%2FKolkata"));
       expect(link).toHaveAttribute("target", "_blank");
       expect(link).toHaveAttribute("rel", "noopener noreferrer");
     }

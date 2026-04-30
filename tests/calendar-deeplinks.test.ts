@@ -21,6 +21,7 @@ describe("Google Calendar Deep-Link Integration", () => {
       expect(result.url).toContain("https://calendar.google.com/calendar/render");
       expect(result.url).toContain("action=TEMPLATE");
       expect(result.url).toContain("Lok+Sabha+2026");
+      expect(result.url).toContain("ctz=Asia%2FKolkata");
       expect(result.eventType).toBe("polling_day");
     });
 
@@ -66,6 +67,17 @@ describe("Google Calendar Deep-Link Integration", () => {
       });
 
       expect(result.eventType).toBe("custom");
+    });
+
+    it("allows an explicit timezone override", () => {
+      const result = generateCalendarDeepLink({
+        title: "Custom timezone event",
+        description: "Test",
+        startDate: "2026-05-01",
+        timeZone: "UTC",
+      });
+
+      expect(result.url).toContain("ctz=UTC");
     });
   });
 
