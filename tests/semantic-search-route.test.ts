@@ -1,6 +1,7 @@
 import { OPTIONS, POST } from "@/app/api/semantic-search/route";
 import { resetAssistantRateLimiterForTests } from "@/lib/assistant/request-guards";
 import { resetValidatedRuntimeEnvironmentForTests } from "@/lib/config/runtime-env";
+import { vi } from "vitest";
 
 describe("semantic search route security", () => {
   const envSnapshot = {
@@ -27,6 +28,8 @@ describe("semantic search route security", () => {
     process.env.REDIS_RATE_LIMIT_REQUIRED = envSnapshot.redisRateLimitRequired;
     process.env.REDIS_REST_TOKEN = envSnapshot.redisRestToken;
     process.env.REDIS_REST_URL = envSnapshot.redisRestUrl;
+    vi.doUnmock("@/lib/google-services/semantic-search-engine");
+    vi.restoreAllMocks();
     resetAssistantRateLimiterForTests();
     resetValidatedRuntimeEnvironmentForTests();
   });
@@ -112,6 +115,22 @@ describe("semantic search route security", () => {
     await expect(oversized.json()).resolves.toMatchObject({ code: "payload_too_large" });
   });
 
+  it("rejects over-limit queries before provider work", async () => {
+    const response = await POST(
+      new Request("http://localhost/api/semantic-search", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ query: "x".repeat(501) }),
+      }),
+    );
+
+    expect(response.status).toBe(400);
+    await expect(response.json()).resolves.toMatchObject({
+      code: "invalid_request",
+      error: "Query exceeds maximum length of 500 characters.",
+    });
+  });
+
   it("rejects forbidden origins before paid-provider work", async () => {
     process.env.PUBLIC_ORIGIN = "https://example.com";
     process.env.ALLOWED_ORIGINS = "";
@@ -150,6 +169,43 @@ describe("semantic search route security", () => {
       code: "app_check_required",
       error: "App Check token is required.",
     });
+  });
+
+  it("sanitizes provider failures without leaking internals or private keys", async () => {
+    process.env.GEMINI_API_KEY = "server-secret-gemini-key";
+    resetValidatedRuntimeEnvironmentForTests();
+    await vi.resetModules();
+    vi.doMock("@/lib/google-services/semantic-search-engine", () => ({
+      semanticSearch: vi
+        .fn()
+        .mockRejectedValue(
+          new Error("embedding provider failed with GEMINI_API_KEY=server-secret-gemini-key"),
+        ),
+    }));
+
+    const { POST: mockedPost } = await import("@/app/api/semantic-search/route");
+
+    const response = await mockedPost(
+      new Request("http://localhost/api/semantic-search", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ query: "voter registration" }),
+      }),
+    );
+    const payload = await response.json();
+    const serializedPayload = JSON.stringify(payload);
+
+    expect(response.status).toBe(500);
+    expect(payload).toMatchObject({
+      code: "assistant_unavailable",
+      error: "Unable to process request right now.",
+    });
+    expect(serializedPayload).not.toContain("GEMINI_API_KEY");
+    expect(serializedPayload).not.toContain("server-secret-gemini-key");
+    expect(serializedPayload).not.toContain("embedding provider failed");
+
+    vi.doUnmock("@/lib/google-services/semantic-search-engine");
+    await vi.resetModules();
   });
 
   it("rate-limits semantic search requests with safe public errors", async () => {
