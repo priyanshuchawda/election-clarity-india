@@ -158,7 +158,8 @@ Use this flow for a five-minute static or live review:
 7. Use the translation control on a page to show server-side Translation
    fallback behavior without exposing the key.
 8. Point reviewers to [evidence/demo-screenshots.md](./evidence/demo-screenshots.md),
-   [evidence/google-services-matrix.md](./evidence/google-services-matrix.md), and
+   [evidence/google-services-matrix.md](./evidence/google-services-matrix.md),
+   [evidence/source-freshness.md](./evidence/source-freshness.md), and
    [evidence/assistant-sample-transcripts.md](./evidence/assistant-sample-transcripts.md).
 
 ## Stack

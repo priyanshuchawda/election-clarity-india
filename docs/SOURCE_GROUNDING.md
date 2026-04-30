@@ -71,10 +71,13 @@ Freshness is stored separately from source seed definitions:
   and optional error text
 - `getStaleOfficialResources()` flags unreachable or older-than-policy sources
 - `scripts/refresh-official-sources.mjs` can refresh or check source evidence
+- readable judge-facing freshness evidence lives in
+  `evidence/source-freshness.md`
 
 Freshness test coverage:
 
 - `tests/official-sources.test.ts`
+- `tests/source-freshness-evidence.test.ts`
 - `tests/civic-domain-model.test.ts`
 - `tests/timeline-records.test.ts`
 - `tests/candidates-page.test.tsx`

@@ -12,6 +12,7 @@ describe("source grounding doc", () => {
     "apps/web/lib/election/candidate-records.ts",
     "apps/web/lib/election/election-type-education.ts",
     "apps/web/lib/election/domain-model.ts",
+    "evidence/source-freshness.md",
     "packages/assistant-runtime/src/prompts.ts",
     "packages/assistant-runtime/src/gemini.ts",
     "packages/shared/src/assistant-contracts.ts",
@@ -21,6 +22,7 @@ describe("source grounding doc", () => {
     "scripts/refresh-official-sources.mjs",
     ".github/workflows/source-freshness.yml",
     "tests/official-sources.test.ts",
+    "tests/source-freshness-evidence.test.ts",
     "tests/timeline-records.test.ts",
     "tests/assistant-content.test.ts",
     "tests/assistant-places-grounding.test.ts",
@@ -52,6 +54,7 @@ describe("source grounding doc", () => {
       "Election Commission of India",
       "allowedCitations",
       "contentChecksum",
+      "evidence/source-freshness.md",
       "pnpm sources:check",
       "does not claim comprehensive current 2026 India election schedules",
     ]) {
