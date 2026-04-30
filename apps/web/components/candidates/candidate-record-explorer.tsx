@@ -83,6 +83,16 @@ export function CandidateRecordExplorer({ records }: { records: OfficialCandidat
     () => filterOfficialCandidateRecords(records, query),
     [query, records],
   );
+  const recoveryLinks = useMemo(
+    () => ({
+      resultUrl:
+        records.find((record) => record.sourceUrl)?.sourceUrl ?? "https://results.eci.gov.in/",
+      affidavitUrl:
+        records.find((record) => record.affidavitPortalUrl)?.affidavitPortalUrl ??
+        "https://affidavit.eci.gov.in/",
+    }),
+    [records],
+  );
 
   return (
     <section aria-label="Official candidate record explorer" className="space-y-5">
@@ -118,6 +128,28 @@ export function CandidateRecordExplorer({ records }: { records: OfficialCandidat
           <p className="mt-3 text-sm leading-7 text-muted-foreground">
             Try another state, constituency, party, or candidate. For complete coverage, use the
             official ECI result source and Candidate Affidavit Portal links.
+          </p>
+          <div className="mt-5 flex flex-wrap gap-3">
+            <a
+              className="inline-flex rounded-full border border-border bg-background px-4 py-2 text-sm font-semibold text-accent underline-offset-4 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+              href={recoveryLinks.resultUrl}
+              target="_blank"
+              rel="noreferrer"
+            >
+              Open official ECI result lookup
+            </a>
+            <a
+              className="inline-flex rounded-full border border-border bg-background px-4 py-2 text-sm font-semibold text-accent underline-offset-4 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+              href={recoveryLinks.affidavitUrl}
+              target="_blank"
+              rel="noreferrer"
+            >
+              Open Candidate Affidavit Portal
+            </a>
+          </div>
+          <p className="mt-4 text-xs leading-6 text-muted-foreground">
+            These links are for neutral inspection only. This app does not rank, endorse, or
+            recommend candidates.
           </p>
         </div>
       )}

@@ -69,5 +69,16 @@ describe("Candidates page", () => {
     expect(
       screen.getByRole("heading", { name: /no official candidate record in this dataset/i }),
     ).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: /open official eci result lookup/i })).toHaveAttribute(
+      "href",
+      "https://results.eci.gov.in/",
+    );
+    expect(screen.getByRole("link", { name: /open candidate affidavit portal/i })).toHaveAttribute(
+      "href",
+      "https://affidavit.eci.gov.in/",
+    );
+    expect(
+      screen.getByText(/does not rank, endorse, or recommend candidates/i),
+    ).toBeInTheDocument();
   });
 });
