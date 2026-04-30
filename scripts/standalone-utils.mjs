@@ -1,4 +1,4 @@
-import { existsSync } from "node:fs";
+import { existsSync, readdirSync } from "node:fs";
 import { cp, mkdir } from "node:fs/promises";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -18,9 +18,15 @@ export function getStandaloneWebRootCandidates(webRoot = getWebRoot()) {
 }
 
 export function resolveStandaloneWebRoot(webRoot = getWebRoot()) {
-  return getStandaloneWebRootCandidates(webRoot).find((candidate) =>
+  const directCandidate = getStandaloneWebRootCandidates(webRoot).find((candidate) =>
     existsSync(join(candidate, "server.js")),
   );
+
+  if (directCandidate) {
+    return directCandidate;
+  }
+
+  return findStandaloneServerRoot(join(webRoot, ".next", "standalone"));
 }
 
 export function resolveStandaloneServerPath(webRoot = getWebRoot()) {
@@ -60,4 +66,34 @@ export async function prepareStandaloneStaticAssets(webRoot = getWebRoot()) {
       force: true,
     });
   }
+}
+
+function findStandaloneServerRoot(standaloneRoot) {
+  if (!existsSync(standaloneRoot)) {
+    return undefined;
+  }
+
+  const pending = [standaloneRoot];
+
+  while (pending.length > 0) {
+    const current = pending.shift();
+
+    if (!current) {
+      continue;
+    }
+
+    for (const entry of readdirSync(current, { withFileTypes: true })) {
+      const entryPath = join(current, entry.name);
+
+      if (entry.isFile() && entry.name === "server.js") {
+        return current;
+      }
+
+      if (entry.isDirectory() && entry.name !== "node_modules") {
+        pending.push(entryPath);
+      }
+    }
+  }
+
+  return undefined;
 }

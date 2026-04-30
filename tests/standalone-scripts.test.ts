@@ -50,6 +50,25 @@ describe("standalone scripts", () => {
     }
   });
 
+  it("resolves workspace-prefixed standalone output while ignoring nested node_modules", async () => {
+    const { root, webRoot } = await createWebRoot();
+
+    try {
+      const standaloneRoot = join(webRoot, ".next", "standalone");
+      const standaloneWebRoot = join(standaloneRoot, "Desktop", "repo", "apps", "web");
+      const nestedPackageRoot = join(standaloneRoot, "Desktop", "repo", "node_modules", "pkg");
+      await mkdir(standaloneWebRoot, { recursive: true });
+      await mkdir(nestedPackageRoot, { recursive: true });
+      await writeFile(join(nestedPackageRoot, "server.js"), "", "utf8");
+      await writeFile(join(standaloneWebRoot, "server.js"), "", "utf8");
+
+      expect(resolveStandaloneWebRoot(webRoot)).toBe(standaloneWebRoot);
+      expect(resolveStandaloneServerPath(webRoot)).toBe(join(standaloneWebRoot, "server.js"));
+    } finally {
+      await rm(root, { recursive: true, force: true });
+    }
+  });
+
   it("copies static assets into the resolved standalone root", async () => {
     const { root, webRoot } = await createWebRoot();
 

@@ -15,13 +15,15 @@ export default defineConfig({
   ],
   webServer: {
     command:
-      "pnpm build && node scripts/prepare-standalone-static.mjs && HOSTNAME=127.0.0.1 PORT=3000 node scripts/start-standalone-web.mjs",
+      "pnpm build && node scripts/prepare-standalone-static.mjs && node scripts/start-standalone-web.mjs",
     url: "http://localhost:3000",
     reuseExistingServer: !process.env.CI,
     timeout: 180_000,
     env: {
       ...process.env,
       GEMINI_API_KEY: "",
+      HOSTNAME: "127.0.0.1",
+      PORT: "3000",
     },
   },
 });

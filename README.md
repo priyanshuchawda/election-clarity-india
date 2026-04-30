@@ -246,6 +246,8 @@ Security and support references:
 
 The current app accessibility baseline is intentionally explicit and documented:
 
+- the dedicated accessibility record lives in
+  [docs/ACCESSIBILITY.md](./docs/ACCESSIBILITY.md)
 - a keyboard skip link jumps directly to the shared `#main-content` target before the sticky header
 - reduced-motion users do not get smooth scrolling when `prefers-reduced-motion: reduce` is active
 - every primary route is covered by Playwright + axe accessibility smoke tests
