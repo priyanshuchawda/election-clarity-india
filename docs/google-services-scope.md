@@ -43,6 +43,11 @@ The Google Maps/Places key follows
 server-side only, restricted to Places API (New), injected from Secret Manager,
 and never stored as a raw GitHub variable.
 
+The complete implementation proof table lives in
+[docs/GOOGLE_SERVICES.md](./GOOGLE_SERVICES.md). That file is the canonical
+service-by-service map for code paths, server/client boundaries, env vars,
+tests, fallbacks, and unsupported Google services.
+
 ## Disallowed use cases
 
 These use cases are out of scope:
