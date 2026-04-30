@@ -44,6 +44,10 @@ export interface SemanticSearchConfig {
   maxResults?: number;
   /** Gemini API key override. */
   apiKey?: string;
+  /** Test seam for embedding generation. Production uses Gemini. */
+  embeddingGenerator?: typeof generateEmbedding;
+  /** Optional cache key override for tests or isolated tenants. */
+  embeddingCacheKey?: string;
 }
 
 /** The embedding model used for semantic search. */
@@ -142,6 +146,75 @@ export const ELECTION_FAQ_ENTRIES: FAQEntry[] = [
     category: "complaints",
   },
 ];
+
+const faqEmbeddingCache = new Map<string, Promise<FAQEntry[]>>();
+
+function getFaqCorpusSignature(faqs: FAQEntry[]) {
+  return faqs
+    .map((faq) => [faq.id, faq.question, faq.answer, faq.category].join("\u001f"))
+    .join("\u001e");
+}
+
+function getFaqEmbeddingCacheKey(apiKey: string, cacheKeyOverride?: string) {
+  return `${cacheKeyOverride ?? apiKey}:${getFaqCorpusSignature(ELECTION_FAQ_ENTRIES)}`;
+}
+
+async function createFaqEmbeddingCacheEntry({
+  apiKey,
+  cacheKey,
+  embeddingGenerator,
+}: {
+  apiKey: string;
+  cacheKey: string;
+  embeddingGenerator: typeof generateEmbedding;
+}) {
+  const faqsWithEmbeddings = await Promise.all(
+    ELECTION_FAQ_ENTRIES.map(async (faq) => {
+      if (faq.embedding) return faq;
+      const embedding = await embeddingGenerator(`${faq.question} ${faq.answer}`, apiKey);
+      return { ...faq, embedding: embedding ?? undefined };
+    }),
+  );
+
+  if (!faqsWithEmbeddings.every((faq) => faq.embedding !== undefined)) {
+    faqEmbeddingCache.delete(cacheKey);
+  }
+
+  return faqsWithEmbeddings;
+}
+
+async function getFaqsWithCachedEmbeddings({
+  apiKey,
+  embeddingGenerator,
+  cacheKeyOverride,
+}: {
+  apiKey: string;
+  embeddingGenerator: typeof generateEmbedding;
+  cacheKeyOverride?: string;
+}) {
+  const cacheKey = getFaqEmbeddingCacheKey(apiKey, cacheKeyOverride);
+  const cached = faqEmbeddingCache.get(cacheKey);
+
+  if (cached) {
+    return cached;
+  }
+
+  const pending = createFaqEmbeddingCacheEntry({
+    apiKey,
+    cacheKey,
+    embeddingGenerator,
+  }).catch((error) => {
+    faqEmbeddingCache.delete(cacheKey);
+    throw error;
+  });
+
+  faqEmbeddingCache.set(cacheKey, pending);
+  return pending;
+}
+
+export function resetSemanticSearchEmbeddingCacheForTests() {
+  faqEmbeddingCache.clear();
+}
 
 /**
  * Compute cosine similarity between two vectors.
@@ -252,6 +325,7 @@ export async function semanticSearch(
   const minScore = config?.minScore ?? 0.3;
   const maxResults = config?.maxResults ?? 5;
   const apiKey = config?.apiKey ?? process.env.GEMINI_API_KEY ?? "";
+  const embeddingGenerator = config?.embeddingGenerator ?? generateEmbedding;
 
   if (!apiKey) {
     return {
@@ -262,7 +336,7 @@ export async function semanticSearch(
 
   try {
     // Generate query embedding
-    const queryEmbedding = await generateEmbedding(query, apiKey);
+    const queryEmbedding = await embeddingGenerator(query, apiKey);
     if (!queryEmbedding) {
       return {
         results: keywordFallbackSearch(query, ELECTION_FAQ_ENTRIES, maxResults),
@@ -270,14 +344,11 @@ export async function semanticSearch(
       };
     }
 
-    // Generate FAQ embeddings (in production, these would be pre-computed and cached)
-    const faqsWithEmbeddings = await Promise.all(
-      ELECTION_FAQ_ENTRIES.map(async (faq) => {
-        if (faq.embedding) return faq;
-        const embedding = await generateEmbedding(`${faq.question} ${faq.answer}`, apiKey);
-        return { ...faq, embedding: embedding ?? undefined };
-      }),
-    );
+    const faqsWithEmbeddings = await getFaqsWithCachedEmbeddings({
+      apiKey,
+      embeddingGenerator,
+      cacheKeyOverride: config?.embeddingCacheKey,
+    });
 
     // Compute similarity scores
     const results = faqsWithEmbeddings

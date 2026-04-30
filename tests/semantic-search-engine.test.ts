@@ -1,12 +1,18 @@
-import { describe, it, expect } from "vitest";
+import { describe, it, expect, vi } from "vitest";
 
 import {
   cosineSimilarity,
   keywordFallbackSearch,
   ELECTION_FAQ_ENTRIES,
+  resetSemanticSearchEmbeddingCacheForTests,
+  semanticSearch,
 } from "../apps/web/lib/google-services/semantic-search-engine";
 
 describe("Semantic Search Engine (Gemini Embedding)", () => {
+  afterEach(() => {
+    resetSemanticSearchEmbeddingCacheForTests();
+  });
+
   describe("ELECTION_FAQ_ENTRIES", () => {
     it("has at least 10 FAQ entries for comprehensive coverage", () => {
       expect(ELECTION_FAQ_ENTRIES.length).toBeGreaterThanOrEqual(10);
@@ -73,6 +79,49 @@ describe("Semantic Search Engine (Gemini Embedding)", () => {
     it("returns empty for completely unrelated query", () => {
       const results = keywordFallbackSearch("quantum physics formula", ELECTION_FAQ_ENTRIES);
       expect(results.length).toBe(0);
+    });
+  });
+
+  describe("semanticSearch embedding cache", () => {
+    it("does not recompute unchanged FAQ embeddings across repeated semantic queries", async () => {
+      const embeddingGenerator = vi.fn(async (text: string) => [
+        (text.length % 7) + 1,
+        (text.length % 5) + 1,
+        1,
+      ]);
+
+      await semanticSearch("register to vote", {
+        apiKey: "test-key",
+        embeddingCacheKey: "test-corpus",
+        embeddingGenerator,
+        maxResults: 2,
+        minScore: -1,
+      });
+      const callsAfterFirstQuery = embeddingGenerator.mock.calls.length;
+
+      await semanticSearch("voter id card", {
+        apiKey: "test-key",
+        embeddingCacheKey: "test-corpus",
+        embeddingGenerator,
+        maxResults: 2,
+        minScore: -1,
+      });
+
+      expect(callsAfterFirstQuery).toBe(1 + ELECTION_FAQ_ENTRIES.length);
+      expect(embeddingGenerator).toHaveBeenCalledTimes(callsAfterFirstQuery + 1);
+    });
+
+    it("keeps keyword fallback when no Gemini API key is configured", async () => {
+      const embeddingGenerator = vi.fn(async () => [1, 1, 1]);
+
+      const result = await semanticSearch("register to vote", {
+        embeddingGenerator,
+        maxResults: 2,
+      });
+
+      expect(result.method).toBe("keyword");
+      expect(result.results.length).toBeGreaterThan(0);
+      expect(embeddingGenerator).not.toHaveBeenCalled();
     });
   });
 });
