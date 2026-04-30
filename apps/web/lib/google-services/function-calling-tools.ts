@@ -2,8 +2,8 @@
  * Gemini Function Calling Tools — Election Assistant Tool Declarations
  *
  * Defines the function calling tools that the Gemini model can invoke
- * during conversational election guidance. Unlike the competitor's stub
- * implementation, these tools ACTUALLY execute when called.
+ * during conversational election guidance. Execution is server-side only
+ * through the typed allowlist exported by this module.
  *
  * Supported tools:
  * - translate_text: Translate election content to Indian languages
@@ -17,6 +17,7 @@
  */
 
 import { Type, type FunctionDeclaration } from "@google/genai";
+import type { AssistantFunctionToolset } from "@assistant-runtime";
 
 /**
  * Tool declarations for Gemini function calling.
@@ -156,12 +157,56 @@ export interface FunctionCallResult {
   error?: string;
 }
 
+const REDACTED = "[redacted]";
+const MAX_TOOL_STRING_LENGTH = 1_000;
+
+function sanitizeToolData(value: unknown, depth = 0): unknown {
+  if (depth > 6) {
+    return "[truncated]";
+  }
+
+  if (typeof value === "string") {
+    return value.length > MAX_TOOL_STRING_LENGTH
+      ? `${value.slice(0, MAX_TOOL_STRING_LENGTH)}...`
+      : value;
+  }
+
+  if (typeof value !== "object" || value === null) {
+    return value;
+  }
+
+  if (Array.isArray(value)) {
+    return value.slice(0, 20).map((item) => sanitizeToolData(item, depth + 1));
+  }
+
+  return Object.fromEntries(
+    Object.entries(value as Record<string, unknown>).map(([key, entryValue]) => [
+      key,
+      /api.?key|secret|token|authorization|cookie|credential/i.test(key)
+        ? REDACTED
+        : sanitizeToolData(entryValue, depth + 1),
+    ]),
+  );
+}
+
+function publicToolFailure(toolName: string, error: string): FunctionCallResult {
+  return {
+    toolName,
+    success: false,
+    data: null,
+    error,
+  };
+}
+
+function publicExecutionFailure(toolName: string): FunctionCallResult {
+  return publicToolFailure(toolName, `${toolName} is temporarily unavailable.`);
+}
+
 /**
  * Execute a function call from Gemini's tool invocation.
  *
- * Unlike the competitor's implementation which returns stub strings,
- * this function ACTUALLY executes the requested tool with real data
- * and returns structured results.
+ * Executes requested tools with sanitized structured output. Raw provider
+ * failures are not returned to the model or client.
  *
  * @param name - The function/tool name to execute.
  * @param args - The arguments passed by Gemini.
@@ -183,12 +228,7 @@ export async function executeFunctionCall(
     case "search_election_faq":
       return executeSearchFaq(args);
     default:
-      return {
-        toolName: name,
-        success: false,
-        data: null,
-        error: `Unknown tool: ${name}`,
-      };
+      return publicToolFailure(name, "Unknown assistant tool requested.");
   }
 }
 
@@ -197,14 +237,9 @@ async function executeTranslateText(args: Record<string, unknown>): Promise<Func
     // Dynamic import to avoid circular dependencies
     const { translateText } = await import("./function-calling-executors");
     const result = await translateText(args.text as string, args.targetLanguage as string);
-    return { toolName: "translate_text", success: true, data: result };
-  } catch (error) {
-    return {
-      toolName: "translate_text",
-      success: false,
-      data: null,
-      error: error instanceof Error ? error.message : "Translation failed",
-    };
+    return { toolName: "translate_text", success: true, data: sanitizeToolData(result) };
+  } catch (_error) {
+    return publicExecutionFailure("translate_text");
   }
 }
 
@@ -215,14 +250,9 @@ async function executeFindPollingBooth(args: Record<string, unknown>): Promise<F
       args.location as string,
       args.searchType as string | undefined,
     );
-    return { toolName: "find_polling_booth", success: true, data: result };
-  } catch (error) {
-    return {
-      toolName: "find_polling_booth",
-      success: false,
-      data: null,
-      error: error instanceof Error ? error.message : "Booth lookup failed",
-    };
+    return { toolName: "find_polling_booth", success: true, data: sanitizeToolData(result) };
+  } catch (_error) {
+    return publicExecutionFailure("find_polling_booth");
   }
 }
 
@@ -241,7 +271,7 @@ async function executeCheckEligibility(args: Record<string, unknown>): Promise<F
   return {
     toolName: "check_voter_eligibility",
     success: true,
-    data: {
+    data: sanitizeToolData({
       eligible,
       age,
       isCitizen,
@@ -258,7 +288,7 @@ async function executeCheckEligibility(args: Record<string, unknown>): Promise<F
           ? [`You will be eligible to vote once you turn 18.`]
           : ["Contact your local ERO office for assistance."],
       officialSource: "https://voters.eci.gov.in/",
-    },
+    }),
   };
 }
 
@@ -316,7 +346,7 @@ async function executeGetTimeline(args: Record<string, unknown>): Promise<Functi
   return {
     toolName: "get_election_timeline",
     success: true,
-    data: timeline,
+    data: sanitizeToolData(timeline),
   };
 }
 
@@ -324,13 +354,13 @@ async function executeSearchFaq(args: Record<string, unknown>): Promise<Function
   try {
     const { searchFaq } = await import("./function-calling-executors");
     const result = await searchFaq(args.query as string, (args.maxResults as number) ?? 3);
-    return { toolName: "search_election_faq", success: true, data: result };
-  } catch (error) {
-    return {
-      toolName: "search_election_faq",
-      success: false,
-      data: null,
-      error: error instanceof Error ? error.message : "FAQ search failed",
-    };
+    return { toolName: "search_election_faq", success: true, data: sanitizeToolData(result) };
+  } catch (_error) {
+    return publicExecutionFailure("search_election_faq");
   }
 }
+
+export const ASSISTANT_FUNCTION_TOOLSET: AssistantFunctionToolset = {
+  declarations: ASSISTANT_FUNCTION_DECLARATIONS,
+  execute: executeFunctionCall,
+};

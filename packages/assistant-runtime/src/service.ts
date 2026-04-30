@@ -1,4 +1,8 @@
-import { maybeEnhanceAssistantResponse, type GeminiGenerateText } from "./gemini";
+import {
+  maybeEnhanceAssistantResponse,
+  type AssistantFunctionToolset,
+  type GeminiGenerateText,
+} from "./gemini";
 import type { GeminiRuntimeConfig } from "./runtime";
 import type { AssistantRequest, AssistantResponse } from "./types";
 import type { CostTracker } from "./cost-tracker";
@@ -23,6 +27,7 @@ export function buildAssistantReply(
     generateText?: GeminiGenerateText;
     availabilityService?: GeminiModelAvailabilityService;
     costTracker?: CostTracker;
+    functionToolset?: AssistantFunctionToolset;
   },
 ) {
   const request = normalizeAssistantRequest(requestOrQuestion);

@@ -2,8 +2,8 @@
  * Function Calling Executors — Real Tool Implementations
  *
  * Actual execution logic for Gemini function calling tools.
- * These are the real implementations that connect to Google Cloud services,
- * unlike the competitor's stub `processToolCall()` that returns fake strings.
+ * These implementations connect to server-side election and Google service
+ * helpers and return structured output for the model follow-up turn.
  *
  * @module google-services/function-calling-executors
  */

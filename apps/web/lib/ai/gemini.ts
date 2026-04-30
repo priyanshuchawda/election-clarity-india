@@ -1,5 +1,6 @@
 import {
   maybeEnhanceAssistantResponse as enhanceAssistantResponse,
+  type AssistantFunctionToolset,
   type GeminiGenerateText,
 } from "@assistant-runtime";
 
@@ -22,6 +23,7 @@ export async function maybeEnhanceAssistantResponse(
     generateText?: GeminiGenerateText;
     availabilityService?: GeminiModelAvailabilityService;
     costTracker?: CostTracker;
+    functionToolset?: AssistantFunctionToolset;
   },
 ) {
   return enhanceAssistantResponse(question, draftResponse, {
