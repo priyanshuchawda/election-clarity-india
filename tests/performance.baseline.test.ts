@@ -1,6 +1,5 @@
 import { mkdir, readFile, writeFile } from "node:fs/promises";
 import path from "node:path";
-import { performance } from "node:perf_hooks";
 
 import { buildBaseAssistantResponse } from "@/lib/assistant/content";
 import { getOfficialElectionDataset } from "@/lib/election/source-service";
@@ -16,6 +15,17 @@ type PerfBaselines = Record<string, PerfBaselineEntry>;
 const baselinePath = path.resolve(process.cwd(), "tests", "perf-baselines.json");
 const updateBaselines = process.env.UPDATE_PERF_BASELINES === "true";
 const perfJitterAllowanceMs = 120;
+
+function measureCpuDurationMs(execute: () => void, iterations: number) {
+  const startedAt = process.cpuUsage();
+
+  for (let index = 0; index < iterations; index += 1) {
+    execute();
+  }
+
+  const elapsed = process.cpuUsage(startedAt);
+  return (elapsed.user + elapsed.system) / 1000;
+}
 
 async function readBaselines(): Promise<PerfBaselines> {
   const raw = await readFile(baselinePath, "utf8");
@@ -33,7 +43,7 @@ async function updateBaseline(name: string, durationMs: number, iterations: numb
   await writeFile(baselinePath, `${JSON.stringify(baselines, null, 2)}\n`, "utf8");
 }
 
-async function expectPerfBaseline(name: string, iterations: number, execute: () => void) {
+async function expectPerfBaseline(name: string, execute: () => void) {
   const baselines = await readBaselines();
   const baseline = baselines[name];
 
@@ -41,14 +51,10 @@ async function expectPerfBaseline(name: string, iterations: number, execute: () 
     throw new Error(`Missing perf baseline entry for ${name}`);
   }
 
-  const startedAt = performance.now();
-  for (let index = 0; index < iterations; index += 1) {
-    execute();
-  }
-  const durationMs = performance.now() - startedAt;
+  const durationMs = measureCpuDurationMs(execute, baseline.iterations);
 
   if (updateBaselines) {
-    await updateBaseline(name, durationMs, iterations);
+    await updateBaseline(name, durationMs, baseline.iterations);
   }
 
   expect(durationMs).toBeLessThanOrEqual(baseline.maxDurationMs + perfJitterAllowanceMs);
@@ -56,19 +62,19 @@ async function expectPerfBaseline(name: string, iterations: number, execute: () 
 
 describe("performance baselines", () => {
   it("keeps assistant content assembly under the baseline", async () => {
-    await expectPerfBaseline("assistant-content-build", 2000, () => {
+    await expectPerfBaseline("assistant-content-build", () => {
       buildBaseAssistantResponse("Explain VVPAT in simple words.");
     });
   });
 
   it("keeps official source dataset assembly under the baseline", async () => {
-    await expectPerfBaseline("official-source-dataset", 3000, () => {
+    await expectPerfBaseline("official-source-dataset", () => {
       getOfficialElectionDataset();
     });
   });
 
   it("keeps Gemini failure classification under the baseline", async () => {
-    await expectPerfBaseline("gemini-failure-classification", 5000, () => {
+    await expectPerfBaseline("gemini-failure-classification", () => {
       classifyGeminiFailure(new Error('{"error":{"code":503,"status":"UNAVAILABLE"}}'));
     });
   });

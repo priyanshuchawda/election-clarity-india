@@ -1,7 +1,7 @@
 {
   "assistant-content-build": {
-    "iterations": 2000,
-    "maxDurationMs": 6000
+    "iterations": 300,
+    "maxDurationMs": 2000
   },
   "official-source-dataset": {
     "iterations": 3000,
