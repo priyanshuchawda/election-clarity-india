@@ -13,6 +13,9 @@ An AI-powered Indian election education platform with **Gemini function calling*
   <img src="apps/web/public/images/app-screenshot.png" alt="Election Clarity India — home page showing voter guide, election timeline, candidate explorer, and guardrailed assistant" width="800" />
 </p>
 
+Additional dated app-state screenshots are documented in
+[evidence/demo-screenshots.md](./evidence/demo-screenshots.md).
+
 ## Live App
 
 https://election-clarity-india-1051094454693.us-central1.run.app
@@ -154,8 +157,9 @@ Use this flow for a five-minute static or live review:
    source-grounded guidance.
 7. Use the translation control on a page to show server-side Translation
    fallback behavior without exposing the key.
-8. Point reviewers to [evidence/google-services-matrix.md](./evidence/google-services-matrix.md)
-   and [evidence/assistant-sample-transcripts.md](./evidence/assistant-sample-transcripts.md).
+8. Point reviewers to [evidence/demo-screenshots.md](./evidence/demo-screenshots.md),
+   [evidence/google-services-matrix.md](./evidence/google-services-matrix.md), and
+   [evidence/assistant-sample-transcripts.md](./evidence/assistant-sample-transcripts.md).
 
 ## Stack
 
