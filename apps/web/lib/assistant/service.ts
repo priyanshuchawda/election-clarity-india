@@ -3,6 +3,7 @@ import { buildAssistantReply as buildRuntimeAssistantReply } from "@assistant-ru
 import type { AssistantRequest } from "@/lib/assistant/contracts";
 import { buildBaseAssistantResponse } from "@/lib/assistant/content";
 import { getGeminiRuntimeConfig } from "@/lib/ai/runtime";
+import { ASSISTANT_FUNCTION_TOOLSET } from "@/lib/google-services/function-calling-tools";
 import { buildPollingGroundingMetadata } from "@/lib/google-services/maps-places";
 
 function normalizeAssistantRequest(requestOrQuestion: AssistantRequest | string): AssistantRequest {
@@ -24,5 +25,6 @@ export async function buildAssistantReply(requestOrQuestion: AssistantRequest | 
 
   return buildRuntimeAssistantReply(request, () => groundedBaseResponse, {
     config: getGeminiRuntimeConfig(),
+    functionToolset: ASSISTANT_FUNCTION_TOOLSET,
   });
 }

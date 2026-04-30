@@ -1,4 +1,16 @@
-import { GoogleGenAI, Type, HarmCategory, HarmBlockThreshold, ThinkingLevel } from "@google/genai";
+import {
+  GoogleGenAI,
+  Type,
+  HarmCategory,
+  HarmBlockThreshold,
+  ThinkingLevel,
+  FunctionCallingConfigMode,
+  type Content,
+  type FunctionCall,
+  type FunctionDeclaration,
+  type GenerateContentResponse,
+  type Part,
+} from "@google/genai";
 
 import { buildAssistantPrompt } from "./prompts";
 import { parseAssistantModelResponse } from "./schemas";
@@ -62,12 +74,26 @@ export interface GeminiResult {
     candidatesTokenCount: number;
     totalTokenCount: number;
   };
+  toolResults?: AssistantFunctionToolExecution[];
+}
+
+export interface AssistantFunctionToolExecution {
+  toolName: string;
+  success: boolean;
+  data: unknown;
+  error?: string;
+}
+
+export interface AssistantFunctionToolset {
+  declarations: FunctionDeclaration[];
+  execute: (name: string, args: Record<string, unknown>) => Promise<AssistantFunctionToolExecution>;
 }
 
 export type GeminiGenerateText = (
   model: string,
   prompt: string,
   systemInstruction?: string,
+  functionToolset?: AssistantFunctionToolset,
 ) => Promise<GeminiResult>;
 
 let sharedGenAIClient: GoogleGenAI | null = null;
@@ -93,6 +119,7 @@ type ProcessModelChainAttemptsArgs = {
   availabilityService: GeminiModelAvailabilityService;
   costTracker: CostTracker;
   generateText: GeminiGenerateText;
+  functionToolset?: AssistantFunctionToolset;
   modelChain: readonly string[];
   policyChain: ReturnType<typeof buildGeminiModelPolicyChain>;
   prompt: ReturnType<typeof buildAssistantPrompt>;
@@ -105,6 +132,7 @@ type MaybeEnhanceOptions = {
   availabilityService?: GeminiModelAvailabilityService;
   costTracker?: CostTracker;
   requestContext?: AssistantRequest;
+  functionToolset?: AssistantFunctionToolset;
 };
 
 function createEmptyGenerationAttempt(): GeminiGenerationAttempt {
@@ -130,6 +158,12 @@ function isGeminiThreeModel(model: string) {
   return model.includes("gemini-3");
 }
 
+function getDeclaredFunctionNames(functionDeclarations: FunctionDeclaration[]) {
+  return functionDeclarations
+    .map((tool) => tool.name)
+    .filter((name): name is string => typeof name === "string" && name.trim().length > 0);
+}
+
 function toGeminiUsageSummary(
   model: string,
   result: GeminiResult,
@@ -148,15 +182,39 @@ function toGeminiUsageSummary(
   };
 }
 
-function buildGenerateContentConfig(systemInstruction: string | undefined, model: string) {
+export function buildGeminiGenerateContentConfig(
+  systemInstruction: string | undefined,
+  model: string,
+  functionToolset?: AssistantFunctionToolset,
+) {
   const isGemini3 = isGeminiThreeModel(model);
+  const functionDeclarations = functionToolset?.declarations ?? [];
+  const functionNames = getDeclaredFunctionNames(functionDeclarations);
+  const tools = [
+    ...(isGemini3 ? [{ googleSearch: {} }] : []),
+    ...(functionNames.length > 0 ? [{ functionDeclarations }] : []),
+  ];
+
   return {
     systemInstruction,
     temperature: isGemini3 ? 1.0 : 0.2,
     responseMimeType: "application/json",
     responseJsonSchema: internalGeminiResponseSchema,
-    tools: isGemini3 ? [{ googleSearch: {} }] : undefined,
-    toolConfig: isGemini3 ? { includeServerSideToolInvocations: true } : undefined,
+    tools: tools.length > 0 ? tools : undefined,
+    toolConfig:
+      isGemini3 || functionNames.length > 0
+        ? {
+            ...(isGemini3 ? { includeServerSideToolInvocations: true } : {}),
+            ...(functionNames.length > 0
+              ? {
+                  functionCallingConfig: {
+                    mode: FunctionCallingConfigMode.AUTO,
+                    allowedFunctionNames: functionNames,
+                  },
+                }
+              : {}),
+          }
+        : undefined,
     safetySettings: [
       {
         category: HarmCategory.HARM_CATEGORY_HATE_SPEECH,
@@ -177,15 +235,138 @@ function buildGenerateContentConfig(systemInstruction: string | undefined, model
   };
 }
 
+function toGeminiResultUsage(response: GenerateContentResponse): GeminiResult["usage"] {
+  return response.usageMetadata
+    ? {
+        promptTokenCount: response.usageMetadata.promptTokenCount ?? 0,
+        candidatesTokenCount: response.usageMetadata.candidatesTokenCount ?? 0,
+        totalTokenCount: response.usageMetadata.totalTokenCount ?? 0,
+      }
+    : undefined;
+}
+
+function mergeUsageMetadata(
+  first: GeminiResult["usage"],
+  second: GeminiResult["usage"],
+): GeminiResult["usage"] {
+  if (!first && !second) {
+    return undefined;
+  }
+
+  return {
+    promptTokenCount: (first?.promptTokenCount ?? 0) + (second?.promptTokenCount ?? 0),
+    candidatesTokenCount: (first?.candidatesTokenCount ?? 0) + (second?.candidatesTokenCount ?? 0),
+    totalTokenCount: (first?.totalTokenCount ?? 0) + (second?.totalTokenCount ?? 0),
+  };
+}
+
+function normalizeFunctionCall(functionCall: FunctionCall, index: number) {
+  const name = functionCall.name?.trim();
+
+  return {
+    id: functionCall.id ?? `assistant-tool-${index}`,
+    name: name && name.length > 0 ? name : "unknown_tool",
+    args: functionCall.args ?? {},
+  };
+}
+
+function toFunctionResponsePart(
+  call: ReturnType<typeof normalizeFunctionCall>,
+  result: AssistantFunctionToolExecution,
+): Part {
+  return {
+    functionResponse: {
+      id: call.id,
+      name: call.name,
+      response: {
+        output: {
+          toolName: result.toolName,
+          success: result.success,
+          data: result.data,
+        },
+        ...(result.error ? { error: result.error } : {}),
+      },
+    },
+  };
+}
+
+export async function executeAssistantFunctionCalls(
+  functionCalls: FunctionCall[] | undefined,
+  functionToolset: AssistantFunctionToolset | undefined,
+) {
+  if (!functionCalls?.length || !functionToolset) {
+    return { parts: [] as Part[], results: [] as AssistantFunctionToolExecution[] };
+  }
+
+  const allowedToolNames = new Set(functionToolset.declarations.map((tool) => tool.name));
+  const results: AssistantFunctionToolExecution[] = [];
+  const parts: Part[] = [];
+
+  for (const [index, functionCall] of functionCalls.entries()) {
+    const call = normalizeFunctionCall(functionCall, index);
+    const result = allowedToolNames.has(call.name)
+      ? await functionToolset.execute(call.name, call.args)
+      : {
+          toolName: call.name,
+          success: false,
+          data: null,
+          error: "Unknown assistant tool requested.",
+        };
+
+    results.push(result);
+    parts.push(toFunctionResponsePart(call, result));
+  }
+
+  return { parts, results };
+}
+
 function createGeminiGenerateText(config: GeminiRuntimeConfig): GeminiGenerateText {
   const ai = getSharedGenAIClient(config);
 
-  return async (model, prompt, sysInstruction) => {
+  return async (model, prompt, sysInstruction, functionToolset) => {
     const response = await ai.models.generateContent({
       model,
       contents: prompt,
-      config: buildGenerateContentConfig(sysInstruction, model),
+      config: buildGeminiGenerateContentConfig(sysInstruction, model, functionToolset),
     });
+
+    const { parts: functionResponseParts, results: toolResults } =
+      await executeAssistantFunctionCalls(response.functionCalls, functionToolset);
+
+    if (functionResponseParts.length > 0) {
+      const followUpContents: Content[] = [
+        {
+          role: "user",
+          parts: [{ text: prompt }],
+        },
+        {
+          role: "model",
+          parts: response.functionCalls?.map((functionCall) => ({ functionCall })) ?? [],
+        },
+        {
+          role: "user",
+          parts: functionResponseParts,
+        },
+      ];
+      const finalResponse = await ai.models.generateContent({
+        model,
+        contents: followUpContents,
+        config: buildGeminiGenerateContentConfig(sysInstruction, model),
+      });
+
+      if (!finalResponse.text) {
+        throw new Error("Gemini returned an empty response after function execution.");
+      }
+
+      return {
+        text: finalResponse.text,
+        usage: mergeUsageMetadata(
+          toGeminiResultUsage(response),
+          toGeminiResultUsage(finalResponse),
+        ),
+        toolResults,
+      };
+    }
 
     if (!response.text) {
       throw new Error("Gemini returned an empty response.");
@@ -193,13 +374,8 @@ function createGeminiGenerateText(config: GeminiRuntimeConfig): GeminiGenerateTe
 
     return {
       text: response.text,
-      usage: response.usageMetadata
-        ? {
-            promptTokenCount: response.usageMetadata.promptTokenCount ?? 0,
-            candidatesTokenCount: response.usageMetadata.candidatesTokenCount ?? 0,
-            totalTokenCount: response.usageMetadata.totalTokenCount ?? 0,
-          }
-        : undefined,
+      usage: toGeminiResultUsage(response),
+      toolResults,
     };
   };
 }
@@ -292,17 +468,22 @@ function recordModelUsage(
 }
 
 async function runSingleModelGenerationAttempt({
+  functionToolset,
   generateText,
   modelToTry,
   prompt,
 }: {
+  functionToolset?: AssistantFunctionToolset;
   generateText: GeminiGenerateText;
   modelToTry: string;
   prompt: ReturnType<typeof buildAssistantPrompt>;
 }) {
-  return retryGeminiCall(() => generateText(modelToTry, prompt.prompt, prompt.systemInstruction), {
-    maxAttempts: GEMINI_RETRY_ATTEMPTS,
-  });
+  return retryGeminiCall(
+    () => generateText(modelToTry, prompt.prompt, prompt.systemInstruction, functionToolset),
+    {
+      maxAttempts: GEMINI_RETRY_ATTEMPTS,
+    },
+  );
 }
 
 function handleModelGenerationFailure({
@@ -333,6 +514,7 @@ function handleModelGenerationFailure({
 async function processModelChainAttempts({
   availabilityService,
   costTracker,
+  functionToolset,
   generateText,
   modelChain,
   policyChain,
@@ -349,7 +531,12 @@ async function processModelChainAttempts({
     markStickyRetryAttempt(availabilityService, modelToTry);
 
     try {
-      const result = await runSingleModelGenerationAttempt({ generateText, modelToTry, prompt });
+      const result = await runSingleModelGenerationAttempt({
+        functionToolset,
+        generateText,
+        modelToTry,
+        prompt,
+      });
       generation.usage = recordModelUsage(costTracker, modelToTry, result);
       availabilityService.markModelSuccess(modelToTry);
       generation.resultText = result.text;
@@ -379,6 +566,7 @@ async function processModelChainAttempts({
 async function runModelChainGeneration({
   availabilityService,
   costTracker,
+  functionToolset,
   generateText,
   modelChain,
   policyChain,
@@ -386,6 +574,7 @@ async function runModelChainGeneration({
 }: {
   availabilityService: GeminiModelAvailabilityService;
   costTracker: CostTracker;
+  functionToolset?: AssistantFunctionToolset;
   generateText: GeminiGenerateText;
   modelChain: readonly string[];
   policyChain: ReturnType<typeof buildGeminiModelPolicyChain>;
@@ -395,6 +584,7 @@ async function runModelChainGeneration({
   await processModelChainAttempts({
     availabilityService,
     costTracker,
+    functionToolset,
     generateText,
     modelChain,
     policyChain,
@@ -457,6 +647,7 @@ function resolveGeminiDependencies(
         availabilityService?: GeminiModelAvailabilityService;
         costTracker?: CostTracker;
         requestContext?: AssistantRequest;
+        functionToolset?: AssistantFunctionToolset;
       }
     | undefined,
   config: GeminiRuntimeConfig,
@@ -482,6 +673,7 @@ function buildGenerationInputs({
         availabilityService?: GeminiModelAvailabilityService;
         costTracker?: CostTracker;
         requestContext?: AssistantRequest;
+        functionToolset?: AssistantFunctionToolset;
       }
     | undefined;
   config: GeminiRuntimeConfig;
@@ -492,6 +684,7 @@ function buildGenerationInputs({
 
   return {
     ...dependencies,
+    functionToolset: options?.functionToolset,
     prompt,
     modelChain,
     policyChain: buildGeminiModelPolicyChain(modelChain),
@@ -535,18 +728,26 @@ export async function maybeEnhanceAssistantResponse(
     return createTemplateRuntimeResponse(draftResponse, [], "missing_api_key");
   }
 
-  const { generateText, availabilityService, costTracker, prompt, modelChain, policyChain } =
-    buildGenerationInputs({
-      question,
-      draftResponse,
-      options,
-      config,
-    });
+  const {
+    generateText,
+    availabilityService,
+    costTracker,
+    functionToolset,
+    prompt,
+    modelChain,
+    policyChain,
+  } = buildGenerationInputs({
+    question,
+    draftResponse,
+    options,
+    config,
+  });
   availabilityService.resetTurn();
 
   const generation = await runModelChainGeneration({
     availabilityService,
     costTracker,
+    functionToolset,
     generateText,
     modelChain,
     policyChain,

@@ -6,6 +6,12 @@ import {
 } from "@/lib/ai/runtime";
 import { maybeEnhanceAssistantResponse } from "@/lib/ai/gemini";
 import type { AssistantResponse } from "@/lib/ai/types";
+import {
+  buildGeminiGenerateContentConfig,
+  executeAssistantFunctionCalls,
+  type AssistantFunctionToolset,
+} from "@assistant-runtime";
+import { Type } from "@google/genai";
 
 const baseResponse: AssistantResponse = {
   mode: "guide",
@@ -28,6 +34,117 @@ const baseResponse: AssistantResponse = {
 };
 
 describe("gemini runtime policy", () => {
+  const testFunctionToolset: AssistantFunctionToolset = {
+    declarations: [
+      {
+        name: "check_voter_eligibility",
+        description: "Check a voter's eligibility.",
+        parameters: {
+          type: Type.OBJECT,
+          properties: {
+            age: { type: Type.NUMBER },
+          },
+          required: ["age"],
+        },
+      },
+    ],
+    execute: async (name, args) => ({
+      toolName: name,
+      success: true,
+      data: {
+        args,
+        officialSource: "https://voters.eci.gov.in/",
+      },
+    }),
+  };
+
+  it("adds Gemini function declarations and an allowlist to generateContent config", () => {
+    const config = buildGeminiGenerateContentConfig(
+      "system",
+      "gemini-3-flash-preview",
+      testFunctionToolset,
+    );
+
+    expect(config.tools).toEqual(
+      expect.arrayContaining([
+        { googleSearch: {} },
+        { functionDeclarations: testFunctionToolset.declarations },
+      ]),
+    );
+    expect(config.toolConfig).toMatchObject({
+      includeServerSideToolInvocations: true,
+      functionCallingConfig: {
+        mode: "AUTO",
+        allowedFunctionNames: ["check_voter_eligibility"],
+      },
+    });
+  });
+
+  it("executes known function calls through the configured server-side allowlist", async () => {
+    const result = await executeAssistantFunctionCalls(
+      [
+        {
+          id: "call-1",
+          name: "check_voter_eligibility",
+          args: { age: 21 },
+        },
+      ],
+      testFunctionToolset,
+    );
+
+    expect(result.results).toEqual([
+      {
+        toolName: "check_voter_eligibility",
+        success: true,
+        data: {
+          args: { age: 21 },
+          officialSource: "https://voters.eci.gov.in/",
+        },
+      },
+    ]);
+    expect(result.parts[0].functionResponse).toMatchObject({
+      id: "call-1",
+      name: "check_voter_eligibility",
+      response: {
+        output: {
+          toolName: "check_voter_eligibility",
+          success: true,
+        },
+      },
+    });
+  });
+
+  it("fails unknown function calls safely without invoking an executor", async () => {
+    const calls: string[] = [];
+    const result = await executeAssistantFunctionCalls(
+      [
+        {
+          id: "call-2",
+          name: "unknown_tool",
+          args: { apiKey: "should-not-matter" },
+        },
+      ],
+      {
+        ...testFunctionToolset,
+        execute: async (name, args) => {
+          calls.push(`${name}:${JSON.stringify(args)}`);
+          return { toolName: name, success: true, data: {} };
+        },
+      },
+    );
+
+    expect(calls).toEqual([]);
+    expect(result.results[0]).toEqual({
+      toolName: "unknown_tool",
+      success: false,
+      data: null,
+      error: "Unknown assistant tool requested.",
+    });
+    expect(result.parts[0].functionResponse?.response).toMatchObject({
+      error: "Unknown assistant tool requested.",
+    });
+  });
+
   it("classifies quota, capacity, invalid config, and retryable failures", () => {
     expect(
       classifyGeminiFailure(new Error('{"error":{"code":429,"status":"RESOURCE_EXHAUSTED"}}')),
@@ -69,6 +186,38 @@ describe("gemini runtime policy", () => {
     expect(response.runtime.source).toBe("primary");
     expect(response.runtime.model).toBe(config.primaryModel);
     expect(response.usedLiveModel).toBe(true);
+  });
+
+  it("passes the assistant function toolset into the model generation call", async () => {
+    const config = {
+      ...getGeminiRuntimeConfig(),
+      apiKey: "test-key",
+    };
+    let receivedToolset: AssistantFunctionToolset | undefined;
+
+    const response = await maybeEnhanceAssistantResponse("Can I vote at 21?", baseResponse, {
+      config,
+      functionToolset: testFunctionToolset,
+      generateText: async (_model, _prompt, _systemInstruction, functionToolset) => {
+        receivedToolset = functionToolset;
+
+        return {
+          text: JSON.stringify({
+            mode: baseResponse.mode,
+            title: "Eligibility narration",
+            summary: "Eligibility summary",
+            steps: baseResponse.steps,
+            citations: baseResponse.citations,
+            lastUpdated: baseResponse.lastUpdated,
+            safetyNotice: baseResponse.safetyNotice,
+          }),
+          usage: { promptTokenCount: 10, candidatesTokenCount: 20, totalTokenCount: 30 },
+        };
+      },
+    });
+
+    expect(receivedToolset).toBe(testFunctionToolset);
+    expect(response.runtime.source).toBe("primary");
   });
 
   it("falls back to the secondary model when the primary fails with capacity", async () => {

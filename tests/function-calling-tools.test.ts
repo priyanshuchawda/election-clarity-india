@@ -2,6 +2,7 @@ import { describe, it, expect } from "vitest";
 
 import {
   ASSISTANT_FUNCTION_DECLARATIONS,
+  ASSISTANT_FUNCTION_TOOLSET,
   executeFunctionCall,
 } from "../apps/web/lib/google-services/function-calling-tools";
 
@@ -41,7 +42,20 @@ describe("Gemini Function Calling Tools", () => {
     it("returns error for unknown tool", async () => {
       const result = await executeFunctionCall("unknown_tool", {});
       expect(result.success).toBe(false);
-      expect(result.error).toContain("Unknown tool");
+      expect(result.error).toBe("Unknown assistant tool requested.");
+    });
+
+    it("exports a runtime toolset backed by the same declarations and allowlisted executor", async () => {
+      expect(ASSISTANT_FUNCTION_TOOLSET.declarations).toBe(ASSISTANT_FUNCTION_DECLARATIONS);
+
+      const result = await ASSISTANT_FUNCTION_TOOLSET.execute("check_voter_eligibility", {
+        age: 20,
+        isCitizen: true,
+        hasResidencyProof: true,
+      });
+
+      expect(result.success).toBe(true);
+      expect(result.toolName).toBe("check_voter_eligibility");
     });
 
     it("executes check_voter_eligibility for eligible voter", async () => {
