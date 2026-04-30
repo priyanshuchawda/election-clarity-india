@@ -1,6 +1,7 @@
 import { GET, OPTIONS, POST } from "@/app/api/translate/route";
 import { resetAssistantRateLimiterForTests } from "@/lib/assistant/request-guards";
 import { resetValidatedRuntimeEnvironmentForTests } from "@/lib/config/runtime-env";
+import { vi } from "vitest";
 
 describe("translate route security", () => {
   const envSnapshot = {
@@ -29,6 +30,7 @@ describe("translate route security", () => {
     process.env.REDIS_REST_TOKEN = envSnapshot.redisRestToken;
     process.env.REDIS_REST_URL = envSnapshot.redisRestUrl;
     process.env.GOOGLE_TRANSLATION_API_KEY = envSnapshot.translationApiKey;
+    vi.unstubAllGlobals();
     resetAssistantRateLimiterForTests();
     resetValidatedRuntimeEnvironmentForTests();
   });
@@ -109,6 +111,30 @@ describe("translate route security", () => {
     });
   });
 
+  it("rejects text over the public route length limit before provider work", async () => {
+    const fetchMock = vi.fn();
+    vi.stubGlobal("fetch", fetchMock);
+
+    const response = await POST(
+      new Request("http://localhost/api/translate", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          text: "x".repeat(3001),
+          targetLanguage: "hi",
+          sourceLanguage: "en",
+        }),
+      }),
+    );
+
+    expect(response.status).toBe(400);
+    await expect(response.json()).resolves.toMatchObject({
+      code: "invalid_request",
+      error: "Text exceeds maximum length of 3000 characters.",
+    });
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
   it("rejects invalid JSON and oversized request bodies", async () => {
     process.env.ASSISTANT_MAX_BODY_BYTES = "64";
     resetValidatedRuntimeEnvironmentForTests();
@@ -155,6 +181,47 @@ describe("translate route security", () => {
 
     expect(response.status).toBe(403);
     await expect(response.json()).resolves.toMatchObject({ code: "origin_forbidden" });
+  });
+
+  it("keeps provider failures as safe fallback payloads without private key leakage", async () => {
+    process.env.GOOGLE_TRANSLATION_API_KEY = "server-secret-translation-key";
+    resetValidatedRuntimeEnvironmentForTests();
+    vi.stubGlobal(
+      "fetch",
+      vi
+        .fn()
+        .mockRejectedValue(
+          new Error(
+            "provider failure for GOOGLE_TRANSLATION_API_KEY=server-secret-translation-key",
+          ),
+        ),
+    );
+
+    const response = await POST(
+      new Request("http://localhost/api/translate", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          text: "Carry accepted identification on polling day.",
+          targetLanguage: "hi",
+          sourceLanguage: "en",
+        }),
+      }),
+    );
+    const payload = await response.json();
+    const serializedPayload = JSON.stringify(payload);
+
+    expect(response.status).toBe(200);
+    expect(payload).toMatchObject({
+      translatedText: "Carry accepted identification on polling day.",
+      targetLanguage: "hi",
+      success: false,
+      usedFallback: true,
+    });
+    expect(payload).not.toHaveProperty("error");
+    expect(serializedPayload).not.toContain("GOOGLE_TRANSLATION_API_KEY");
+    expect(serializedPayload).not.toContain("server-secret-translation-key");
+    expect(serializedPayload).not.toContain("provider failure");
   });
 
   it("requires App Check when the public Google API policy enables it", async () => {
