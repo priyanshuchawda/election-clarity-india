@@ -85,6 +85,53 @@ describe("SimulatorPlayground", () => {
     expect(screen.getByText(/template-backed/i)).toBeInTheDocument();
   });
 
+  it("submits language and accessibility preferences through the assistant contract", async () => {
+    const fetchMock = vi.fn().mockResolvedValue({
+      ok: true,
+      json: async () => ({
+        ...successfulAssistantResponse,
+        summary:
+          "Language preference: shape wording for Hindi. Accessibility preference: use ordered, plain-language steps suitable for plain language, screen reader.",
+      }),
+    });
+    vi.stubGlobal("fetch", fetchMock);
+
+    const { SimulatorPlayground } = await import("@/components/simulator/simulator-playground");
+
+    render(<SimulatorPlayground />);
+
+    fireEvent.change(screen.getByLabelText(/response language/i), {
+      target: { value: "Hindi" },
+    });
+    fireEvent.click(screen.getByRole("checkbox", { name: /plain language/i }));
+    fireEvent.click(screen.getByRole("checkbox", { name: /screen reader friendly/i }));
+
+    expect(
+      screen.getByText(/selected answer preferences: hindi; plain language, screen reader/i),
+    ).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole("button", { name: /generate response/i }));
+
+    await screen.findByRole("heading", { name: /guide answer/i });
+
+    const requestBody = JSON.parse(fetchMock.mock.calls[0]?.[1]?.body as string);
+    expect(requestBody).toMatchObject({
+      contractVersion: "2",
+      userConstraints: {
+        language: "Hindi",
+        responseStyle: "concise",
+        accessibilityNeeds: ["plain language", "screen reader"],
+      },
+    });
+    expect(
+      screen.getAllByText(/language preference: shape wording for hindi/i).length,
+    ).toBeGreaterThan(0);
+    expect(screen.getAllByText(/plain language, screen reader/i).length).toBeGreaterThan(0);
+    await waitFor(() => {
+      expect(screen.getByRole("status")).toHaveTextContent(/assistant response ready/i);
+    });
+  });
+
   it("renders privacy copy and clears all local simulator history", async () => {
     vi.stubGlobal(
       "fetch",

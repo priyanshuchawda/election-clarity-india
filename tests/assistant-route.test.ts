@@ -132,7 +132,7 @@ describe("assistant route", () => {
             language: "Hindi",
             responseStyle: "concise",
             maxSteps: 3,
-            accessibilityNeeds: ["screen reader"],
+            accessibilityNeeds: ["screen reader", "plain language"],
           },
           conversationHistory: [
             {
@@ -150,6 +150,7 @@ describe("assistant route", () => {
     expect(payload.summary).toContain("Kept concise by request.");
     expect(payload.summary).toContain("Language preference: shape wording for Hindi.");
     expect(payload.summary).toContain("screen reader");
+    expect(payload.summary).toContain("plain language");
   });
 
   it("respects explicit intent from context-aware payloads", async () => {
