@@ -17,6 +17,29 @@ describe("performance docs", () => {
     expect(performanceDoc).toContain("pnpm perf:bundle-report");
   });
 
+  it("documents API minimization, caching, embedding strategy, and fallbacks", () => {
+    expect(performanceDoc).toContain("API Call Minimization And Caching");
+    expect(performanceDoc).toContain(
+      "Assistant responses are assembled from deterministic source records first",
+    );
+    expect(performanceDoc).toContain("Translation uses a bounded in-memory cache");
+    expect(performanceDoc).toContain("FAQ embedding cache");
+    expect(performanceDoc).toContain("falls back to keyword search");
+    expect(performanceDoc).toContain(
+      "Google Places calls are scoped to curated official destination records",
+    );
+    expect(performanceDoc).toContain("Fallback Behavior");
+    expect(performanceDoc).toMatch(/does\s+not retry indefinitely/);
+  });
+
+  it("marks scalability assumptions and unverified live performance claims", () => {
+    expect(performanceDoc).toContain("Scalability Assumptions");
+    expect(performanceDoc).toContain("In-memory caches are process-local");
+    expect(performanceDoc).toContain("Rate limiting can use Redis in production");
+    expect(performanceDoc).toContain("Live Cloud Run latency");
+    expect(performanceDoc).toContain("unverified");
+  });
+
   it("records current measured bundle evidence", () => {
     expect(performanceDoc).toContain("227.34 KiB");
     expect(performanceDoc).toContain("146.87 KiB");

@@ -58,3 +58,53 @@ Use this document for two different questions:
 This lane is not meant to benchmark browser rendering or Cloud Run latency. It
 exists to catch silent slowdowns in app-owned hot paths and to make bundle-size
 changes visible during review.
+
+## API Call Minimization And Caching
+
+- Assistant responses are assembled from deterministic source records first, then
+  optionally enhanced by Gemini. Safety refusals and template paths avoid live
+  model calls when a request is unsafe, unsupported, or missing configuration.
+  Coverage: [tests/assistant-content.test.ts](../tests/assistant-content.test.ts),
+  [tests/assistant-route.test.ts](../tests/assistant-route.test.ts), and
+  [tests/gemini-runtime.test.ts](../tests/gemini-runtime.test.ts).
+- Translation uses a bounded in-memory cache keyed by source text, target
+  language, and source language to avoid repeated Google Cloud Translation calls
+  for identical content. Coverage:
+  [tests/translation-service.test.ts](../tests/translation-service.test.ts) and
+  [tests/translate-route.test.ts](../tests/translate-route.test.ts).
+- Semantic search avoids recomputing unchanged FAQ corpus embeddings across
+  repeated queries through the FAQ embedding cache. It still embeds each new
+  query when `GEMINI_API_KEY` is configured, and falls back to keyword search
+  without calling Gemini when the key is absent. Coverage:
+  [tests/semantic-search-engine.test.ts](../tests/semantic-search-engine.test.ts)
+  and [tests/semantic-search-route.test.ts](../tests/semantic-search-route.test.ts).
+- Google Places calls are scoped to curated official destination records; the
+  UI does not run Places searches while users type arbitrary polling locations.
+  Coverage: [tests/official-destination-place-route.test.ts](../tests/official-destination-place-route.test.ts)
+  and [tests/polling-location-helper.test.tsx](../tests/polling-location-helper.test.tsx).
+
+## Fallback Behavior
+
+- Assistant runtime fallback is bounded by the configured model chain and then
+  returns deterministic template/refusal output with runtime metadata. It does
+  not retry indefinitely.
+- Semantic search returns keyword results when embeddings are unavailable.
+- Translation returns same-language passthrough or original text with
+  `usedFallback=true` when provider access is unavailable.
+- Places returns `not_allowed`, `invalid_input`, `not_configured`, or
+  `unavailable` states with official fallback links instead of guessing civic
+  locations.
+
+## Scalability Assumptions
+
+- The current dataset is intentionally small and checked into the repo; source
+  assembly baselines measure this app-owned hot path, not a large external
+  database.
+- In-memory caches are process-local. They reduce duplicate work for a single
+  Node process but are not a distributed cache across Cloud Run instances.
+- Rate limiting can use Redis in production; local in-memory fallback is for
+  development and tests.
+- Live Cloud Run latency, provider quota headroom, and browser rendering
+  performance have not been benchmarked in this document. Treat any live
+  performance or scale claim as unverified unless a future artifact records
+  measured production data.
