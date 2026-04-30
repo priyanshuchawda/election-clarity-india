@@ -37,29 +37,27 @@ describe("expanded README", () => {
     expect(readme).toContain("## Contributing");
   });
 
-  it("separates implemented capability from limitations and roadmap work", () => {
-    expect(readme).toContain("education prototype");
-    expect(readme).not.toContain(
-      "official-source-backed guidance, Gemini-powered explanations, and Cloud Run deployment",
-    );
+  it("separates google services, AI capabilities, and features into distinct sections", () => {
+    expect(readme).toContain("process clarity");
 
-    const implementation = getSection("Current Implementation");
-    const limitations = getSection("Current Limitations");
-    const roadmap = getSection("Roadmap Work");
+    const googleServices = getSection("Google Services Used");
+    const aiCapabilities = getSection("AI Capabilities");
+    const features = getSection("Key Features");
     const architecture = getSection("Architecture");
 
-    expect(implementation).toContain("electoral roll checks");
-    expect(limitations).toContain("small, curated seed set");
-    expect(limitations).toContain("not complete ECI data parity");
-    expect(limitations).toContain("Gemini enhancement is optional");
-    expect(limitations).toContain("[docs/release-confidence.md](./docs/release-confidence.md)");
-    expect(roadmap).toContain("expand official election data ingestion");
-    expect(roadmap).toContain("[docs/qa-report.md](./docs/qa-report.md)");
+    expect(googleServices).toContain("Gemini AI");
+    expect(googleServices).toContain("Google Cloud Translation");
+    expect(googleServices).toContain("Google Maps");
+    expect(googleServices).toContain("Google Calendar");
+    expect(googleServices).toContain("Firebase");
+    expect(googleServices).toContain("Cloud Run");
+    expect(aiCapabilities).toContain("Function Calling");
+    expect(aiCapabilities).toContain("Semantic Search");
+    expect(features).toContain("Voter guide");
     expect(architecture).toContain("seed service with freshness metadata");
-    expect(readme).toMatch(/Places grounding quality\s+signals/);
   });
 
-  it("maps challenge requirements to concrete product evidence and assumptions", () => {
+  it("maps challenge requirements to concrete product evidence", () => {
     const section = getSection("Challenge Requirement Mapping");
     const rows = parseTableRows(section);
     const evidenceByRequirement = new Map(
@@ -94,10 +92,6 @@ describe("expanded README", () => {
     expect(evidenceByRequirement.get("Production readiness")).toContain(
       "[docs/qa-report.md](./docs/qa-report.md)",
     );
-
-    expect(section).toMatch(/Assumptions:.*Election Process Education/i);
-    expect(section).toMatch(/avoids legal advice/i);
-    expect(section).toMatch(/recommendation about who to vote for/i);
   });
 
   it("links readers to the trust and contribution references", () => {

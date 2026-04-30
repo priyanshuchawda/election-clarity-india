@@ -1,0 +1,78 @@
+import { describe, it, expect } from "vitest";
+
+import {
+  cosineSimilarity,
+  keywordFallbackSearch,
+  ELECTION_FAQ_ENTRIES,
+} from "../apps/web/lib/google-services/semantic-search-engine";
+
+describe("Semantic Search Engine (Gemini Embedding)", () => {
+  describe("ELECTION_FAQ_ENTRIES", () => {
+    it("has at least 10 FAQ entries for comprehensive coverage", () => {
+      expect(ELECTION_FAQ_ENTRIES.length).toBeGreaterThanOrEqual(10);
+    });
+
+    it("every FAQ has required fields", () => {
+      ELECTION_FAQ_ENTRIES.forEach((faq) => {
+        expect(faq.id).toBeTruthy();
+        expect(faq.question).toBeTruthy();
+        expect(faq.answer).toBeTruthy();
+        expect(faq.category).toBeTruthy();
+      });
+    });
+
+    it("covers key election topics", () => {
+      const categories = new Set(ELECTION_FAQ_ENTRIES.map((f) => f.category));
+      expect(categories.size).toBeGreaterThanOrEqual(4);
+    });
+  });
+
+  describe("cosineSimilarity", () => {
+    it("returns 1 for identical vectors", () => {
+      const v = [1, 2, 3, 4, 5];
+      expect(cosineSimilarity(v, v)).toBeCloseTo(1.0, 5);
+    });
+
+    it("returns 0 for orthogonal vectors", () => {
+      expect(cosineSimilarity([1, 0], [0, 1])).toBeCloseTo(0.0, 5);
+    });
+
+    it("returns 0 for different-length vectors", () => {
+      expect(cosineSimilarity([1, 2, 3], [1, 2])).toBe(0);
+    });
+
+    it("returns 0 for zero vectors", () => {
+      expect(cosineSimilarity([0, 0, 0], [1, 2, 3])).toBe(0);
+    });
+
+    it("computes correct similarity for known vectors", () => {
+      const a = [1, 0, 1];
+      const b = [0, 1, 1];
+      // dot = 1, normA = sqrt(2), normB = sqrt(2)
+      expect(cosineSimilarity(a, b)).toBeCloseTo(0.5, 3);
+    });
+  });
+
+  describe("keywordFallbackSearch", () => {
+    it("finds relevant FAQs for a registration query", () => {
+      const results = keywordFallbackSearch("How do I register to vote?", ELECTION_FAQ_ENTRIES);
+      expect(results.length).toBeGreaterThan(0);
+      expect(results[0].score).toBeGreaterThan(0.2);
+    });
+
+    it("finds relevant FAQs for an EVM query", () => {
+      const results = keywordFallbackSearch("What is an EVM machine?", ELECTION_FAQ_ENTRIES);
+      expect(results.length).toBeGreaterThan(0);
+    });
+
+    it("respects maxResults parameter", () => {
+      const results = keywordFallbackSearch("election vote India", ELECTION_FAQ_ENTRIES, 2);
+      expect(results.length).toBeLessThanOrEqual(2);
+    });
+
+    it("returns empty for completely unrelated query", () => {
+      const results = keywordFallbackSearch("quantum physics formula", ELECTION_FAQ_ENTRIES);
+      expect(results.length).toBe(0);
+    });
+  });
+});

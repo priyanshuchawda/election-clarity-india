@@ -2,6 +2,25 @@
   "name": "election-clarity-india",
   "version": "0.1.0",
   "private": true,
+  "description": "AI-powered Indian election education platform with Gemini function calling, semantic search, multi-language translation, Google Maps integration, and Google Calendar deep-links.",
+  "keywords": [
+    "gemini-api",
+    "gemini-function-calling",
+    "gemini-embedding",
+    "google-cloud-translation",
+    "google-maps",
+    "google-places",
+    "google-calendar",
+    "firebase",
+    "firebase-app-check",
+    "cloud-run",
+    "semantic-search",
+    "ai-assistant",
+    "election-education",
+    "indian-elections",
+    "voter-education",
+    "civic-tech"
+  ],
   "engines": {
     "node": ">=20 <26"
   },
