@@ -2,7 +2,7 @@ import { AssistantRouteError } from "@/lib/assistant/request-guards";
 import { getValidatedRuntimeEnvironment } from "@/lib/config/runtime-env";
 import { getClientIdentity, type ClientIdentity } from "@/lib/security/client-identity";
 
-type RateLimitBucket = "assistant" | "operator";
+type RateLimitBucket = "assistant" | "operator" | "public_api";
 
 type MemoryBucket = {
   count: number;
@@ -45,7 +45,7 @@ const REDIS_EVAL_RESULT_TTL_INDEX = 1;
 function getRateLimitPolicy(bucket: RateLimitBucket) {
   const runtimeEnvironment = getValidatedRuntimeEnvironment();
 
-  if (bucket === "assistant") {
+  if (bucket === "assistant" || bucket === "public_api") {
     return {
       maxRequests: runtimeEnvironment.assistantRequestPolicy.rateLimitMaxRequests,
       windowMs: runtimeEnvironment.assistantRequestPolicy.rateLimitWindowMs,
@@ -298,13 +298,11 @@ async function consumeRateLimitState({
 }
 
 function throwRateLimitedError(bucket: RateLimitBucket, headers: RateLimitHeaders) {
-  const isAssistantBucket = bucket === "assistant";
+  const isOperatorBucket = bucket === "operator";
   throw new AssistantRouteError(
     429,
-    isAssistantBucket ? "rate_limited" : "operator_rate_limited",
-    isAssistantBucket
-      ? "Assistant request rate limit exceeded."
-      : "Operator request rate limit exceeded.",
+    isOperatorBucket ? "operator_rate_limited" : "rate_limited",
+    isOperatorBucket ? "Operator request rate limit exceeded." : "API request rate limit exceeded.",
     headers,
   );
 }

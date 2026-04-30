@@ -1,21 +1,35 @@
 import { GET, OPTIONS, POST } from "@/app/api/translate/route";
+import { resetAssistantRateLimiterForTests } from "@/lib/assistant/request-guards";
 import { resetValidatedRuntimeEnvironmentForTests } from "@/lib/config/runtime-env";
 
 describe("translate route security", () => {
   const envSnapshot = {
     allowedOrigins: process.env.ALLOWED_ORIGINS,
+    appCheckRequired: process.env.APP_CHECK_REQUIRED,
     assistantMaxBodyBytes: process.env.ASSISTANT_MAX_BODY_BYTES,
+    assistantRateLimitMaxRequests: process.env.ASSISTANT_RATE_LIMIT_MAX_REQUESTS,
     publicOrigin: process.env.PUBLIC_ORIGIN,
     appEnv: process.env.NEXT_PUBLIC_APP_ENV,
+    firebaseProjectNumber: process.env.FIREBASE_PROJECT_NUMBER,
+    redisRateLimitRequired: process.env.REDIS_RATE_LIMIT_REQUIRED,
+    redisRestToken: process.env.REDIS_REST_TOKEN,
+    redisRestUrl: process.env.REDIS_REST_URL,
     translationApiKey: process.env.GOOGLE_TRANSLATION_API_KEY,
   };
 
   afterEach(() => {
     process.env.ALLOWED_ORIGINS = envSnapshot.allowedOrigins;
+    process.env.APP_CHECK_REQUIRED = envSnapshot.appCheckRequired;
     process.env.ASSISTANT_MAX_BODY_BYTES = envSnapshot.assistantMaxBodyBytes;
+    process.env.ASSISTANT_RATE_LIMIT_MAX_REQUESTS = envSnapshot.assistantRateLimitMaxRequests;
     process.env.PUBLIC_ORIGIN = envSnapshot.publicOrigin;
     process.env.NEXT_PUBLIC_APP_ENV = envSnapshot.appEnv;
+    process.env.FIREBASE_PROJECT_NUMBER = envSnapshot.firebaseProjectNumber;
+    process.env.REDIS_RATE_LIMIT_REQUIRED = envSnapshot.redisRateLimitRequired;
+    process.env.REDIS_REST_TOKEN = envSnapshot.redisRestToken;
+    process.env.REDIS_REST_URL = envSnapshot.redisRestUrl;
     process.env.GOOGLE_TRANSLATION_API_KEY = envSnapshot.translationApiKey;
+    resetAssistantRateLimiterForTests();
     resetValidatedRuntimeEnvironmentForTests();
   });
 
@@ -35,6 +49,7 @@ describe("translate route security", () => {
     expect(response.status).toBe(200);
     expect(response.headers.get("cache-control")).toBe("no-store");
     expect(response.headers.get("x-request-id")).toMatch(/^req-/);
+    expect(response.headers.get("ratelimit-limit")).toBeTruthy();
     await expect(response.json()).resolves.toMatchObject({
       translatedText: "Check your voter status through official sources.",
       targetLanguage: "en",
@@ -140,6 +155,59 @@ describe("translate route security", () => {
 
     expect(response.status).toBe(403);
     await expect(response.json()).resolves.toMatchObject({ code: "origin_forbidden" });
+  });
+
+  it("requires App Check when the public Google API policy enables it", async () => {
+    process.env.APP_CHECK_REQUIRED = "true";
+    process.env.FIREBASE_PROJECT_NUMBER = "1234567890";
+    resetValidatedRuntimeEnvironmentForTests();
+
+    const response = await POST(
+      new Request("http://localhost/api/translate", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          text: "Hello",
+          targetLanguage: "en",
+          sourceLanguage: "en",
+        }),
+      }),
+    );
+
+    expect(response.status).toBe(401);
+    await expect(response.json()).resolves.toMatchObject({
+      code: "app_check_required",
+      error: "App Check token is required.",
+    });
+  });
+
+  it("rate-limits translation requests with safe public errors", async () => {
+    process.env.ASSISTANT_RATE_LIMIT_MAX_REQUESTS = "1";
+    resetValidatedRuntimeEnvironmentForTests();
+    resetAssistantRateLimiterForTests();
+
+    const makeRequest = () =>
+      POST(
+        new Request("http://localhost/api/translate", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            text: "Hello",
+            targetLanguage: "en",
+            sourceLanguage: "en",
+          }),
+        }),
+      );
+
+    expect((await makeRequest()).status).toBe(200);
+    const limited = await makeRequest();
+
+    expect(limited.status).toBe(429);
+    expect(limited.headers.get("retry-after")).toBeTruthy();
+    await expect(limited.json()).resolves.toMatchObject({
+      code: "rate_limited",
+      error: "API request rate limit exceeded.",
+    });
   });
 
   it("returns supported languages and preflight headers", async () => {

@@ -23,6 +23,8 @@ describe("API docs", () => {
 
     expect(apiDoc).toContain("## `GET /api/health`");
     expect(apiDoc).toContain("## `POST /api/assistant`");
+    expect(apiDoc).toContain("`POST` | `/api/translate`");
+    expect(apiDoc).toContain("`POST` | `/api/semantic-search`");
     expect(apiDoc).toContain("## `GET /api/operator/session`");
     expect(apiDoc).toContain('"question": "Explain VVPAT in simple words."');
     expect(apiDoc).toContain('"contractVersion": "2"');
@@ -40,6 +42,9 @@ describe("API docs", () => {
     expect(apiDoc).toContain("OPERATOR_RATE_LIMIT_WINDOW_MS");
     expect(apiDoc).toContain("RateLimit-Limit");
     expect(apiDoc).toContain("Retry-After");
+    expect(apiDoc).toContain("Public paid-Google API routes");
+    expect(apiDoc).toContain("Firebase App Check verification");
+    expect(apiDoc).toContain("sanitized public errors");
   });
 
   it("documents the current health response without stale runtime visibility fields", () => {
