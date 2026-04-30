@@ -9,6 +9,7 @@ import {
   resolveOfficialTimelineRecords,
   type OfficialTimelineResolution,
 } from "@/lib/election/timeline-records";
+import { electionTypeEducationRecords } from "@/lib/election/election-type-education";
 import type { OfficialElectionDataset, OfficialTimelineRecord } from "@/lib/election/types";
 
 type DeterministicDecisionKind =
@@ -114,10 +115,18 @@ const semanticRouteLexicon: Record<DeterministicDecisionKind, string[]> = {
     "explain",
     "guide",
     "how do i start",
+    "lok sabha",
+    "vidhan sabha",
+    "rajya sabha",
+    "municipal",
     "overview",
+    "panchayat",
     "simple",
     "start checking",
+    "types of election",
     "voter status",
+    "by election",
+    "by-election",
   ],
   myth_check: [
     "evm",
@@ -687,17 +696,32 @@ function buildMythDecision(): DeterministicAssistantDecision {
 function buildGuideDecision(
   officialElectionDataset: OfficialElectionDataset,
 ): DeterministicAssistantDecision {
-  const citations = toCitations(["voters-portal", "eci-home"]);
+  const citations = [
+    ...toCitations(["voters-portal", "eci-home"]),
+    ...Array.from(
+      new Map(
+        electionTypeEducationRecords
+          .flatMap((record) => record.citations)
+          .map((citation) => [citation.url, { label: citation.label, url: citation.url }]),
+      ).values(),
+    ),
+  ];
+  const electionTypeSteps = electionTypeEducationRecords.map(
+    (record) => `${record.name}: ${record.plainLanguageRole} Boundary: ${record.dataBoundary}`,
+  );
 
   return {
     kind: "guide",
     mode: "guide",
     title: "Begin with the election guide",
     summary:
-      "Guide responses use retrieved section summaries and direct users toward official verification paths.",
-    steps: officialElectionDataset.guideSections.map(
-      (section) => `${section.title}: ${section.summary}`,
-    ),
+      "Guide responses use retrieved section summaries, election-type education, and direct users toward official verification paths.",
+    steps: [
+      ...officialElectionDataset.guideSections.map(
+        (section) => `${section.title}: ${section.summary}`,
+      ),
+      ...electionTypeSteps,
+    ],
     citations,
     safetyNotice: "Guide answers are educational and should never be treated as political advice.",
     sourceConfidence: buildGenericSourceConfidence(citations),
