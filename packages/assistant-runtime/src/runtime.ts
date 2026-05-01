@@ -15,11 +15,15 @@ export interface GeminiRuntimeConfig {
   primaryModel: string;
   fallbackModel: string;
   modelChain: GeminiModelChain;
+  googleSearchGroundingEnabled: boolean;
 }
 
 export function createGeminiRuntimeConfig(
   overrides?: Partial<
-    Pick<GeminiRuntimeConfig, "apiKey" | "primaryModel" | "fallbackModel" | "modelChain">
+    Pick<
+      GeminiRuntimeConfig,
+      "apiKey" | "primaryModel" | "fallbackModel" | "modelChain" | "googleSearchGroundingEnabled"
+    >
   >,
 ): GeminiRuntimeConfig {
   const defaultPrimaryModel = overrides?.primaryModel ?? PRIMARY_GEMINI_MODEL;
@@ -37,6 +41,7 @@ export function createGeminiRuntimeConfig(
     primaryModel,
     fallbackModel,
     modelChain,
+    googleSearchGroundingEnabled: overrides?.googleSearchGroundingEnabled ?? false,
   };
 }
 

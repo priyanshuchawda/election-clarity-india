@@ -209,6 +209,11 @@ export function GuidedVoterHelpFlow({
             <span className="inline-flex items-center gap-2 rounded-full border border-border bg-panel px-3 py-1 text-xs font-semibold uppercase tracking-[0.14em] text-accent">
               Confidence: {response.sourceConfidence?.status ?? "unknown"}
             </span>
+            {response.runtime.groundingSources?.includes("google_search_grounding") ? (
+              <span className="inline-flex items-center gap-2 rounded-full border border-border bg-panel px-3 py-1 text-xs font-semibold uppercase tracking-[0.14em] text-accent">
+                Grounded with Google Search
+              </span>
+            ) : null}
           </div>
 
           <p className="mt-5 text-sm font-semibold uppercase tracking-[0.16em] text-muted-foreground">

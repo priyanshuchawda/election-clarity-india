@@ -67,17 +67,39 @@ describe("gemini runtime policy", () => {
     );
 
     expect(config.tools).toEqual(
-      expect.arrayContaining([
-        { googleSearch: {} },
-        { functionDeclarations: testFunctionToolset.declarations },
-      ]),
+      expect.arrayContaining([{ functionDeclarations: testFunctionToolset.declarations }]),
     );
     expect(config.toolConfig).toMatchObject({
-      includeServerSideToolInvocations: true,
       functionCallingConfig: {
         mode: "AUTO",
         allowedFunctionNames: ["check_voter_eligibility"],
       },
+    });
+    expect(config.tools).not.toEqual(expect.arrayContaining([{ googleSearch: {} }]));
+  });
+
+  it("gates Google Search grounding behind runtime config", () => {
+    const disabledConfig = buildGeminiGenerateContentConfig(
+      "system",
+      "gemini-3-flash-preview",
+      undefined,
+      {
+        googleSearchGroundingEnabled: false,
+      },
+    );
+    const enabledConfig = buildGeminiGenerateContentConfig(
+      "system",
+      "gemini-3-flash-preview",
+      undefined,
+      {
+        googleSearchGroundingEnabled: true,
+      },
+    );
+
+    expect(disabledConfig.tools).toBeUndefined();
+    expect(enabledConfig.tools).toEqual([{ googleSearch: {} }]);
+    expect(enabledConfig.toolConfig).toMatchObject({
+      includeServerSideToolInvocations: true,
     });
   });
 
@@ -225,6 +247,37 @@ describe("gemini runtime policy", () => {
 
     expect(receivedToolset).toBe(testFunctionToolset);
     expect(response.runtime.source).toBe("primary");
+  });
+
+  it("records Google Search grounding only when the model result reports it", async () => {
+    const config = {
+      ...getGeminiRuntimeConfig(),
+      apiKey: "test-key",
+      googleSearchGroundingEnabled: true,
+    };
+
+    const response = await maybeEnhanceAssistantResponse(
+      "Explain voter registration",
+      baseResponse,
+      {
+        config,
+        generateText: async () => ({
+          text: JSON.stringify({
+            mode: baseResponse.mode,
+            title: "Grounded registration answer",
+            summary: "Grounded summary",
+            steps: baseResponse.steps,
+            citations: baseResponse.citations,
+            lastUpdated: baseResponse.lastUpdated,
+            safetyNotice: baseResponse.safetyNotice,
+          }),
+          groundingSources: ["google_search_grounding"],
+          usage: { promptTokenCount: 10, candidatesTokenCount: 20, totalTokenCount: 30 },
+        }),
+      },
+    );
+
+    expect(response.runtime.groundingSources).toEqual(["google_search_grounding"]);
   });
 
   it("allows grounded narration to visibly use server-side tool results", async () => {

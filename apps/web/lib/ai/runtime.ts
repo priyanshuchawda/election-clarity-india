@@ -15,5 +15,6 @@ export function getGeminiRuntimeConfig(): GeminiRuntimeConfig {
 
   return createGeminiRuntimeConfig({
     apiKey: runtimeEnvironment.geminiApiKey ?? "",
+    googleSearchGroundingEnabled: runtimeEnvironment.geminiGoogleSearchGroundingEnabled,
   });
 }
