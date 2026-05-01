@@ -45,6 +45,7 @@ describe("expanded README", () => {
       "Problem Statement",
       "Solution Summary",
       "Differentiators",
+      "Implementation Evidence Map",
       "Judge Demo Flow",
       "Assumptions And Limitations",
     ]) {
@@ -57,6 +58,7 @@ describe("expanded README", () => {
     expect(readme).toContain("GEMINI_API_KEY");
     expect(readme).toContain("Server-side only");
     expect(readme).toContain("not a live all-India election database");
+    expect(readme).toContain("[evidence/ai-judge-evidence-map.md]");
   });
 
   it("separates google services, AI capabilities, and features into distinct sections", () => {
