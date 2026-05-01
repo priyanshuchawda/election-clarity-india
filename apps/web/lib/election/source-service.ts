@@ -85,7 +85,7 @@ const GUIDE_SECTION_SEEDS: OfficialGuideSection[] = [
     title: "Respect state and local election boundaries",
     summary:
       "National ECI sources and State Election Commission sources cover different election responsibilities, especially for local bodies.",
-    sourceResourceIds: ["ceo-delhi", "maharashtra-sec", "eci-home"],
+    sourceResourceIds: ["ceo-delhi", "ceo-maharashtra", "maharashtra-sec", "eci-home"],
     items: [
       "Use CEO/state sources for state-specific voter-service context where available.",
       "Use State Election Commission sources for local body election context when a checked official record exists.",
@@ -142,7 +142,7 @@ const LIFECYCLE_STAGE_SEEDS: OfficialTimelineStage[] = [
     label: "Results and state/local boundaries",
     details:
       "Result publication, state CEO pages, and State Election Commission pages are official surfaces with different jurisdictional scopes.",
-    sourceResourceIds: ["eci-results", "ceo-delhi", "maharashtra-sec"],
+    sourceResourceIds: ["eci-results", "ceo-delhi", "ceo-maharashtra", "maharashtra-sec"],
   },
 ];
 

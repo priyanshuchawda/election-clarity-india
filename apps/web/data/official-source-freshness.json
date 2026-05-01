@@ -90,6 +90,85 @@
       "provenance": "fetch:get",
       "error": null
     },
+    "ceo-maharashtra": {
+      "lastCheckedAt": "2026-05-01",
+      "lastAttemptedAt": "2026-05-01",
+      "status": "unreachable",
+      "checkedUrl": "https://ceoelection.maharashtra.gov.in/",
+      "provenance": "fetch:get",
+      "error": "fetch failed"
+    },
+    "ceo-karnataka": {
+      "lastCheckedAt": "2026-05-01",
+      "lastAttemptedAt": "2026-05-01",
+      "status": "verified",
+      "statusCode": 200,
+      "checkedUrl": "https://ceo.karnataka.gov.in/",
+      "contentChecksum": "sha256:75bacfa1f644cdd853ea58695b7ea3efbc987fda4eca40b5b81c25d3b9384341",
+      "contentLength": 154660,
+      "provenance": "fetch:get",
+      "error": null
+    },
+    "ceo-tamil-nadu": {
+      "lastCheckedAt": "2026-05-01",
+      "lastAttemptedAt": "2026-05-01",
+      "status": "verified",
+      "statusCode": 200,
+      "checkedUrl": "https://elections.tn.gov.in/",
+      "contentChecksum": "sha256:036c1087a9de593a704af27938b193aff14aeaf42449884a974ea494ebe142cc",
+      "contentLength": 81357,
+      "provenance": "fetch:get",
+      "error": null
+    },
+    "ceo-uttar-pradesh": {
+      "lastCheckedAt": "2026-05-01",
+      "lastAttemptedAt": "2026-05-01",
+      "status": "verified",
+      "statusCode": 200,
+      "checkedUrl": "https://ceouttarpradesh.nic.in/",
+      "contentChecksum": "sha256:2be8fd71c7fc439af0d183d65d6af88d82cc1124fe73dad956ee9ce7e48a0574",
+      "contentLength": 137619,
+      "provenance": "fetch:get",
+      "error": null
+    },
+    "ceo-west-bengal": {
+      "lastCheckedAt": "2026-05-01",
+      "lastAttemptedAt": "2026-05-01",
+      "status": "unreachable",
+      "checkedUrl": "https://ceowestbengal.wb.gov.in/",
+      "provenance": "fetch:get",
+      "error": "fetch failed"
+    },
+    "ceo-kerala": {
+      "lastCheckedAt": "2026-05-01",
+      "lastAttemptedAt": "2026-05-01",
+      "status": "verified",
+      "statusCode": 200,
+      "checkedUrl": "https://www.ceo.kerala.gov.in/",
+      "contentChecksum": "sha256:c480fd8f960a980fe4d112f0793a32d6a682bc9a2f0334c06f15ac072567f593",
+      "contentLength": 73773,
+      "provenance": "fetch:get",
+      "error": null
+    },
+    "ceo-gujarat": {
+      "lastCheckedAt": "2026-05-01",
+      "lastAttemptedAt": "2026-05-01",
+      "status": "verified",
+      "statusCode": 200,
+      "checkedUrl": "https://ceo.gujarat.gov.in/",
+      "contentChecksum": "sha256:0e0dce03e883ed05c818c9ec51282adf151984349385abf7c6af5a8f7d3f312e",
+      "contentLength": 205341,
+      "provenance": "fetch:get",
+      "error": null
+    },
+    "ceo-rajasthan": {
+      "lastCheckedAt": "2026-05-01",
+      "lastAttemptedAt": "2026-05-01",
+      "status": "unreachable",
+      "checkedUrl": "https://election.rajasthan.gov.in/",
+      "provenance": "fetch:get",
+      "error": "fetch failed"
+    },
     "maharashtra-sec": {
       "lastCheckedAt": "2026-05-01",
       "lastAttemptedAt": "2026-05-01",

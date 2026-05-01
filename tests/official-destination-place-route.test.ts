@@ -145,6 +145,99 @@ describe("official destination Places route", () => {
     }
   });
 
+  it("resolves Maharashtra voter-help queries to the Maharashtra CEO office", async () => {
+    process.env.GOOGLE_MAPS_API_KEY = "maps-key";
+    const originalFetch = global.fetch;
+    global.fetch = (async (_input, init) => {
+      expect(String(init?.body)).toContain("Chief Electoral Officer Maharashtra");
+      expect(String(init?.body)).toContain("Mumbai");
+
+      return new Response(
+        JSON.stringify({
+          places: [
+            {
+              id: "maharashtra-ceo-place",
+              displayName: {
+                text: "Chief Electoral Officer, Maharashtra",
+              },
+              formattedAddress: "Mantralaya, Mumbai, Maharashtra, India",
+              googleMapsUri: "https://maps.google.com/?cid=maharashtra",
+            },
+          ],
+        }),
+        {
+          status: 200,
+          headers: {
+            "Content-Type": "application/json",
+          },
+        },
+      );
+    }) as typeof fetch;
+
+    try {
+      const response = await POST(
+        new Request("http://localhost/api/official-destination-place", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ query: "Where do I go for voter help in Maharashtra?" }),
+        }),
+      );
+      const payload = await response.json();
+
+      expect(response.status).toBe(200);
+      expect(payload).toMatchObject({
+        provider: "google_places",
+        status: "applied",
+        match: {
+          type: "jurisdiction",
+          query: "Where do I go for voter help in Maharashtra?",
+          matchedAlias: "maharashtra",
+        },
+        officialSource: {
+          recordId: "ceo-maharashtra-office",
+          url: "https://ceoelection.maharashtra.gov.in/",
+        },
+        destination: {
+          recordId: "ceo-maharashtra-office",
+          label: "Chief Electoral Officer, Maharashtra office",
+          jurisdiction: "Maharashtra",
+        },
+        place: {
+          displayName: "Chief Electoral Officer, Maharashtra",
+          googleMapsUri: "https://maps.google.com/?cid=maharashtra",
+        },
+      });
+    } finally {
+      global.fetch = originalFetch;
+    }
+  });
+
+  it("falls back to ECI headquarters for unsupported destination queries", async () => {
+    delete process.env.GOOGLE_MAPS_API_KEY;
+    delete process.env.GOOGLE_PLACES_API_KEY;
+
+    const response = await POST(
+      new Request("http://localhost/api/official-destination-place", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ query: "Where do I go for voter help in an unsupported place?" }),
+      }),
+    );
+    const payload = await response.json();
+
+    expect(response.status).toBe(200);
+    expect(payload).toMatchObject({
+      status: "not_configured",
+      match: {
+        type: "official_fallback",
+      },
+      destination: {
+        recordId: "eci-headquarters",
+        jurisdiction: "India",
+      },
+    });
+  });
+
   it("rejects malformed and unknown destination input without calling Places", async () => {
     process.env.GOOGLE_MAPS_API_KEY = "maps-key";
     const originalFetch = global.fetch;

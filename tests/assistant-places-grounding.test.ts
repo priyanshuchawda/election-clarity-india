@@ -10,6 +10,7 @@ import {
   lookupPollingGuidancePlace,
   lookupOfficialDestinationPlace,
   officialDestinationLookupDisclaimer,
+  resolveOfficialDestinationByQuery,
   resolvePollingGroundingPolicy,
 } from "@/lib/google-services/maps-places";
 
@@ -45,7 +46,9 @@ const officialEciDestination: AssistantGroundingOfficialSource = {
 
 describe("assistant places grounding", () => {
   it("exposes official destination options with source freshness and disclaimer copy", () => {
-    expect(getOfficialGroundingDestinationOptions()).toEqual(
+    const options = getOfficialGroundingDestinationOptions();
+
+    expect(options).toEqual(
       expect.arrayContaining([
         expect.objectContaining({
           recordId: "eci-headquarters",
@@ -57,6 +60,26 @@ describe("assistant places grounding", () => {
         }),
       ]),
     );
+    expect(options.map((option) => option.recordId)).toEqual(
+      expect.arrayContaining([
+        "eci-headquarters",
+        "ceo-maharashtra-office",
+        "ceo-delhi-office",
+        "ceo-karnataka-office",
+        "ceo-tamil-nadu-office",
+        "ceo-uttar-pradesh-office",
+        "ceo-west-bengal-office",
+        "ceo-kerala-office",
+        "ceo-gujarat-office",
+        "ceo-rajasthan-office",
+      ]),
+    );
+    expect(options.find((option) => option.recordId === "ceo-maharashtra-office")).toMatchObject({
+      destinationLabel: "Chief Electoral Officer, Maharashtra office",
+      jurisdiction: "Maharashtra",
+      purpose: expect.stringContaining("State voter help"),
+      sourceUrl: "https://ceoelection.maharashtra.gov.in/",
+    });
     expect(getOfficialDestinationFallbackLinks()).toEqual(
       expect.arrayContaining([
         expect.objectContaining({
@@ -111,6 +134,27 @@ describe("assistant places grounding", () => {
           formattedAddress: "Nirvachan Sadan, Ashoka Road, New Delhi, India",
           googleMapsUri: "https://maps.google.com/?cid=123456",
         },
+      },
+    });
+  });
+
+  it("resolves state voter-help queries to the relevant CEO office", () => {
+    expect(
+      resolveOfficialDestinationByQuery("Where do I go for voter help in Maharashtra?"),
+    ).toMatchObject({
+      matchType: "jurisdiction",
+      matchedAlias: "maharashtra",
+      destination: {
+        recordId: "ceo-maharashtra-office",
+        destinationLabel: "Chief Electoral Officer, Maharashtra office",
+        jurisdiction: "Maharashtra",
+      },
+    });
+
+    expect(resolveOfficialDestinationByQuery("I need general ECI help")).toMatchObject({
+      matchType: "official_fallback",
+      destination: {
+        recordId: "eci-headquarters",
       },
     });
   });
