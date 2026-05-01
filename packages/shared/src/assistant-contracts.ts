@@ -369,6 +369,21 @@ const groundingStatusSet = new Set<AssistantGroundingStatus>([
   "unavailable",
   "not_configured",
 ]);
+const runtimeSourceSet = new Set<AssistantRuntimeSource>([
+  "refusal",
+  "template",
+  "primary",
+  "fallback",
+]);
+const runtimeFailureReasonSet = new Set<AssistantRuntimeFailureReason>([
+  "missing_api_key",
+  "capacity",
+  "quota",
+  "retryable",
+  "invalid_config",
+  "terminal",
+  "unknown",
+]);
 
 function createRequestObjectError() {
   return new z.ZodError([
@@ -665,13 +680,21 @@ function validateAssistantResponseRuntime(runtime: unknown) {
   const failureReason = Reflect.get(runtimeObject, "failureReason");
   const usageRaw = Reflect.get(runtimeObject, "usage");
 
-  if (typeof source !== "string" || !isStringArray(attemptedModels)) {
+  if (
+    typeof source !== "string" ||
+    !runtimeSourceSet.has(source as AssistantRuntimeSource) ||
+    !isStringArray(attemptedModels)
+  ) {
     assertRuntimeMetadataError();
   }
   if (model !== undefined && typeof model !== "string") {
     assertRuntimeMetadataError();
   }
-  if (failureReason !== undefined && typeof failureReason !== "string") {
+  if (
+    failureReason !== undefined &&
+    (typeof failureReason !== "string" ||
+      !runtimeFailureReasonSet.has(failureReason as AssistantRuntimeFailureReason))
+  ) {
     assertRuntimeMetadataError();
   }
   if (usageRaw !== undefined && !isAssistantResponseRuntimeUsage(usageRaw)) {

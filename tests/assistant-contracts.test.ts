@@ -1,5 +1,25 @@
 import { parseAssistantRequest, parseAssistantResponse } from "@shared/assistant-contracts";
 
+const validAssistantResponse = {
+  mode: "guide",
+  title: "Official guidance",
+  summary: "Use official sources first.",
+  steps: ["Verify through an official source."],
+  citations: [
+    {
+      label: "Voters' Services Portal",
+      url: "https://voters.eci.gov.in/",
+    },
+  ],
+  lastUpdated: "2026-04-26",
+  safetyNotice: "Process guidance only.",
+  usedLiveModel: false,
+  runtime: {
+    source: "template",
+    attemptedModels: [],
+  },
+};
+
 describe("assistant request contracts", () => {
   it("parses a legacy question-only request", () => {
     expect(
@@ -98,18 +118,10 @@ describe("assistant request contracts", () => {
 
   it("parses optional grounding metadata in assistant responses", () => {
     const parsed = parseAssistantResponse({
+      ...validAssistantResponse,
       mode: "scenario",
       title: "Polling guidance",
-      summary: "Use official sources first.",
       steps: ["Verify official booth details", "Use maps for navigation"],
-      citations: [
-        {
-          label: "Voters' Services Portal",
-          url: "https://voters.eci.gov.in/",
-        },
-      ],
-      lastUpdated: "2026-04-26",
-      safetyNotice: "Process guidance only.",
       sourceConfidence: {
         status: "fresh",
         label: "Fresh official source match",
@@ -167,5 +179,28 @@ describe("assistant request contracts", () => {
       checkedAt: "2026-04-26",
       citationUrls: ["https://voters.eci.gov.in/"],
     });
+  });
+
+  it("rejects invalid runtime sources and fallback reasons", () => {
+    expect(() =>
+      parseAssistantResponse({
+        ...validAssistantResponse,
+        runtime: {
+          source: "optimistic_model",
+          attemptedModels: [],
+        },
+      }),
+    ).toThrow(/runtime metadata is invalid/i);
+
+    expect(() =>
+      parseAssistantResponse({
+        ...validAssistantResponse,
+        runtime: {
+          source: "template",
+          attemptedModels: [],
+          failureReason: "provider_had_a_bad_day",
+        },
+      }),
+    ).toThrow(/runtime metadata is invalid/i);
   });
 });
