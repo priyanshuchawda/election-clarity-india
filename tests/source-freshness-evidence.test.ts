@@ -10,10 +10,10 @@ type SourceFreshness = {
       lastCheckedAt: string;
       lastAttemptedAt: string;
       status: string;
-      statusCode: number;
+      statusCode?: number;
       checkedUrl: string;
-      contentChecksum: string;
-      contentLength: number;
+      contentChecksum?: string;
+      contentLength?: number;
       provenance: string;
       error: string | null;
     }
@@ -56,12 +56,25 @@ describe("source freshness evidence artifact", () => {
       expect(evidence).toContain(`\`${sourceId}\``);
       expect(evidence).toContain(source.checkedUrl);
       expect(evidence).toContain(`\`${source.status}\``);
-      expect(evidence).toContain(`\`${source.statusCode}\``);
       expect(evidence).toContain(`\`${source.lastCheckedAt}\``);
       expect(evidence).toContain(`\`${source.lastAttemptedAt}\``);
       expect(evidence).toContain(`\`${source.provenance}\``);
-      expect(evidence).toContain(source.contentChecksum);
-      expect(evidence).toContain(source.contentLength.toLocaleString("en-US"));
+
+      if (source.statusCode !== undefined) {
+        expect(evidence).toContain(`\`${source.statusCode}\``);
+      }
+
+      if (source.contentChecksum) {
+        expect(evidence).toContain(source.contentChecksum);
+      }
+
+      if (source.contentLength !== undefined) {
+        expect(evidence).toContain(source.contentLength.toLocaleString("en-US"));
+      }
+
+      if (source.error) {
+        expect(evidence).toContain(`\`${source.error}\``);
+      }
     }
   });
 });
