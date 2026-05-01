@@ -72,3 +72,23 @@ commit hash.
 - Result: Passed. Focused source/domain/eval tests, lint, typecheck, and
   production build all completed successfully.
 - Commit hash: `831c5302a3f60d44bd89ad6dcafe63f95273371f`
+
+## Phase 4 — Function Calling And Semantic Retrieval Quality
+
+- Goal: Tighten assistant tool-calling quality by rejecting malformed arguments
+  before execution, preserving unknown-tool fail-closed behavior, keeping
+  semantic retrieval metadata explicit, and proving model narration can visibly
+  use server-side tool output while citations remain grounded.
+- Files touched:
+  - `PHASE_EXECUTION_LOG.md`
+  - `apps/web/lib/google-services/function-calling-tools.ts`
+  - `tests/function-calling-tools.test.ts`
+  - `tests/gemini-runtime.test.ts`
+- Tests run:
+  - `pnpm vitest run tests/function-calling-tools.test.ts tests/gemini-runtime.test.ts tests/assistant-grounded-workflow.test.ts tests/semantic-search-engine.test.ts tests/assistant-phase1-depth.test.ts`
+  - `pnpm lint`
+  - `pnpm typecheck`
+  - `pnpm build`
+- Result: Passed. Focused function-calling/runtime/retrieval tests, lint,
+  typecheck, and production build all completed successfully.
+- Commit hash: `835436a466101a0b1a485b95fd9072798bacf4e5`
