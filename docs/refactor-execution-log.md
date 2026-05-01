@@ -23,4 +23,13 @@ This log tracks the autonomous judge-readiness refactor queue.
 - Branch: `refactor/issue-376-rate-limit-coverage`
 - Scope: production Redis fail-closed default, high-risk coverage include list, matching tests/docs.
 - Validation: `pnpm vitest run tests/runtime-env.test.ts tests/assistant-route.test.ts tests/assistant-request-guards.test.ts tests/coverage-thresholds.test.ts tests/api-docs.test.ts tests/performance-docs.test.ts tests/assistant-runtime-resilience.test.ts`, `pnpm coverage`, `pnpm lint`, `pnpm typecheck`, `pnpm test`.
+- PR: #387
+- Status: merged.
+
+### #377 Split simulator playground into focused components and hooks
+
+- Branch: `refactor/issue-377-simulator-playground`
+- Scope: split simulator shell, assistant output, grounding/source panels, question form, session panel, submit hook, and session snapshot hook.
+- LOC: `simulator-playground.tsx` reduced from 952 lines to 74 lines; largest extracted module is `simulator-session-panel.tsx` at 251 lines.
+- Validation: `pnpm vitest run tests/simulator-playground.test.tsx`, `pnpm lint`, `pnpm typecheck`, `pnpm test`, `pnpm build`, `pnpm test:e2e`.
 - Status: local validation passed; awaiting PR.
