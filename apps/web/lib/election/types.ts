@@ -44,7 +44,16 @@ export interface MockElectionDataset {
 export interface OfficialResource {
   id: string;
   title: string;
-  category: "voter_services" | "search" | "candidate" | "myth" | "eci";
+  category:
+    | "voter_services"
+    | "search"
+    | "candidate"
+    | "myth"
+    | "eci"
+    | "results"
+    | "complaints"
+    | "state_ceo"
+    | "state_election_commission";
   url: string;
   description: string;
   sourceLabel: string;

@@ -18,8 +18,11 @@ describe("official election dataset", () => {
 
     for (const resource of officialElectionDataset.resources) {
       expect(resource.url).toMatch(
-        /^https:\/\/(www\.)?(eci\.gov\.in|voters\.eci\.gov\.in|electoralsearch\.eci\.gov\.in|affidavit\.eci\.gov\.in)/,
+        /^https:\/\/(www\.)?(eci\.gov\.in|results\.eci\.gov\.in|cvigil\.eci\.gov\.in|voters\.eci\.gov\.in|electoralsearch\.eci\.gov\.in|affidavit\.eci\.gov\.in|ceodelhi\.gov\.in|mahasec\.maharashtra\.gov\.in)/,
       );
+      expect(resource.title).toBeTruthy();
+      expect(resource.description.length).toBeGreaterThan(40);
+      expect(resource.sourceLabel).toBeTruthy();
       expect(resource.lastCheckedAt).toMatch(/^\d{4}-\d{2}-\d{2}$/);
       expect(resource.freshness.status).toBe("verified");
       expect(resource.freshness.checkedUrl).toBe(resource.url);
@@ -40,6 +43,39 @@ describe("official election dataset", () => {
     expect(getOfficialResourceById("myth-vs-reality")?.url).toBe(
       "https://www.eci.gov.in/mythvsreality/",
     );
+  });
+
+  it("covers national services, complaints, results, and state/local official surfaces", () => {
+    const officialElectionDataset = getOfficialElectionDataset();
+    const resourcesById = new Map(
+      officialElectionDataset.resources.map((resource) => [resource.id, resource]),
+    );
+
+    for (const resourceId of [
+      "voters-portal",
+      "electoral-search",
+      "candidate-affidavit",
+      "myth-vs-reality",
+      "eci-results",
+      "cvigil",
+      "ceo-delhi",
+      "maharashtra-sec",
+    ]) {
+      expect(resourcesById.get(resourceId)).toMatchObject({
+        id: resourceId,
+        title: expect.any(String),
+        description: expect.stringMatching(/official/i),
+        freshness: expect.objectContaining({
+          status: "verified",
+          provenance: "fetch:get",
+        }),
+      });
+    }
+
+    expect(resourcesById.get("eci-results")?.category).toBe("results");
+    expect(resourcesById.get("cvigil")?.category).toBe("complaints");
+    expect(resourcesById.get("ceo-delhi")?.category).toBe("state_ceo");
+    expect(resourcesById.get("maharashtra-sec")?.category).toBe("state_election_commission");
   });
 
   it("exposes official timeline records through the shared election dataset", () => {

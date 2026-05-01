@@ -16,6 +16,10 @@ const officialSourceUrls = {
   "candidate-affidavit": "https://affidavit.eci.gov.in/",
   "myth-vs-reality": "https://www.eci.gov.in/mythvsreality/",
   "eci-home": "https://www.eci.gov.in/",
+  "eci-results": "https://results.eci.gov.in/index.html",
+  cvigil: "https://cvigil.eci.gov.in/",
+  "ceo-delhi": "https://ceodelhi.gov.in/",
+  "maharashtra-sec": "https://mahasec.maharashtra.gov.in/",
 };
 
 function toIsoDate(date) {
