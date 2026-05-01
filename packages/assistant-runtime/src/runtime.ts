@@ -96,13 +96,17 @@ export function shouldAttemptFallback(reason: AssistantRuntimeFailureReason) {
   );
 }
 
+export function isLiveAssistantRuntimeSource(source: AssistantRuntimeMetadata["source"]) {
+  return source === "primary" || source === "fallback";
+}
+
 export function withAssistantRuntime(
   response: AssistantResponse,
   runtime: AssistantRuntimeMetadata,
 ): AssistantResponse {
   return {
     ...response,
-    usedLiveModel: runtime.source === "primary" || runtime.source === "fallback",
+    usedLiveModel: isLiveAssistantRuntimeSource(runtime.source),
     runtime,
   };
 }

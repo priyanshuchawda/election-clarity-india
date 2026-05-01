@@ -2,6 +2,7 @@ import { getValidatedRuntimeEnvironment } from "@/lib/config/runtime-env";
 export {
   classifyGeminiFailure,
   createGeminiRuntimeConfig,
+  isLiveAssistantRuntimeSource,
   shouldAttemptFallback,
   withAssistantRuntime,
   type GeminiRuntimeConfig,
