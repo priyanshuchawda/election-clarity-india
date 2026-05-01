@@ -23,7 +23,7 @@ describe("Gemini Function Calling Tools", () => {
       expect(ASSISTANT_FUNCTION_DECLARATIONS).toHaveLength(5);
     });
 
-    it("includes required tools: translate, find booth, eligibility, timeline, FAQ", () => {
+    it("includes required tools: translate, official booth lookup, eligibility, timeline, FAQ", () => {
       const toolNames = ASSISTANT_FUNCTION_DECLARATIONS.map((t) => t.name);
       expect(toolNames).toContain("translate_text");
       expect(toolNames).toContain("find_polling_booth");
@@ -101,15 +101,32 @@ describe("Gemini Function Calling Tools", () => {
       expect(data.phases.length).toBeGreaterThan(0);
     });
 
-    it("executes find_polling_booth with Google Maps URL", async () => {
+    it("executes find_polling_booth as official lookup guidance without booth discovery", async () => {
       const result = await executeFunctionCall("find_polling_booth", {
         location: "Connaught Place, New Delhi",
         searchType: "polling_booth",
       });
       expect(result.success).toBe(true);
-      const data = result.data as { mapsSearchUrl: string; officialTools: string[] };
-      expect(data.mapsSearchUrl).toContain("google.com/maps");
+      const data = result.data as {
+        status: string;
+        requestedSearchType: string;
+        limitation: string;
+        officialTools: Array<{ url: string }>;
+        mapsSearchUrl?: string;
+        mapsNavigationPolicy: { canAssignPollingBooth: boolean };
+      };
+      expect(data.status).toBe("official_lookup_required");
+      expect(data.requestedSearchType).toBe("official_booth_lookup");
+      expect(data.limitation).toContain("cannot determine, assign, or verify");
       expect(data.officialTools.length).toBeGreaterThan(0);
+      expect(data.officialTools.map((tool) => tool.url)).toEqual(
+        expect.arrayContaining([
+          "https://voters.eci.gov.in/",
+          "https://electoralsearch.eci.gov.in/",
+        ]),
+      );
+      expect(data.mapsNavigationPolicy.canAssignPollingBooth).toBe(false);
+      expect(data.mapsSearchUrl).toBeUndefined();
     });
 
     it("executes search_election_faq through the FAQ executor with retrieval metadata", async () => {

@@ -7,7 +7,7 @@
  *
  * Supported tools:
  * - translate_text: Translate election content to Indian languages
- * - find_polling_booth: Locate nearest polling booth via Google Maps/Places
+ * - find_polling_booth: Provide official booth lookup guidance and safe navigation boundaries
  * - check_voter_eligibility: Check voter eligibility based on criteria
  * - get_election_timeline: Get upcoming election dates and deadlines
  * - search_election_faq: Semantic search over election knowledge base
@@ -57,20 +57,22 @@ export const ASSISTANT_FUNCTION_DECLARATIONS: FunctionDeclaration[] = [
   {
     name: "find_polling_booth",
     description:
-      "Find the nearest polling booth or election office for a voter. " +
-      "Use when a user asks where to vote, where their polling station is, " +
-      "or wants directions to a booth or election office.",
+      "Explain how to find an official polling booth or election office through ECI/state " +
+      "election services. This tool does not assign, verify, or discover a user's booth and " +
+      "must not use generic map search as election truth.",
     parameters: {
       type: Type.OBJECT,
       properties: {
         location: {
           type: Type.STRING,
-          description: "The voter's area, address, or constituency to search near.",
+          description:
+            "Optional area, address, constituency, or already verified official destination context.",
         },
         searchType: {
           type: Type.STRING,
-          description: "Type of location to find.",
-          enum: ["polling_booth", "election_office", "voter_registration_centre"],
+          description:
+            "The official lookup path requested. Use official_booth_lookup for assigned booth questions.",
+          enum: ["official_booth_lookup", "official_election_office", "voter_service_portal"],
         },
       },
       required: ["location"],

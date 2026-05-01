@@ -18,6 +18,11 @@ import {
   semanticSearch,
   type SemanticSearchConfig,
 } from "./semantic-search-engine";
+import {
+  getOfficialDestinationFallbackLinks,
+  getOfficialGroundingDestinationOptions,
+  officialDestinationLookupDisclaimer,
+} from "./maps-places";
 
 /**
  * Execute text translation via Google Cloud Translation API.
@@ -58,37 +63,65 @@ export async function translateText(
 }
 
 /**
- * Find polling booth or election office via Google Maps/Places.
+ * Provide official polling booth or election office lookup guidance.
  *
- * @param location - Area or address to search near.
- * @param searchType - Type of location to find.
- * @returns Location information with Google Maps link.
+ * The legacy tool name is retained for Gemini compatibility, but the executor
+ * deliberately does not discover or assign polling booths from a generic map
+ * query. Booth-level facts must come from ECI/state election services.
+ *
+ * @param location - Area, address, or official destination context from the user.
+ * @param searchType - Official lookup path requested.
+ * @returns Official lookup guidance, boundaries, and curated destination records.
  */
 export async function findPollingBooth(
   location: string,
   searchType?: string,
 ): Promise<{
-  location: string;
-  searchType: string;
-  officialTools: string[];
-  mapsSearchUrl: string;
+  locationQuery: string;
+  requestedSearchType: string;
+  status: "official_lookup_required";
+  confidence: "official_source_required";
+  limitation: string;
+  officialLookupSteps: string[];
+  officialTools: Array<{
+    label: string;
+    url: string;
+    lastCheckedAt?: string;
+  }>;
+  officialDestinations: ReturnType<typeof getOfficialGroundingDestinationOptions>;
+  mapsNavigationPolicy: {
+    googlePlacesUse: "official_destination_only";
+    canAssignPollingBooth: false;
+    disclaimer: string;
+  };
 }> {
-  const type = searchType ?? "polling_booth";
-
-  // Generate Google Maps search URL for the location
-  const searchQuery = `${type.replace(/_/g, " ")} near ${location} India`;
-  const mapsUrl = `https://www.google.com/maps/search/${encodeURIComponent(searchQuery)}`;
+  const normalizedSearchType =
+    searchType === "election_office" || searchType === "official_election_office"
+      ? "official_election_office"
+      : searchType === "voter_registration_centre" || searchType === "voter_service_portal"
+        ? "voter_service_portal"
+        : "official_booth_lookup";
 
   return {
-    location,
-    searchType: type,
-    officialTools: [
-      "Voter Helpline App: https://play.google.com/store/apps/details?id=com.eci.citizen",
-      "Electoral Search: https://electoralsearch.eci.gov.in/",
-      "NVSP Portal: https://www.nvsp.in/",
-      "Voter Helpline: 1950",
+    locationQuery: location,
+    requestedSearchType: normalizedSearchType,
+    status: "official_lookup_required",
+    confidence: "official_source_required",
+    limitation:
+      "This assistant cannot determine, assign, or verify an official polling booth. Booth-level lookup must be completed through ECI or state election services using the voter's registered details.",
+    officialLookupSteps: [
+      "Open the Voters' Services Portal or Electoral Search and verify your voter record using official details.",
+      "Use the official polling station, part, and serial details shown by the election service; do not rely on a generic maps search for assignment.",
+      "For help, use the Voter Helpline app or call 1950, and follow state election commission instructions where applicable.",
+      "Use Google Maps only after an official source has already provided the exact destination name and address.",
     ],
-    mapsSearchUrl: mapsUrl,
+    officialTools: getOfficialDestinationFallbackLinks(),
+    officialDestinations: getOfficialGroundingDestinationOptions(),
+    mapsNavigationPolicy: {
+      googlePlacesUse: "official_destination_only",
+      canAssignPollingBooth: false,
+      disclaimer: officialDestinationLookupDisclaimer,
+    },
   };
 }
 

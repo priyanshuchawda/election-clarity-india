@@ -81,13 +81,13 @@ server-side.
 
 The assistant declares **5 executable tools** that Gemini can invoke during conversations:
 
-| Tool                      | Description                                                                                           | Executes?         |
-| ------------------------- | ----------------------------------------------------------------------------------------------------- | ----------------- |
-| `translate_text`          | Translate election content to 12+ Indian languages via Cloud Translation API                          | ✅ Real execution |
-| `find_polling_booth`      | Return official voter-service links and a Google Maps search URL; it does not assign or verify booths | ✅ Server helper  |
-| `check_voter_eligibility` | Check eligibility based on age, citizenship, residency                                                | ✅ Real execution |
-| `get_election_timeline`   | Get key dates, deadlines, and milestones                                                              | ✅ Real execution |
-| `search_election_faq`     | Semantic search over election knowledge base                                                          | ✅ Real execution |
+| Tool                      | Description                                                                                                                            | Executes?         |
+| ------------------------- | -------------------------------------------------------------------------------------------------------------------------------------- | ----------------- |
+| `translate_text`          | Translate election content to 12+ Indian languages via Cloud Translation API                                                           | ✅ Real execution |
+| `find_polling_booth`      | Return official voter-service lookup steps and safe Maps boundaries; it does not assign or verify booths, and does not discover booths | ✅ Server helper  |
+| `check_voter_eligibility` | Check eligibility based on age, citizenship, residency                                                                                 | ✅ Real execution |
+| `get_election_timeline`   | Get key dates, deadlines, and milestones                                                                                               | ✅ Real execution |
+| `search_election_faq`     | Semantic search over election knowledge base                                                                                           | ✅ Real execution |
 
 ### Assistant Runtime Architecture
 
