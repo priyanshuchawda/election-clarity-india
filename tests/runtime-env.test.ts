@@ -141,23 +141,27 @@ describe("runtime environment validation", () => {
     expect(() => validateRuntimeEnvironment()).toThrow(/REDIS_REST_URL|REDIS_REST_TOKEN/i);
   });
 
-  it("requires redis connection details by default in production", () => {
+  it("allows production to use memory rate limiting when redis is not required", () => {
     setMinimalProductionEnvironment();
     delete process.env.REDIS_RATE_LIMIT_REQUIRED;
     delete process.env.REDIS_REST_URL;
     delete process.env.REDIS_REST_TOKEN;
 
-    expect(() => validateRuntimeEnvironment()).toThrow(/REDIS_REST_URL|REDIS_REST_TOKEN/i);
+    expect(validateRuntimeEnvironment().rateLimit).toMatchObject({
+      redisRestUrl: null,
+      redisRestToken: null,
+      redisRequired: false,
+    });
   });
 
-  it("does not allow production to disable the distributed rate limiter", () => {
+  it("allows production to explicitly keep redis optional", () => {
     setMinimalProductionEnvironment();
     process.env.REDIS_RATE_LIMIT_REQUIRED = "false";
     delete process.env.REDIS_REST_URL;
     delete process.env.REDIS_REST_TOKEN;
 
-    expect(getRuntimeEnvironment().rateLimit.redisRequired).toBe(true);
-    expect(() => validateRuntimeEnvironment()).toThrow(/REDIS_REST_URL|REDIS_REST_TOKEN/i);
+    expect(getRuntimeEnvironment().rateLimit.redisRequired).toBe(false);
+    expect(validateRuntimeEnvironment().rateLimit.redisRequired).toBe(false);
   });
 
   it("rejects production without a Gemini key", () => {

@@ -405,7 +405,7 @@ describe("assistant route", () => {
     }
   });
 
-  it("fails closed in production when distributed rate-limit config is missing", async () => {
+  it("uses memory rate limiting in production when redis is optional and missing", async () => {
     setMinimalProductionEnvironment();
     process.env.REDIS_RATE_LIMIT_REQUIRED = "false";
     delete process.env.REDIS_REST_URL;
@@ -424,9 +424,9 @@ describe("assistant route", () => {
       }),
     );
 
-    expect(response.status).toBe(503);
+    expect(response.status).toBe(200);
     const payload = await response.json();
-    expect(payload.code).toBe("rate_limit_unavailable");
+    expect(payload.mode).toBe("myth_check");
   });
 
   it("requires app-check tokens when APP_CHECK_REQUIRED is enabled", async () => {

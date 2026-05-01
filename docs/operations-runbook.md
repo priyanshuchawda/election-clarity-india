@@ -129,8 +129,8 @@ Actions:
 
 1. verify `REDIS_REST_URL` and Secret Manager injection for `REDIS_REST_TOKEN`
 2. confirm Cloud Run egress can reach the Redis REST endpoint
-3. keep production fail-closed behavior enabled; do not set
-   `REDIS_RATE_LIMIT_REQUIRED=false` as a production workaround
+3. set `REDIS_RATE_LIMIT_REQUIRED=true` only after the Redis REST URL and token
+   secrets are provisioned and verified
 
 ### App Check or origin spike
 
