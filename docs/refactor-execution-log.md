@@ -104,4 +104,12 @@ This log tracks the autonomous judge-readiness refactor queue.
 - Branch: `refactor/issue-385-docs-evidence`
 - Scope: aligned README, Google Services proof, evidence matrix, and judge evidence paths with split services/components; clarified Calendar deep-link boundaries, Redis production fail-closed behavior, Maps/Places limitations, and nonce CSP rendering requirements.
 - Validation: `pnpm vitest run tests/google-services-proof-doc.test.ts tests/google-service-fallback-examples.test.ts tests/repo-evidence-artifacts.test.ts tests/docs-local-links.test.ts tests/readme-architecture-diagram.test.ts tests/readme-expansion.test.ts tests/performance-docs.test.ts tests/security-review-doc.test.ts tests/api-docs.test.ts`, `pnpm lint`, `pnpm typecheck`, `pnpm test`.
+- PR: #396
+- Status: merged.
+
+### #386 Final code-quality verification and judge-readiness audit
+
+- Branch: `refactor/issue-386-final-verification`
+- Scope: verified issue/PR closure state, reran full validation, re-audited large files, and produced [docs/refactor-completion-report.md](./refactor-completion-report.md).
+- Validation: `pnpm lint`, `pnpm typecheck`, `pnpm test` (first full run hit one noisy perf threshold; `pnpm test:perf` passed and full `pnpm test` rerun passed), `pnpm test:behavior`, `pnpm test:evals`, `pnpm test:perf`, `pnpm coverage`, `pnpm build`, `pnpm test:e2e`.
 - Status: local validation passed; awaiting PR.
