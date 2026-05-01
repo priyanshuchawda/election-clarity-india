@@ -1,13 +1,20 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
 
-import { readBoundedJsonBody, sanitizeAssistantError } from "@/lib/assistant/request-guards";
+import {
+  assertPublicApiRateLimit,
+  readBoundedJsonBody,
+  sanitizeAssistantError,
+} from "@/lib/assistant/request-guards";
+import { getValidatedRuntimeEnvironment } from "@/lib/config/runtime-env";
 import {
   getOfficialDestinationFallbackLinks,
   getOfficialGroundingDestinationOptions,
   lookupOfficialDestinationPlace,
   officialDestinationLookupDisclaimer,
 } from "@/lib/google-services/maps-places";
+import { assertValidAppCheckToken } from "@/lib/security/app-check";
+import { logSecurityFailure } from "@/lib/security/audit";
 import { assertAllowedOrigin } from "@/lib/security/request-origin";
 import { buildApiPreflightHeaders, buildApiResponseHeaders } from "@/lib/security/response-headers";
 
@@ -40,6 +47,8 @@ function withRequestIdHeader(headers: HeadersInit | undefined, requestId: string
 function buildErrorResponse(request: Request, error: unknown, requestId: string) {
   const publicError = sanitizeAssistantError(error);
 
+  logSecurityFailure(request, error, requestId);
+
   return NextResponse.json(
     {
       code: publicError.code,
@@ -60,7 +69,10 @@ export async function POST(request: Request) {
   const requestId = createRequestId();
 
   try {
+    getValidatedRuntimeEnvironment();
     assertAllowedOrigin(request);
+    await assertValidAppCheckToken(request);
+    const rateLimitHeaders = await assertPublicApiRateLimit(request);
 
     const body = requestSchema.parse(await readBoundedJsonBody(request));
     const destination = getOfficialGroundingDestinationOptions().find(
@@ -80,7 +92,10 @@ export async function POST(request: Request) {
         },
         {
           status: 400,
-          headers: buildApiResponseHeaders(request, withRequestIdHeader(undefined, requestId)),
+          headers: buildApiResponseHeaders(
+            request,
+            withRequestIdHeader(rateLimitHeaders, requestId),
+          ),
         },
       );
     }
@@ -104,7 +119,7 @@ export async function POST(request: Request) {
         fallbackLinks: getOfficialDestinationFallbackLinks(),
       },
       {
-        headers: buildApiResponseHeaders(request, withRequestIdHeader(undefined, requestId)),
+        headers: buildApiResponseHeaders(request, withRequestIdHeader(rateLimitHeaders, requestId)),
       },
     );
   } catch (error) {
@@ -116,6 +131,7 @@ export async function OPTIONS(request: Request) {
   const requestId = createRequestId();
 
   try {
+    getValidatedRuntimeEnvironment();
     assertAllowedOrigin(request);
 
     return new NextResponse(null, {
