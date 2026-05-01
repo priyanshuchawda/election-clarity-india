@@ -3,14 +3,11 @@ import {
   redactProviderError,
   redactSensitiveString,
 } from "@shared/provider-error-redaction";
+import { vi } from "vitest";
 
 describe("provider error redaction", () => {
-  const envSnapshot = {
-    nodeEnv: process.env.NODE_ENV,
-  };
-
   afterEach(() => {
-    process.env.NODE_ENV = envSnapshot.nodeEnv;
+    vi.unstubAllEnvs();
   });
 
   it("redacts API keys in strings", () => {
@@ -39,7 +36,7 @@ describe("provider error redaction", () => {
   });
 
   it("omits stack traces in production logs", () => {
-    process.env.NODE_ENV = "production";
+    vi.stubEnv("NODE_ENV", "production");
     const error = new Error("Provider failed");
     error.stack = "Error: Provider failed\n at secret stack";
 

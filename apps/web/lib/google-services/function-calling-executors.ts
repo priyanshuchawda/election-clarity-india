@@ -16,6 +16,7 @@ import {
 import {
   ELECTION_FAQ_ENTRIES,
   semanticSearch,
+  type SemanticMatchSource,
   type SemanticSearchConfig,
 } from "./semantic-search-engine";
 import {
@@ -152,7 +153,7 @@ export async function searchFaq(
   method: "semantic" | "keyword";
   model: string;
   provider: "gemini_embedding" | "local_keyword_fallback";
-  matchSource: "gemini_embeddings" | "keyword_fallback" | "cached_official_source";
+  matchSource: SemanticMatchSource;
   source: "semanticSearch";
   fallbackUsed: boolean;
 }> {

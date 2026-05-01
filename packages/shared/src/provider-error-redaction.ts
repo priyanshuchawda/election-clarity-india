@@ -140,7 +140,15 @@ function shouldIncludeStack(includeStack?: boolean) {
     return includeStack;
   }
 
-  return process.env.NODE_ENV !== "production";
+  const runtime = globalThis as typeof globalThis & {
+    process?: {
+      env?: {
+        NODE_ENV?: string;
+      };
+    };
+  };
+
+  return runtime.process?.env?.NODE_ENV !== "production";
 }
 
 export function redactProviderError(
