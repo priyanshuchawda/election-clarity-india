@@ -9,6 +9,8 @@
  * @see https://cloud.google.com/translate/docs/reference/rest/v2/translations/translate
  */
 
+import { createHash } from "node:crypto";
+
 import {
   isSupportedLanguage,
   type SupportedLanguageCode,
@@ -59,8 +61,16 @@ const TRANSLATION_FETCH_TIMEOUT_MS = 8_000;
 /**
  * Build a cache key for translation requests.
  */
-function buildCacheKey(text: string, targetLanguage: string, sourceLanguage: string): string {
-  return `${sourceLanguage}:${targetLanguage}:${text.slice(0, 200)}`;
+export function buildTranslationCacheKey(
+  text: string,
+  targetLanguage: string,
+  sourceLanguage: string,
+): string {
+  return createHash("sha256").update(`${targetLanguage}:${sourceLanguage}:${text}`).digest("hex");
+}
+
+export function resetTranslationCacheForTests() {
+  translationCache.clear();
 }
 
 /**
@@ -149,7 +159,7 @@ export async function translateText(
   }
 
   // Check cache
-  const cacheKey = buildCacheKey(text, targetLanguage, sourceLanguage);
+  const cacheKey = buildTranslationCacheKey(text, targetLanguage, sourceLanguage);
   const cached = translationCache.get(cacheKey);
   if (cached) {
     return { ...cached, usedFallback: false };
