@@ -199,6 +199,42 @@ describe("Semantic Search Engine (Gemini Embedding)", () => {
       expect(result.results.length).toBeGreaterThan(0);
     });
 
+    it("falls back to keyword ranking when the query embedding is unavailable", async () => {
+      const embeddingGenerator = vi.fn(async () => null);
+
+      const result = await semanticSearch("register to vote", {
+        apiKey: "test-key",
+        embeddingCacheKey: "query-failure",
+        embeddingGenerator,
+        maxResults: 2,
+      });
+
+      expect(result.method).toBe("keyword");
+      expect(result.matchSource).toBe("keyword_fallback");
+      expect(result.results.length).toBeGreaterThan(0);
+      expect(result.results[0].score).toBeGreaterThan(0.2);
+      expect(embeddingGenerator).toHaveBeenCalledTimes(1);
+    });
+
+    it("falls back to keyword ranking when FAQ corpus embeddings are unavailable", async () => {
+      const embeddingGenerator = vi.fn(async (text: string) =>
+        text === "register to vote" ? [1, 0, 0] : null,
+      );
+
+      const result = await semanticSearch("register to vote", {
+        apiKey: "test-key",
+        embeddingCacheKey: "corpus-failure",
+        embeddingGenerator,
+        maxResults: 2,
+      });
+
+      expect(result.method).toBe("keyword");
+      expect(result.matchSource).toBe("keyword_fallback");
+      expect(result.results.length).toBeGreaterThan(0);
+      expect(result.results[0].faq.question.toLowerCase()).toContain("register");
+      expect(embeddingGenerator).toHaveBeenCalledTimes(1 + ELECTION_FAQ_ENTRIES.length);
+    });
+
     it("returns cached official source attribution when official source data matches", async () => {
       const directResults = cachedOfficialSourceSearch("Where do I get cVIGIL official source?", 2);
       const semanticResult = await semanticSearch(
