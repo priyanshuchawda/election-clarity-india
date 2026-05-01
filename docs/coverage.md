@@ -10,12 +10,12 @@ pnpm coverage
 
 ## Latest measured totals
 
-Latest recorded local `pnpm coverage` run on `2026-04-28`:
+Latest recorded local `pnpm coverage` run on `2026-05-01`:
 
-- statements: `94.82%` (`275/290`)
-- branches: `85.94%` (`159/185`)
-- functions: `99%` (`100/101`)
-- lines: `95.27%` (`262/275`)
+- statements: `91.76%` (`1337/1457`)
+- branches: `83.15%` (`953/1146`)
+- functions: `96.17%` (`402/418`)
+- lines: `91.68%` (`1290/1407`)
 
 These measured totals should be updated when the coverage lane is rerun as part
 of a meaningful verification pass.
@@ -31,8 +31,10 @@ The coverage lane currently measures app-owned logic in:
 - `apps/web/lib/election/source-service.ts`
 - `apps/web/lib/election/official-source-seeds.ts`
 - `apps/web/lib/firebase/config.ts`
+- `apps/web/lib/google-services/**/*.ts`
 - `apps/web/lib/observability/**/*.ts`
 - `apps/web/lib/safety/**/*.ts`
+- `packages/assistant-runtime/src/**/*.ts`
 
 The lane intentionally excludes low-value or legacy/reference-heavy surfaces:
 

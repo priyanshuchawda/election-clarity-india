@@ -102,8 +102,8 @@ changes visible during review.
   database.
 - In-memory caches are process-local. They reduce duplicate work for a single
   Node process but are not a distributed cache across Cloud Run instances.
-- Rate limiting can use Redis in production; local in-memory fallback is for
-  development and tests.
+- Rate limiting requires Redis in production by default; local in-memory
+  fallback is for development, tests, and explicitly waived production demos.
 - Live Cloud Run latency, provider quota headroom, and browser rendering
   performance have not been benchmarked in this document. Treat any live
   performance or scale claim as unverified unless a future artifact records

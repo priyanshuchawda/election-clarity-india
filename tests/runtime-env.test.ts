@@ -141,20 +141,17 @@ describe("runtime environment validation", () => {
     expect(() => validateRuntimeEnvironment()).toThrow(/REDIS_REST_URL|REDIS_REST_TOKEN/i);
   });
 
-  it("allows production to use memory rate limiting when redis is not required", () => {
+  it("requires production redis rate limiting by default", () => {
     setMinimalProductionEnvironment();
     delete process.env.REDIS_RATE_LIMIT_REQUIRED;
     delete process.env.REDIS_REST_URL;
     delete process.env.REDIS_REST_TOKEN;
 
-    expect(validateRuntimeEnvironment().rateLimit).toMatchObject({
-      redisRestUrl: null,
-      redisRestToken: null,
-      redisRequired: false,
-    });
+    expect(getRuntimeEnvironment().rateLimit.redisRequired).toBe(true);
+    expect(() => validateRuntimeEnvironment()).toThrow(/REDIS_REST_URL|REDIS_REST_TOKEN/i);
   });
 
-  it("allows production to explicitly keep redis optional", () => {
+  it("allows production to explicitly waive redis-backed rate limiting", () => {
     setMinimalProductionEnvironment();
     process.env.REDIS_RATE_LIMIT_REQUIRED = "false";
     delete process.env.REDIS_REST_URL;
