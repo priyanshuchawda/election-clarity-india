@@ -9,6 +9,7 @@ import {
   cachedOfficialSourceSearch,
   resetSemanticSearchEmbeddingCacheForTests,
   semanticSearch,
+  warmSemanticSearchEmbeddingCache,
 } from "../apps/web/lib/google-services/semantic-search-engine";
 
 describe("Semantic Search Engine (Gemini Embedding)", () => {
@@ -93,6 +94,36 @@ describe("Semantic Search Engine (Gemini Embedding)", () => {
   });
 
   describe("semanticSearch embedding cache", () => {
+    it("can warm FAQ embeddings before the first user semantic query", async () => {
+      const embeddingGenerator = vi.fn(async (text: string) => [
+        (text.length % 7) + 1,
+        (text.length % 5) + 1,
+        1,
+      ]);
+
+      const warmResult = await warmSemanticSearchEmbeddingCache({
+        apiKey: "test-key",
+        embeddingCacheKey: "warmup-cache",
+        embeddingGenerator,
+      });
+
+      expect(warmResult).toEqual({
+        warmed: true,
+        faqCount: ELECTION_FAQ_ENTRIES.length,
+      });
+      expect(embeddingGenerator).toHaveBeenCalledTimes(ELECTION_FAQ_ENTRIES.length);
+
+      await semanticSearch("register to vote", {
+        apiKey: "test-key",
+        embeddingCacheKey: "warmup-cache",
+        embeddingGenerator,
+        maxResults: 2,
+        minScore: -1,
+      });
+
+      expect(embeddingGenerator).toHaveBeenCalledTimes(ELECTION_FAQ_ENTRIES.length + 1);
+    });
+
     it("does not recompute unchanged FAQ embeddings across repeated semantic queries", async () => {
       const embeddingGenerator = vi.fn(async (text: string) => [
         (text.length % 7) + 1,
@@ -131,6 +162,21 @@ describe("Semantic Search Engine (Gemini Embedding)", () => {
 
       expect(result.method).toBe("keyword");
       expect(result.results.length).toBeGreaterThan(0);
+      expect(embeddingGenerator).not.toHaveBeenCalled();
+    });
+
+    it("does not warm embeddings when no Gemini API key is configured", async () => {
+      const embeddingGenerator = vi.fn(async () => [1, 1, 1]);
+
+      await expect(
+        warmSemanticSearchEmbeddingCache({
+          apiKey: "",
+          embeddingGenerator,
+        }),
+      ).resolves.toEqual({
+        warmed: false,
+        faqCount: ELECTION_FAQ_ENTRIES.length,
+      });
       expect(embeddingGenerator).not.toHaveBeenCalled();
     });
 

@@ -73,9 +73,11 @@ changes visible during review.
   [tests/translation-service.test.ts](../tests/translation-service.test.ts) and
   [tests/translate-route.test.ts](../tests/translate-route.test.ts).
 - Semantic search avoids recomputing unchanged FAQ corpus embeddings across
-  repeated queries through the FAQ embedding cache. It still embeds each new
-  query when `GEMINI_API_KEY` is configured, and falls back to keyword search
-  without calling Gemini when the key is absent. Coverage:
+  repeated queries through the FAQ embedding cache. The cache can be warmed
+  before user traffic; otherwise the first semantic request embeds the static
+  FAQ corpus, then subsequent requests reuse it. It still embeds each new query
+  when `GEMINI_API_KEY` is configured, and falls back to keyword search without
+  calling Gemini when the key is absent. Coverage:
   [tests/semantic-search-engine.test.ts](../tests/semantic-search-engine.test.ts)
   and [tests/semantic-search-route.test.ts](../tests/semantic-search-route.test.ts).
 - Google Places calls are scoped to curated official destination records; the

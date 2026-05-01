@@ -3,8 +3,8 @@
  *
  * Implements semantic search for Indian election FAQs using the
  * Gemini Embedding API (gemini-embedding-001). Computes cosine similarity
- * between user queries and pre-embedded election FAQ content to find
- * the most relevant answers.
+ * between user queries and cached FAQ corpus embeddings to find the most
+ * relevant answers.
  *
  * Falls back to keyword-based matching when the Embedding API is unavailable.
  *
@@ -20,9 +20,9 @@ import { getOfficialElectionDataset } from "@/lib/election/source-service";
 import type { OfficialResource } from "@/lib/election/types";
 import type { SemanticFaqEntry } from "@/lib/google-services/semantic-faq-schema";
 
-/** A single FAQ entry with pre-computed embedding. */
+/** A single FAQ entry with an optional cached embedding. */
 export interface FAQEntry extends SemanticFaqEntry {
-  /** Pre-computed embedding vector (populated at init time). */
+  /** Embedding vector populated by semantic search warmup or the first semantic query. */
   embedding?: number[];
 }
 
@@ -153,6 +153,34 @@ async function getFaqsWithCachedEmbeddings({
 
 export function resetSemanticSearchEmbeddingCacheForTests() {
   faqEmbeddingCache.clear();
+}
+
+export async function warmSemanticSearchEmbeddingCache(
+  config: {
+    apiKey?: string;
+    embeddingGenerator?: typeof generateEmbedding;
+    embeddingCacheKey?: string;
+  } = {},
+): Promise<{ warmed: boolean; faqCount: number }> {
+  const apiKey = config.apiKey ?? process.env.GEMINI_API_KEY ?? "";
+
+  if (!apiKey) {
+    return {
+      warmed: false,
+      faqCount: ELECTION_FAQ_ENTRIES.length,
+    };
+  }
+
+  const faqs = await getFaqsWithCachedEmbeddings({
+    apiKey,
+    embeddingGenerator: config.embeddingGenerator ?? generateEmbedding,
+    cacheKeyOverride: config.embeddingCacheKey,
+  });
+
+  return {
+    warmed: faqs.every((faq) => faq.embedding !== undefined),
+    faqCount: faqs.length,
+  };
 }
 
 /**
@@ -299,9 +327,11 @@ export function cachedOfficialSourceSearch(
 /**
  * Perform semantic search over election FAQs using Gemini Embeddings.
  *
- * Computes embeddings for the user query and compares against pre-embedded
- * FAQ content using cosine similarity. Falls back to keyword search when
- * the Embedding API is unavailable.
+ * Computes an embedding for the user query and compares against cached FAQ
+ * corpus embeddings using cosine similarity. Call
+ * warmSemanticSearchEmbeddingCache during startup or a scheduled warmup to
+ * avoid corpus embedding work on the first user query. Falls back to keyword
+ * search when the Embedding API is unavailable.
  *
  * @param query - The user's search query.
  * @param config - Optional search configuration.

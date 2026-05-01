@@ -59,4 +59,13 @@ This log tracks the autonomous judge-readiness refactor queue.
 - Scope: split public toolset barrel, Gemini declarations, argument validators/allowlists, tool output sanitization, and executor boundary.
 - LOC: `function-calling-tools.ts` reduced from 459 lines to 16 lines; extracted modules are `tool-executor.ts` 207 lines, `tool-declarations.ts` 126 lines, `tool-sanitizer.ts` 50 lines, and `tool-argument-schemas.ts` 30 lines.
 - Validation: `pnpm vitest run tests/function-calling-tools.test.ts tests/gemini-function-calling.test.ts tests/gemini-runtime.test.ts`, `pnpm lint`, `pnpm typecheck`, `pnpm test`.
+- PR: #391
+- Status: merged.
+
+### #381 Improve semantic search embedding efficiency and claim accuracy
+
+- Branch: `refactor/issue-381-semantic-cache`
+- Scope: added explicit semantic FAQ embedding cache warmup, preserved keyword and cached-official-source fallbacks, and aligned README/proof/performance evidence with the warmable in-memory cache behavior.
+- LOC: `semantic-search-engine.ts` is 423 lines; this issue kept the engine shape stable and added a narrow warmup API rather than splitting unrelated ranking/provider boundaries.
+- Validation: `pnpm vitest run tests/semantic-search-engine.test.ts tests/semantic-search-route.test.ts tests/function-calling-tools.test.ts tests/performance-docs.test.ts tests/google-services-proof-doc.test.ts`, `pnpm lint`, `pnpm typecheck`, `pnpm test`, `pnpm test:perf`.
 - Status: local validation passed; awaiting PR.
