@@ -32,4 +32,13 @@ This log tracks the autonomous judge-readiness refactor queue.
 - Scope: split simulator shell, assistant output, grounding/source panels, question form, session panel, submit hook, and session snapshot hook.
 - LOC: `simulator-playground.tsx` reduced from 952 lines to 74 lines; largest extracted module is `simulator-session-panel.tsx` at 251 lines.
 - Validation: `pnpm vitest run tests/simulator-playground.test.tsx`, `pnpm lint`, `pnpm typecheck`, `pnpm test`, `pnpm build`, `pnpm test:e2e`.
+- PR: #388
+- Status: merged.
+
+### #378 Split simulator session store boundaries
+
+- Branch: `refactor/issue-378-session-store`
+- Scope: split session types/constants, storage adapter, sanitizers/migrations, state mutations, and external-store API.
+- LOC: `session-store.ts` reduced from 687 lines to 90 lines; extracted modules are `session-mutations.ts` 239 lines, `session-sanitizers.ts` 217 lines, `session-storage.ts` 63 lines, and `session-types.ts` 43 lines.
+- Validation: `pnpm vitest run tests/simulator-session-store.test.ts tests/simulator-playground.test.tsx`, `pnpm lint`, `pnpm typecheck`, `pnpm test`, `pnpm build`.
 - Status: local validation passed; awaiting PR.

@@ -77,6 +77,24 @@ describe("simulator session store", () => {
     expect(loadSimulatorSessionState(window.localStorage)).toEqual(state);
   });
 
+  it("migrates legacy unversioned stored session state", () => {
+    const legacyState = appendHistoryEntryToCurrentSession(
+      createInitialSimulatorSessionState(),
+      "How do I confirm my polling booth?",
+      mockAssistantResponse,
+    );
+
+    window.localStorage.setItem(simulatorSessionStorageKey, JSON.stringify(legacyState));
+
+    const loadedState = loadSimulatorSessionState(window.localStorage);
+
+    expect(loadedState.sessions).toHaveLength(1);
+    expect(loadedState.currentSessionId).toBe(legacyState.currentSessionId);
+    expect(loadedState.sessions[0]?.entries[0]?.question).toBe(
+      "How do I confirm my polling booth?",
+    );
+  });
+
   it("falls back to a clean initial session when stored data is invalid", () => {
     const invalidStorage = {
       getItem(key: string) {
