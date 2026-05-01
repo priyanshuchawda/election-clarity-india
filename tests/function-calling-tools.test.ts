@@ -6,6 +6,9 @@ import {
   executeFunctionCall,
 } from "../apps/web/lib/google-services/function-calling-tools";
 import { searchFaq } from "../apps/web/lib/google-services/function-calling-executors";
+import { ASSISTANT_FUNCTION_DECLARATIONS as DECLARATIONS_MODULE_EXPORT } from "../apps/web/lib/google-services/tool-declarations";
+import { executeFunctionCall as executorBoundaryExport } from "../apps/web/lib/google-services/tool-executor";
+import { sanitizeToolData } from "../apps/web/lib/google-services/tool-sanitizer";
 import { resetSemanticSearchEmbeddingCacheForTests } from "../apps/web/lib/google-services/semantic-search-engine";
 
 describe("Gemini Function Calling Tools", () => {
@@ -19,6 +22,11 @@ describe("Gemini Function Calling Tools", () => {
   });
 
   describe("ASSISTANT_FUNCTION_DECLARATIONS", () => {
+    it("keeps focused declaration and executor modules aligned with the public barrel", () => {
+      expect(DECLARATIONS_MODULE_EXPORT).toBe(ASSISTANT_FUNCTION_DECLARATIONS);
+      expect(executorBoundaryExport).toBe(executeFunctionCall);
+    });
+
     it("declares exactly 5 tools", () => {
       expect(ASSISTANT_FUNCTION_DECLARATIONS).toHaveLength(5);
     });
@@ -193,6 +201,24 @@ describe("Gemini Function Calling Tools", () => {
       );
       expect(data.mapsNavigationPolicy.canAssignPollingBooth).toBe(false);
       expect(data.mapsSearchUrl).toBeUndefined();
+    });
+
+    it("redacts sensitive tool output fields before returning data to Gemini", () => {
+      expect(
+        sanitizeToolData({
+          nested: {
+            apiKey: "secret-api-key",
+            authorization: "Bearer token",
+            safe: "public",
+          },
+        }),
+      ).toEqual({
+        nested: {
+          apiKey: "[redacted]",
+          authorization: "[redacted]",
+          safe: "public",
+        },
+      });
     });
 
     it("executes search_election_faq through the FAQ executor with retrieval metadata", async () => {

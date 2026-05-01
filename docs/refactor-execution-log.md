@@ -50,4 +50,13 @@ This log tracks the autonomous judge-readiness refactor queue.
 - Scope: split shared assistant types, request Zod schemas/parser, response JSON schema, model JSON schema, and response/model parser while keeping `assistant-contracts.ts` as a compatibility barrel.
 - LOC: `assistant-contracts.ts` reduced from 936 lines to 5 lines; extracted modules are `assistant-types.ts` 133 lines, `assistant-request-schema.ts` 157 lines, `assistant-response-schema.ts` 148 lines, `assistant-model-schema.ts` 35 lines, and `assistant-response-parser.ts` 386 lines.
 - Validation: `pnpm vitest run tests/assistant-contracts.test.ts tests/assistant-contract-behavior.test.ts tests/assistant-phase1-depth.test.ts tests/shared-contracts-package.test.ts`, `pnpm lint`, `pnpm typecheck`, `pnpm test`.
+- PR: #390
+- Status: merged.
+
+### #380 Split Gemini function-calling tool declarations and executors
+
+- Branch: `refactor/issue-380-function-tools`
+- Scope: split public toolset barrel, Gemini declarations, argument validators/allowlists, tool output sanitization, and executor boundary.
+- LOC: `function-calling-tools.ts` reduced from 459 lines to 16 lines; extracted modules are `tool-executor.ts` 207 lines, `tool-declarations.ts` 126 lines, `tool-sanitizer.ts` 50 lines, and `tool-argument-schemas.ts` 30 lines.
+- Validation: `pnpm vitest run tests/function-calling-tools.test.ts tests/gemini-function-calling.test.ts tests/gemini-runtime.test.ts`, `pnpm lint`, `pnpm typecheck`, `pnpm test`.
 - Status: local validation passed; awaiting PR.
