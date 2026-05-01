@@ -319,6 +319,7 @@ graph TB
 Architecture docs:
 
 - [docs/architecture.md](./docs/architecture.md)
+- [docs/code-quality-architecture.md](./docs/code-quality-architecture.md)
 - [docs/adr-assistant-runtime.md](./docs/adr-assistant-runtime.md)
 - [docs/adr-gemini-fallback-policy.md](./docs/adr-gemini-fallback-policy.md)
 - [docs/adr-official-source-boundaries.md](./docs/adr-official-source-boundaries.md)
