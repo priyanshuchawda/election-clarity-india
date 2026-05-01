@@ -1,6 +1,7 @@
 import { AssistantRouteError } from "@/lib/assistant/request-guards";
 import { getValidatedRuntimeEnvironment } from "@/lib/config/runtime-env";
 import { getClientIdentity, type ClientIdentity } from "@/lib/security/client-identity";
+import { fetchWithTimeout } from "@/lib/security/request-utils";
 
 type RateLimitBucket = "assistant" | "operator" | "public_api";
 
@@ -39,6 +40,7 @@ const REDIS_RATE_LIMIT_LUA_SCRIPT = `
   return {count, ttl}
 `;
 const MS_PER_SECOND = 1000;
+const REDIS_FETCH_TIMEOUT_MS = 3_000;
 const REDIS_EVAL_RESULT_COUNTER_INDEX = 0;
 const REDIS_EVAL_RESULT_TTL_INDEX = 1;
 
@@ -159,11 +161,16 @@ async function runRedisCommand(command: string[]) {
 
   const encodedCommand = command.map((part) => encodeURIComponent(part));
   const commandPath = encodedCommand.join("/");
-  const response = await fetch(`${redisRestUrl}/${commandPath}`, {
-    headers: {
-      Authorization: `Bearer ${redisRestToken}`,
+  const response = await fetchWithTimeout(
+    fetch,
+    `${redisRestUrl}/${commandPath}`,
+    {
+      headers: {
+        Authorization: `Bearer ${redisRestToken}`,
+      },
     },
-  });
+    REDIS_FETCH_TIMEOUT_MS,
+  );
 
   if (!response.ok) {
     throw new Error("Redis REST command failed.");

@@ -228,6 +228,25 @@ describe("assistant places grounding", () => {
     });
   });
 
+  it("returns unavailable when Places service times out", async () => {
+    const fetchImpl = async (_input: RequestInfo | URL, init?: RequestInit) =>
+      new Promise<Response>((_resolve, reject) => {
+        init?.signal?.addEventListener("abort", () => {
+          reject(new DOMException("aborted", "AbortError"));
+        });
+      });
+
+    const result = await lookupPollingGuidancePlace(officialEciDestination, {
+      apiKey: "test-key",
+      fetchImpl: fetchImpl as typeof fetch,
+      timeoutMs: 1,
+    });
+
+    expect(result).toEqual({
+      status: "unavailable",
+    });
+  });
+
   it("returns applied with normalized place payload on success from official destination text", async () => {
     const fetchImpl = async (_input: RequestInfo | URL, init?: RequestInit) => {
       expect(String(init?.body)).toContain("Election Commission of India headquarters");

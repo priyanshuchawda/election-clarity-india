@@ -330,6 +330,54 @@ describe("assistant request guards", () => {
     }
   });
 
+  it("fails closed when required redis rate limiting times out", async () => {
+    vi.useFakeTimers();
+    process.env.NEXT_PUBLIC_APP_ENV = "production";
+    process.env.GEMINI_API_KEY = "test-key";
+    process.env.PUBLIC_ORIGIN = "https://example.com";
+    process.env.APP_CHECK_REQUIRED = "false";
+    process.env.NEXT_PUBLIC_FIREBASE_API_KEY = "firebase-key";
+    process.env.NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN = "example.firebaseapp.com";
+    process.env.NEXT_PUBLIC_FIREBASE_PROJECT_ID = "project-id";
+    process.env.NEXT_PUBLIC_FIREBASE_STORAGE_BUCKET = "bucket.firebasestorage.app";
+    process.env.NEXT_PUBLIC_FIREBASE_MESSAGING_SENDER_ID = "123";
+    process.env.NEXT_PUBLIC_FIREBASE_APP_ID = "1:123:web:abc";
+    process.env.TRUST_PROXY = "true";
+    process.env.REDIS_REST_URL = "https://example-redis.upstash.io";
+    process.env.REDIS_REST_TOKEN = "token";
+    process.env.REDIS_RATE_LIMIT_REQUIRED = "true";
+    resetValidatedRuntimeEnvironmentForTests();
+
+    const originalFetch = global.fetch;
+    global.fetch = (async (_input: RequestInfo | URL, init?: RequestInit) =>
+      new Promise<Response>((_resolve, reject) => {
+        init?.signal?.addEventListener("abort", () => {
+          reject(new DOMException("aborted", "AbortError"));
+        });
+      })) as typeof fetch;
+
+    const request = new Request("http://localhost/api/assistant", {
+      method: "POST",
+      headers: {
+        "x-forwarded-for": "10.0.0.1",
+      },
+    });
+
+    try {
+      const pending = assertAssistantRateLimit(request);
+      const assertion = expect(pending).rejects.toMatchObject({
+        statusCode: 503,
+        code: "rate_limit_unavailable",
+      });
+      await vi.advanceTimersByTimeAsync(3_000);
+
+      await assertion;
+    } finally {
+      global.fetch = originalFetch;
+      vi.useRealTimers();
+    }
+  });
+
   it("uses the configured rate-limit max from env", async () => {
     process.env.ASSISTANT_RATE_LIMIT_MAX_REQUESTS = "2";
     process.env.TRUST_PROXY = "true";
