@@ -1,12 +1,23 @@
-import { describe, it, expect } from "vitest";
+import { describe, it, expect, vi } from "vitest";
 
 import {
   ASSISTANT_FUNCTION_DECLARATIONS,
   ASSISTANT_FUNCTION_TOOLSET,
   executeFunctionCall,
 } from "../apps/web/lib/google-services/function-calling-tools";
+import { searchFaq } from "../apps/web/lib/google-services/function-calling-executors";
+import { resetSemanticSearchEmbeddingCacheForTests } from "../apps/web/lib/google-services/semantic-search-engine";
 
 describe("Gemini Function Calling Tools", () => {
+  const envSnapshot = {
+    geminiApiKey: process.env.GEMINI_API_KEY,
+  };
+
+  afterEach(() => {
+    process.env.GEMINI_API_KEY = envSnapshot.geminiApiKey;
+    resetSemanticSearchEmbeddingCacheForTests();
+  });
+
   describe("ASSISTANT_FUNCTION_DECLARATIONS", () => {
     it("declares exactly 5 tools", () => {
       expect(ASSISTANT_FUNCTION_DECLARATIONS).toHaveLength(5);
@@ -99,6 +110,72 @@ describe("Gemini Function Calling Tools", () => {
       const data = result.data as { mapsSearchUrl: string; officialTools: string[] };
       expect(data.mapsSearchUrl).toContain("google.com/maps");
       expect(data.officialTools.length).toBeGreaterThan(0);
+    });
+
+    it("executes search_election_faq through the FAQ executor with retrieval metadata", async () => {
+      process.env.GEMINI_API_KEY = "";
+
+      const result = await executeFunctionCall("search_election_faq", {
+        query: "How do I register to vote?",
+        maxResults: 2,
+      });
+
+      expect(result.success).toBe(true);
+      expect(result.toolName).toBe("search_election_faq");
+      expect(result.data).toMatchObject({
+        method: "keyword",
+        model: "keyword_fallback",
+        provider: "local_keyword_fallback",
+        source: "semanticSearch",
+        fallbackUsed: true,
+      });
+    });
+  });
+
+  describe("searchFaq executor", () => {
+    it("uses semanticSearch with Gemini Embeddings when an embedding provider is configured", async () => {
+      const embeddingGenerator = vi.fn(async (text: string) =>
+        text === "assigned polling booth" || text.startsWith("How do I find my polling booth")
+          ? [1, 0, 0]
+          : [0, 1, 0],
+      );
+
+      const result = await searchFaq("assigned polling booth", 3, {
+        apiKey: "test-gemini-key",
+        embeddingCacheKey: "function-tool-semantic-test",
+        embeddingGenerator,
+        minScore: 0.9,
+      });
+
+      expect(result).toMatchObject({
+        method: "semantic",
+        model: "gemini-embedding-001",
+        provider: "gemini_embedding",
+        source: "semanticSearch",
+        fallbackUsed: false,
+      });
+      expect(result.results[0]).toMatchObject({
+        id: "polling-booth-find",
+        score: 1,
+      });
+      expect(embeddingGenerator).toHaveBeenCalled();
+    });
+
+    it("preserves keyword fallback metadata when embeddings are unavailable", async () => {
+      const embeddingGenerator = vi.fn(async () => [1, 1, 1]);
+
+      const result = await searchFaq("register to vote", 2, {
+        apiKey: "",
+        embeddingGenerator,
+      });
+
+      expect(result.method).toBe("keyword");
+      expect(result.model).toBe("keyword_fallback");
+      expect(result.provider).toBe("local_keyword_fallback");
+      expect(result.source).toBe("semanticSearch");
+      expect(result.fallbackUsed).toBe(true);
+      expect(result.results.length).toBeGreaterThan(0);
+      expect(embeddingGenerator).not.toHaveBeenCalled();
     });
   });
 });

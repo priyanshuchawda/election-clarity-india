@@ -13,7 +13,11 @@ import {
   type SupportedLanguageCode,
   isSupportedLanguage,
 } from "./translation-service";
-import { keywordFallbackSearch, ELECTION_FAQ_ENTRIES } from "./semantic-search-engine";
+import {
+  ELECTION_FAQ_ENTRIES,
+  semanticSearch,
+  type SemanticSearchConfig,
+} from "./semantic-search-engine";
 
 /**
  * Execute text translation via Google Cloud Translation API.
@@ -89,15 +93,19 @@ export async function findPollingBooth(
 }
 
 /**
- * Search election FAQs using keyword matching.
+ * Search election FAQs using Gemini Embeddings semantic search.
  *
  * @param query - Search query.
  * @param maxResults - Maximum results.
- * @returns Matching FAQ entries with scores.
+ * @returns Matching FAQ entries with scores and retrieval metadata.
  */
 export async function searchFaq(
   query: string,
   maxResults: number,
+  config?: Pick<
+    SemanticSearchConfig,
+    "apiKey" | "embeddingGenerator" | "embeddingCacheKey" | "minScore"
+  >,
 ): Promise<{
   query: string;
   results: Array<{
@@ -108,12 +116,20 @@ export async function searchFaq(
     score: number;
   }>;
   totalFaqs: number;
+  method: "semantic" | "keyword";
+  model: string;
+  provider: "gemini_embedding" | "local_keyword_fallback";
+  source: "semanticSearch";
+  fallbackUsed: boolean;
 }> {
-  const results = keywordFallbackSearch(query, ELECTION_FAQ_ENTRIES, maxResults);
+  const searchResult = await semanticSearch(query, {
+    ...config,
+    maxResults,
+  });
 
   return {
     query,
-    results: results.map((r) => ({
+    results: searchResult.results.map((r) => ({
       id: r.faq.id,
       question: r.faq.question,
       answer: r.faq.answer,
@@ -121,5 +137,10 @@ export async function searchFaq(
       score: Math.round(r.score * 1000) / 1000,
     })),
     totalFaqs: ELECTION_FAQ_ENTRIES.length,
+    method: searchResult.method,
+    model: searchResult.model ?? "keyword_fallback",
+    provider: searchResult.method === "semantic" ? "gemini_embedding" : "local_keyword_fallback",
+    source: "semanticSearch",
+    fallbackUsed: searchResult.method !== "semantic",
   };
 }
