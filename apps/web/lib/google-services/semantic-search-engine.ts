@@ -13,6 +13,7 @@
  */
 
 import { GoogleGenAI } from "@google/genai";
+import { formatProviderErrorForLog } from "@shared/provider-error-redaction";
 
 import { getOfficialElectionDataset } from "@/lib/election/source-service";
 import type { OfficialResource } from "@/lib/election/types";
@@ -298,7 +299,13 @@ export async function generateEmbedding(text: string, apiKey: string): Promise<n
     const embedding = result.embeddings?.[0]?.values;
     return embedding ?? null;
   } catch (error) {
-    console.error("[SemanticSearch] Embedding generation failed:", error);
+    console.error(
+      "[SemanticSearch] Embedding generation failed:",
+      formatProviderErrorForLog(error, {
+        provider: "gemini_embeddings",
+        operation: "embedContent",
+      }),
+    );
     return null;
   }
 }
@@ -470,7 +477,13 @@ export async function semanticSearch(
       model: EMBEDDING_MODEL,
     };
   } catch (error) {
-    console.error("[SemanticSearch] Search failed, falling back to keywords:", error);
+    console.error(
+      "[SemanticSearch] Search failed, falling back to keywords:",
+      formatProviderErrorForLog(error, {
+        provider: "gemini_embeddings",
+        operation: "semanticSearch",
+      }),
+    );
     return {
       results: keywordFallbackSearch(query, ELECTION_FAQ_ENTRIES, maxResults),
       method: "keyword",

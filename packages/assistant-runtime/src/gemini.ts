@@ -11,6 +11,7 @@ import {
   type GenerateContentResponse,
   type Part,
 } from "@google/genai";
+import { formatProviderErrorForLog } from "@shared/provider-error-redaction";
 
 import { buildAssistantPrompt } from "./prompts";
 import { parseAssistantModelResponse } from "./schemas";
@@ -587,7 +588,13 @@ async function processModelChainAttempts({
       generation.finalModel = modelToTry;
       return;
     } catch (error) {
-      console.error("[AssistantRuntime] Gemini generation error:", error);
+      console.error(
+        "[AssistantRuntime] Gemini generation error:",
+        formatProviderErrorForLog(error, {
+          provider: "gemini",
+          operation: `generateContent:${modelToTry}`,
+        }),
+      );
       const failure = handleModelGenerationFailure({
         availabilityService,
         modelToTry,
@@ -754,9 +761,13 @@ function buildNarratedOrTemplateResponse({
   } catch (error) {
     console.error(
       "[AssistantRuntime] Failed to parse model response:",
-      error,
-      "Raw Output:",
-      generation.resultText,
+      formatProviderErrorForLog(error, {
+        provider: "gemini",
+        operation: "parseAssistantModelResponse",
+      }),
+      {
+        rawOutputLength: generation.resultText.length,
+      },
     );
     return createTemplateRuntimeResponse(draftResponse, generation.attemptedModels, "unknown");
   }

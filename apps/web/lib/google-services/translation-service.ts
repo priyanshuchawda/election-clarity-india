@@ -14,6 +14,7 @@ import {
   type SupportedLanguageCode,
 } from "@/lib/google-services/supported-languages";
 import { fetchWithTimeout } from "@/lib/security/request-utils";
+import { formatProviderErrorForLog } from "@shared/provider-error-redaction";
 
 export {
   SUPPORTED_LANGUAGES,
@@ -187,7 +188,19 @@ export async function translateText(
     );
 
     if (!response.ok) {
-      console.error(`[TranslationService] API error: ${response.status} ${response.statusText}`);
+      console.error(
+        "[TranslationService] API error:",
+        formatProviderErrorForLog(
+          {
+            status: response.status,
+            statusText: response.statusText,
+          },
+          {
+            provider: "google_cloud_translation_v2",
+            operation: "translateText",
+          },
+        ),
+      );
       return {
         translatedText: text,
         sourceLanguage,
@@ -236,7 +249,13 @@ export async function translateText(
 
     return result;
   } catch (error) {
-    console.error("[TranslationService] Translation error:", error);
+    console.error(
+      "[TranslationService] Translation error:",
+      formatProviderErrorForLog(error, {
+        provider: "google_cloud_translation_v2",
+        operation: "translateText",
+      }),
+    );
     return {
       translatedText: text,
       sourceLanguage,
