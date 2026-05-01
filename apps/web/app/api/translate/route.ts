@@ -24,6 +24,7 @@ import {
   isSupportedLanguage,
   type SupportedLanguageCode,
 } from "@/lib/google-services/translation-service";
+import { logSecurityFailure } from "@/lib/security/audit";
 import { assertValidAppCheckToken } from "@/lib/security/app-check";
 import { assertAllowedOrigin } from "@/lib/security/request-origin";
 import { buildApiPreflightHeaders, buildApiResponseHeaders } from "@/lib/security/response-headers";
@@ -47,6 +48,8 @@ function withRequestIdHeader(headers: HeadersInit | undefined, requestId: string
 
 function buildErrorResponse(request: Request, error: unknown, requestId: string) {
   const publicError = sanitizeAssistantError(error);
+
+  logSecurityFailure(request, error, requestId);
 
   return NextResponse.json(
     {

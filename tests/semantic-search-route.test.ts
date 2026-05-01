@@ -154,6 +154,7 @@ describe("semantic search route security", () => {
   });
 
   it("requires App Check when the public Google API policy enables it", async () => {
+    const infoSpy = vi.spyOn(console, "info").mockImplementation(() => undefined);
     process.env.APP_CHECK_REQUIRED = "true";
     process.env.FIREBASE_PROJECT_NUMBER = "1234567890";
     resetValidatedRuntimeEnvironmentForTests();
@@ -170,6 +171,13 @@ describe("semantic search route security", () => {
     await expect(response.json()).resolves.toMatchObject({
       code: "app_check_required",
       error: "App Check token is required.",
+    });
+    expect(infoSpy).toHaveBeenCalledOnce();
+    expect(JSON.parse(String(infoSpy.mock.calls[0]?.[0]))).toMatchObject({
+      type: "security_audit",
+      eventType: "app_check_failure",
+      reason: "app_check_required",
+      requestId: response.headers.get("x-request-id"),
     });
   });
 
