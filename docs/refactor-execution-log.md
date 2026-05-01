@@ -113,3 +113,16 @@ This log tracks the autonomous judge-readiness refactor queue.
 - Scope: verified issue/PR closure state, reran full validation, re-audited large files, and produced [docs/refactor-completion-report.md](./refactor-completion-report.md).
 - Validation: `pnpm lint`, `pnpm typecheck`, `pnpm test` (first full run hit one noisy perf threshold; `pnpm test:perf` passed and full `pnpm test` rerun passed), `pnpm test:behavior`, `pnpm test:evals`, `pnpm test:perf`, `pnpm coverage`, `pnpm build`, `pnpm test:e2e`.
 - Status: local validation passed; awaiting PR.
+
+### #398 Split semantic search engine boundaries
+
+- Branch: `refactor/issue-398-semantic-search-boundaries`
+- Files inspected: `apps/web/lib/google-services/semantic-search-engine.ts`, `tests/semantic-search-engine.test.ts`, `docs/performance.md`, `docs/GOOGLE_SERVICES.md`, `evidence/google-services-matrix.md`, `apps/web/app/layout.tsx`, `tests/root-layout.test.tsx`, `apps/web/proxy.ts`.
+- Files likely to change: split semantic search helpers under `apps/web/lib/google-services/semantic-search-*.ts`, preserve the `semantic-search-engine.ts` public API barrel/orchestrator, strengthen `tests/semantic-search-engine.test.ts`, and update this log plus final judge-readiness reporting.
+- Tests to add/update: targeted semantic search tests for warm cache, cold cache, missing API key, query provider failure, corpus provider failure fallback, cached official-source matching, and fallback ranking; then `pnpm lint`, `pnpm typecheck`, `pnpm test`, and `pnpm test:perf`.
+- Risk level: medium-low because public exports stay compatible and behavior changes only tighten fallback behavior when corpus embeddings are unavailable.
+- Expected behavior preservation: keep Gemini query embeddings and FAQ corpus cache/warmup when available, keep cached official-source matching first, keep keyword fallback without provider calls when the API key is missing, and avoid leaking provider errors.
+- Scope: split semantic search types, static corpus adaptation, Gemini embedding client, FAQ embedding cache/warmup, ranking utilities, and cached official-source matching while keeping `semantic-search-engine.ts` as the public orchestrator.
+- LOC: `semantic-search-engine.ts` reduced from 425 lines to 131 lines; extracted modules are `semantic-search-cache.ts` 94 lines, `semantic-search-official-sources.ts` 83 lines, `semantic-search-ranking.ts` 77 lines, `semantic-search-embedding-client.ts` 41 lines, `semantic-search-types.ts` 37 lines, and `semantic-search-corpus.ts` 11 lines.
+- Validation: `pnpm vitest run tests/semantic-search-engine.test.ts tests/semantic-search-route.test.ts tests/function-calling-tools.test.ts tests/performance-docs.test.ts tests/google-services-proof-doc.test.ts`, `pnpm lint` (first run found an import-only re-export cleanup; rerun passed), `pnpm typecheck`, `pnpm test`, `pnpm test:perf`.
+- Status: local validation passed; awaiting PR.
