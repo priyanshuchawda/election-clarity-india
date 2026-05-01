@@ -7,60 +7,13 @@
  * @route POST /api/semantic-search
  */
 
-import { NextResponse } from "next/server";
-
-import {
-  AssistantRouteError,
-  assertPublicApiRateLimit,
-  readBoundedJsonBody,
-  sanitizeAssistantError,
-} from "@/lib/assistant/request-guards";
-import { getValidatedRuntimeEnvironment } from "@/lib/config/runtime-env";
+import { AssistantRouteError, readBoundedJsonBody } from "@/lib/assistant/request-guards";
+import { withPublicApiRoute, withPublicOptionsRoute } from "@/lib/api/public-route";
 import { semanticSearch } from "@/lib/google-services/semantic-search-engine";
-import { logSecurityFailure } from "@/lib/security/audit";
-import { assertValidAppCheckToken } from "@/lib/security/app-check";
-import { assertAllowedOrigin } from "@/lib/security/request-origin";
-import { buildApiPreflightHeaders, buildApiResponseHeaders } from "@/lib/security/response-headers";
 
 const MAX_QUERY_LENGTH = 500;
 const DEFAULT_MAX_RESULTS = 5;
 const MAX_RESULTS_LIMIT = 10;
-
-function createRequestId() {
-  if (typeof crypto !== "undefined" && typeof crypto.randomUUID === "function") {
-    return `req-${crypto.randomUUID()}`;
-  }
-
-  return `req-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`;
-}
-
-function withRequestIdHeader(headers: HeadersInit | undefined, requestId: string) {
-  const nextHeaders = new Headers(headers);
-  nextHeaders.set("x-request-id", requestId);
-
-  return nextHeaders;
-}
-
-function buildErrorResponse(request: Request, error: unknown, requestId: string) {
-  const publicError = sanitizeAssistantError(error);
-
-  logSecurityFailure(request, error, requestId);
-
-  return NextResponse.json(
-    {
-      code: publicError.code,
-      error: publicError.message,
-      requestId,
-    },
-    {
-      status: publicError.statusCode,
-      headers: buildApiResponseHeaders(
-        request,
-        withRequestIdHeader(publicError.headers, requestId),
-      ),
-    },
-  );
-}
 
 function asString(value: unknown) {
   return typeof value === "string" ? value : "";
@@ -88,16 +41,11 @@ function parseMaxResults(value: unknown, headers: Record<string, string>) {
   return value;
 }
 
-export async function POST(request: Request) {
-  const requestId = createRequestId();
-
-  try {
-    getValidatedRuntimeEnvironment();
-    assertAllowedOrigin(request);
-    await assertValidAppCheckToken(request);
-    const rateLimitHeaders = await assertPublicApiRateLimit(request);
-
-    const body = (await readBoundedJsonBody(request)) as Record<string, unknown>;
+export const POST = withPublicApiRoute({
+  requireAppCheck: true,
+  rateLimit: "public",
+  parseBody: async (request) => (await readBoundedJsonBody(request)) as Record<string, unknown>,
+  handler: async ({ body, rateLimitHeaders }) => {
     const query = asString(body.query);
     const maxResults = parseMaxResults(body.maxResults, rateLimitHeaders);
 
@@ -123,8 +71,8 @@ export async function POST(request: Request) {
       maxResults,
     });
 
-    return NextResponse.json(
-      {
+    return {
+      body: {
         query,
         results: searchResult.results.map((r) => ({
           id: r.faq.id,
@@ -142,27 +90,9 @@ export async function POST(request: Request) {
           searchResult.method === "semantic" ? "gemini_embedding" : "local_keyword_fallback",
         fallbackUsed: searchResult.method !== "semantic",
       },
-      {
-        headers: buildApiResponseHeaders(request, withRequestIdHeader(rateLimitHeaders, requestId)),
-      },
-    );
-  } catch (error) {
-    return buildErrorResponse(request, error, requestId);
-  }
-}
+      headers: rateLimitHeaders,
+    };
+  },
+});
 
-export async function OPTIONS(request: Request) {
-  const requestId = createRequestId();
-
-  try {
-    getValidatedRuntimeEnvironment();
-    assertAllowedOrigin(request);
-
-    return new NextResponse(null, {
-      status: 204,
-      headers: withRequestIdHeader(buildApiPreflightHeaders(request), requestId),
-    });
-  } catch (error) {
-    return buildErrorResponse(request, error, requestId);
-  }
-}
+export const OPTIONS = withPublicOptionsRoute();

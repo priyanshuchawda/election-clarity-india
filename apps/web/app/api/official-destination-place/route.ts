@@ -1,12 +1,7 @@
-import { NextResponse } from "next/server";
 import { z } from "zod";
 
-import {
-  assertPublicApiRateLimit,
-  readBoundedJsonBody,
-  sanitizeAssistantError,
-} from "@/lib/assistant/request-guards";
-import { getValidatedRuntimeEnvironment } from "@/lib/config/runtime-env";
+import { readBoundedJsonBody } from "@/lib/assistant/request-guards";
+import { withPublicApiRoute, withPublicOptionsRoute } from "@/lib/api/public-route";
 import {
   getOfficialDestinationFallbackLinks,
   getOfficialGroundingDestinationOptions,
@@ -14,10 +9,6 @@ import {
   officialDestinationLookupDisclaimer,
   resolveOfficialDestinationByQuery,
 } from "@/lib/google-services/maps-places";
-import { assertValidAppCheckToken } from "@/lib/security/app-check";
-import { logSecurityFailure } from "@/lib/security/audit";
-import { assertAllowedOrigin } from "@/lib/security/request-origin";
-import { buildApiPreflightHeaders, buildApiResponseHeaders } from "@/lib/security/response-headers";
 
 const requestSchema = z
   .object({
@@ -36,52 +27,11 @@ const requestSchema = z
     path: ["recordId"],
   });
 
-function createRequestId() {
-  if (typeof crypto !== "undefined" && typeof crypto.randomUUID === "function") {
-    return `req-${crypto.randomUUID()}`;
-  }
-
-  return `req-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`;
-}
-
-function withRequestIdHeader(headers: HeadersInit | undefined, requestId: string) {
-  const nextHeaders = new Headers(headers);
-  nextHeaders.set("x-request-id", requestId);
-
-  return nextHeaders;
-}
-
-function buildErrorResponse(request: Request, error: unknown, requestId: string) {
-  const publicError = sanitizeAssistantError(error);
-
-  logSecurityFailure(request, error, requestId);
-
-  return NextResponse.json(
-    {
-      code: publicError.code,
-      error: publicError.message,
-      requestId,
-    },
-    {
-      status: publicError.statusCode,
-      headers: buildApiResponseHeaders(
-        request,
-        withRequestIdHeader(publicError.headers, requestId),
-      ),
-    },
-  );
-}
-
-export async function POST(request: Request) {
-  const requestId = createRequestId();
-
-  try {
-    getValidatedRuntimeEnvironment();
-    assertAllowedOrigin(request);
-    await assertValidAppCheckToken(request);
-    const rateLimitHeaders = await assertPublicApiRateLimit(request);
-
-    const body = requestSchema.parse(await readBoundedJsonBody(request));
+export const POST = withPublicApiRoute({
+  requireAppCheck: true,
+  rateLimit: "public",
+  parseBody: async (request) => requestSchema.parse(await readBoundedJsonBody(request)),
+  handler: async ({ body, requestId, rateLimitHeaders }) => {
     const resolution = body.recordId
       ? {
           destination: getOfficialGroundingDestinationOptions().find(
@@ -93,8 +43,10 @@ export async function POST(request: Request) {
     const destination = resolution?.destination;
 
     if (!destination) {
-      return NextResponse.json(
-        {
+      return {
+        status: 400,
+        headers: rateLimitHeaders,
+        body: {
           code: "invalid_destination",
           error: "Official destination record is not available.",
           requestId,
@@ -103,20 +55,14 @@ export async function POST(request: Request) {
           disclaimer: officialDestinationLookupDisclaimer,
           fallbackLinks: getOfficialDestinationFallbackLinks(),
         },
-        {
-          status: 400,
-          headers: buildApiResponseHeaders(
-            request,
-            withRequestIdHeader(rateLimitHeaders, requestId),
-          ),
-        },
-      );
+      };
     }
 
     const { officialSource, lookup } = await lookupOfficialDestinationPlace(destination.recordId);
 
-    return NextResponse.json(
-      {
+    return {
+      headers: rateLimitHeaders,
+      body: {
         requestId,
         provider: "google_places",
         status: lookup.status,
@@ -143,27 +89,8 @@ export async function POST(request: Request) {
         place: lookup.place,
         fallbackLinks: getOfficialDestinationFallbackLinks(),
       },
-      {
-        headers: buildApiResponseHeaders(request, withRequestIdHeader(rateLimitHeaders, requestId)),
-      },
-    );
-  } catch (error) {
-    return buildErrorResponse(request, error, requestId);
-  }
-}
+    };
+  },
+});
 
-export async function OPTIONS(request: Request) {
-  const requestId = createRequestId();
-
-  try {
-    getValidatedRuntimeEnvironment();
-    assertAllowedOrigin(request);
-
-    return new NextResponse(null, {
-      status: 204,
-      headers: withRequestIdHeader(buildApiPreflightHeaders(request), requestId),
-    });
-  } catch (error) {
-    return buildErrorResponse(request, error, requestId);
-  }
-}
+export const OPTIONS = withPublicOptionsRoute();
