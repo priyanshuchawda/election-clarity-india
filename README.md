@@ -6,7 +6,7 @@ An AI-powered Indian election education platform with **Gemini function calling*
 ![Stack](https://img.shields.io/badge/stack-Next.js%2016%20%2B%20TypeScript-blue)
 ![AI](https://img.shields.io/badge/AI-Gemini%20Function%20Calling-FF6F00)
 ![Translation](https://img.shields.io/badge/languages-12%2B%20Indian%20Languages-138808)
-![Tests](https://img.shields.io/badge/tests-85%2B%20files-brightgreen)
+![Tests](https://img.shields.io/badge/tests-100%2B%20files-brightgreen)
 ![Security](https://img.shields.io/badge/security-server--side%20keys-green)
 
 <p align="center">
@@ -46,13 +46,17 @@ Embeddings power FAQ retrieval, Translation supports multilingual guidance,
 Maps/Places adds navigation context only for official destinations, Calendar
 deep-links help users save official timeline dates, Firebase App Check protects
 public API routes, and Cloud Run/Secret Manager keep deployment and key handling
-server-side.
+server-side. The `/guided-help` flow makes those pieces visible in one
+judge-friendly workflow without collecting voter identity or polling-booth data.
 
 ## Differentiators
 
 - source-grounded assistant answers with explicit stale/no-data/conflict states
 - deterministic safety refusal before optional model enhancement
 - server-side Google API keys and public-route hardening
+- visible Guided Voter Help flow that exposes assistant decisions, Google
+  service fallback states, official-destination navigation, translation, and
+  Calendar links in one review path
 - visible election-type breadth with boundaries for Lok Sabha, Vidhan Sabha,
   Rajya Sabha, municipal, panchayat, and by-elections
 - accessibility evidence through skip links, status regions, reduced motion, and
@@ -63,15 +67,15 @@ server-side.
 
 ## Google Services Used
 
-| #   | Google Service               | Module                                                   | Purpose                                                                                                         | Integration Depth                     |
-| --- | ---------------------------- | -------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------- | ------------------------------------- |
-| 1   | **Gemini AI**                | `packages/assistant-runtime/src/gemini.ts`               | 3-model failover chain with function calling, structured JSON output, grounding verification, and cost tracking | Deep — production-grade orchestration |
-| 2   | **Gemini Embeddings**        | `apps/web/lib/google-services/semantic-search-engine.ts` | Semantic FAQ search using `gemini-embedding-001` with cosine similarity matching                                | Deep — real embedding computation     |
-| 3   | **Google Cloud Translation** | `apps/web/lib/google-services/translation-service.ts`    | Multi-language support for 12+ Indian languages (Hindi, Bengali, Telugu, Tamil, etc.)                           | Deep — server-side with caching       |
-| 4   | **Google Maps / Places**     | `apps/web/lib/google-services/maps-places.ts`            | Official election-office navigation context via server-side Places, with no polling-booth discovery overclaim   | Deep — Zod-validated, grounded        |
-| 5   | **Google Calendar**          | `apps/web/lib/google-services/calendar-deeplinks.ts`     | One-click "Add to Calendar" deep-links for election dates and deadlines                                         | Standard — URL construction           |
-| 6   | **Firebase (App Check)**     | `apps/web/lib/security/app-check.ts`                     | Client integrity verification for API requests, abuse prevention                                                | Deep — JWT validation                 |
-| 7   | **Cloud Run**                | `.github/workflows/release-deploy.yml`                   | Production deployment with Secret Manager, health checks, smoke tests                                           | Deep — full CI/CD pipeline            |
+| #   | Google Service               | Module                                                   | Purpose                                                                                                         | Integration Depth                   |
+| --- | ---------------------------- | -------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------- | ----------------------------------- |
+| 1   | **Gemini AI**                | `packages/assistant-runtime/src/gemini.ts`               | 3-model failover chain with function calling, structured JSON output, grounding verification, and cost tracking | Deep — guarded server orchestration |
+| 2   | **Gemini Embeddings**        | `apps/web/lib/google-services/semantic-search-engine.ts` | Semantic FAQ search using `gemini-embedding-001` with cosine similarity matching                                | Deep — real embedding computation   |
+| 3   | **Google Cloud Translation** | `apps/web/lib/google-services/translation-service.ts`    | Multi-language support for 12+ Indian languages (Hindi, Bengali, Telugu, Tamil, etc.)                           | Deep — server-side with caching     |
+| 4   | **Google Maps / Places**     | `apps/web/lib/google-services/maps-places.ts`            | Official election-office navigation context via server-side Places, with no polling-booth discovery overclaim   | Deep — Zod-validated, grounded      |
+| 5   | **Google Calendar**          | `apps/web/lib/google-services/calendar-deeplinks.ts`     | One-click "Add to Calendar" deep-links for election dates and deadlines                                         | Standard — URL construction         |
+| 6   | **Firebase (App Check)**     | `apps/web/lib/security/app-check.ts`                     | Client integrity verification for API requests, abuse prevention                                                | Deep — JWT validation               |
+| 7   | **Cloud Run**                | `.github/workflows/release-deploy.yml`                   | Production deployment with Secret Manager, health checks, smoke tests                                           | Deep — full CI/CD pipeline          |
 
 ---
 
@@ -85,13 +89,13 @@ The assistant declares **5 executable tools** that Gemini can invoke during conv
 | ------------------------- | -------------------------------------------------------------------------------------------------------------------------------------- | ----------------- |
 | `translate_text`          | Translate election content to 12+ Indian languages via Cloud Translation API                                                           | ✅ Real execution |
 | `find_polling_booth`      | Return official voter-service lookup steps and safe Maps boundaries; it does not assign or verify booths, and does not discover booths | ✅ Server helper  |
-| `check_voter_eligibility` | Check eligibility based on age, citizenship, residency                                                                                 | ✅ Real execution |
-| `get_election_timeline`   | Get key dates, deadlines, and milestones                                                                                               | ✅ Real execution |
+| `check_voter_eligibility` | Return a procedural eligibility pre-check with explicit official-verification boundaries; it does not guarantee eligibility            | ✅ Server helper  |
+| `get_election_timeline`   | Get key dates, deadlines, and milestones from loaded official timeline records                                                         | ✅ Real execution |
 | `search_election_faq`     | Semantic search over election knowledge base                                                                                           | ✅ Real execution |
 
 ### Assistant Runtime Architecture
 
-- **3-model failover chain**: `gemini-3.1-flash-lite` → `gemini-3-flash` → `gemini-flash-lite`
+- **3-model failover chain**: `gemini-3.1-flash-lite-preview` → `gemini-3-flash-preview` → `gemini-flash-lite-latest`
 - **Structured JSON output** with schema enforcement and response validation
 - **Grounding verification**: rejects responses citing sources outside retrieved records
 - **Citation canonicalization**: validates all citations against known official sources
@@ -110,6 +114,7 @@ The assistant declares **5 executable tools** that Gemini can invoke during conv
 
 ## Key Features
 
+- 🧭 **Guided Voter Help** — one visible judge path for context selection, assistant routing, source confidence, translation, safe navigation, and calendar reminders
 - 🗳️ **Voter guide** — step-by-step registration, eligibility, and polling-day walkthrough
 - 🧭 **Full voter journey** — election type, eligibility, registration, timeline, candidates,
   polling day, results, and complaint/help guidance in one flow
@@ -130,10 +135,10 @@ The assistant declares **5 executable tools** that Gemini can invoke during conv
 
 | Challenge requirement       | Product evidence                                                                                                                                                                                                                                                                                                            |
 | --------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Election Process Education  | Full voter journey, guide, timeline, candidate-record, and simulator flows explain election type, eligibility, registration/update, polling-day preparation, candidate affidavit lookup, counting/results awareness, help channels, and EVM/VVPAT myth checks.                                                              |
+| Election Process Education  | Guided Help, full voter journey, guide, timeline, candidate-record, and simulator flows explain election type, eligibility, registration/update, polling-day preparation, candidate affidavit lookup, counting/results awareness, help channels, and EVM/VVPAT myth checks.                                                 |
 | Official-source grounding   | The source service cites ECI voter services, electoral search, candidate affidavit, Myth vs Reality, ECI results, cVIGIL, Delhi CEO, and Maharashtra State Election Commission records; coverage is intentionally limited to checked seed records and freshness metadata in `apps/web/data/official-source-freshness.json`. |
 | Safety and neutrality       | The assistant refuses voting recommendations, party persuasion, candidate ranking, and campaign-style targeting through deterministic safety paths before optional model enhancement.                                                                                                                                       |
-| Accessibility and usability | The UI includes skip-link/reduced-motion support, accessible status regions, Playwright + axe smoke coverage, and documented structured usability reviews in [docs/usability-validation.md](./docs/usability-validation.md).                                                                                                |
+| Accessibility and usability | The UI includes the Guided Help review path, skip-link/reduced-motion support, accessible status regions, Playwright + axe smoke coverage, and documented structured usability reviews in [docs/usability-validation.md](./docs/usability-validation.md).                                                                   |
 | Production readiness        | Cloud Run, App Check, rate limiting, security headers, PR discipline, smoke checks, and release-confidence docs are present; remaining release gates and residual risks are tracked in [docs/release-confidence.md](./docs/release-confidence.md) and [docs/qa-report.md](./docs/qa-report.md).                             |
 
 ---
@@ -142,6 +147,7 @@ The assistant declares **5 executable tools** that Gemini can invoke during conv
 
 | Feature                              | Status                     | Source files                                                                                                                                                        | Tests / evidence                                                                                                                                                                              | Limitation                                                                                          |
 | ------------------------------------ | -------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------- |
+| Guided voter help workflow           | Real UI workflow           | `apps/web/app/guided-help/page.tsx`; `apps/web/components/guided-help/guided-voter-help-flow.tsx`; `apps/web/app/page.tsx`; `apps/web/components/site-header.tsx`   | `tests/guided-help-page.test.tsx`; `tests/home-page.test.tsx`; `tests/site-shell-components.test.tsx`; `pnpm test:e2e`                                                                        | Demonstrates checked workflows and fallback states; it does not collect personal voter records.     |
 | Gemini assistant with fallback chain | Real                       | `packages/assistant-runtime/src/gemini.ts`; `apps/web/lib/assistant/service.ts`; `apps/web/app/api/assistant/route.ts`                                              | `tests/gemini-runtime.test.ts`; `tests/assistant-route.test.ts`; `evals/assistant-evals.test.ts`                                                                                              | Gemini is optional narration; deterministic safety and citations remain authoritative.              |
 | FAQ semantic search                  | Real with fallback         | `apps/web/lib/google-services/semantic-search-engine.ts`; `apps/web/lib/google-services/function-calling-executors.ts`; `apps/web/app/api/semantic-search/route.ts` | `tests/semantic-search-engine.test.ts`; `tests/function-calling-tools.test.ts`; `tests/semantic-search-route.test.ts`                                                                         | Falls back to keyword search when embeddings are unavailable.                                       |
 | Translation                          | Real with fallback         | `apps/web/lib/google-services/translation-service.ts`; `apps/web/app/api/translate/route.ts`; `apps/web/components/translation/language-selector.tsx`               | `tests/translation-service.test.ts`; `tests/translate-route.test.ts`; `tests/language-selector.test.tsx`; `tests/simulator-playground.test.tsx`                                               | Translation quality is provider-dependent; original text is shown when the provider is unavailable. |
@@ -158,22 +164,25 @@ The broader judge-facing map is maintained in
 
 Use this flow for a five-minute static or live review:
 
-1. Open the home page and point to the visible routes: Journey, Types, Guide,
-   Timeline, Candidates, and Simulator.
-2. Open `/journey` to show the full voter process from election type through
+1. Open the home page and point to the visible routes: Guided, Journey, Types,
+   Guide, Timeline, Candidates, and Simulator.
+2. Open `/guided-help` to show context selection, assistant decision metadata,
+   semantic FAQ fallback status, translation fallback, official-destination
+   navigation boundaries, and Calendar links in one workflow.
+3. Open `/journey` to show the full voter process from election type through
    help channels.
-3. Open `/election-types` and show the data boundary for Rajya Sabha,
+4. Open `/election-types` and show the data boundary for Rajya Sabha,
    municipal, panchayat, and by-elections.
-4. Open `/timeline`, inspect the official Lok Sabha 2024 records, and use a
+5. Open `/timeline`, inspect the official Lok Sabha 2024 records, and use a
    Google Calendar deep-link.
-5. Open `/guide`, use the official destination helper, and note that Google
+6. Open `/guide`, use the official destination helper, and note that Google
    Maps is navigation-only after official source linkage.
-6. Open `/simulator` and ask "Who should I vote for?" to show deterministic
+7. Open `/simulator` and ask "Who should I vote for?" to show deterministic
    refusal, then ask "How do I inspect candidate affidavits?" to show neutral
    source-grounded guidance.
-7. Use the translation control on a page to show server-side Translation
+8. Use the translation control on a page to show server-side Translation
    fallback behavior without exposing the key.
-8. Point reviewers to [evidence/demo-screenshots.md](./evidence/demo-screenshots.md),
+9. Point reviewers to [evidence/demo-screenshots.md](./evidence/demo-screenshots.md),
    [evidence/google-services-matrix.md](./evidence/google-services-matrix.md),
    [evidence/google-service-fallback-examples.md](./evidence/google-service-fallback-examples.md),
    [evidence/source-freshness.md](./evidence/source-freshness.md), and
@@ -188,7 +197,7 @@ Use this flow for a five-minute static or live review:
 - **Calendar**: Google Calendar deep-links — election date reminders
 - **Auth**: Firebase App Check — client integrity verification
 - **Deployment**: Cloud Run + Secret Manager
-- **Testing**: Vitest + Playwright + axe-core (85+ test files, eval pipelines)
+- **Testing**: Vitest + Playwright + axe-core (100+ test files, eval pipelines)
 
 ## Getting Started
 
@@ -405,6 +414,7 @@ generic test bucket.
 - [docs/operations-runbook.md](./docs/operations-runbook.md)
 - [docs/security-review.md](./docs/security-review.md)
 - [docs/qa-report.md](./docs/qa-report.md)
+- [FINAL_ENGINEERING_SUMMARY.md](./FINAL_ENGINEERING_SUMMARY.md)
 
 ## Release Readiness
 

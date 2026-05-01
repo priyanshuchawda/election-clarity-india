@@ -7,6 +7,9 @@ boundaries, fallback behavior, and current limitations. Unsupported services are
 named explicitly so they are not mistaken for hidden integrations.
 Concrete degraded-state examples are documented in
 [evidence/google-service-fallback-examples.md](./google-service-fallback-examples.md).
+The visible judge workflow for reviewing these integrations is `/guided-help`,
+implemented in `apps/web/app/guided-help/page.tsx` and
+`apps/web/components/guided-help/guided-voter-help-flow.tsx`.
 
 ## Implemented Services
 
