@@ -1,12 +1,15 @@
-import { readFileSync } from "node:fs";
-import { resolve } from "node:path";
-
 import { vi } from "vitest";
 import { renderToStaticMarkup } from "react-dom/server";
 
 vi.mock("next/font/google", () => ({
   Manrope: () => ({ variable: "font-manrope" }),
   Newsreader: () => ({ variable: "font-newsreader" }),
+}));
+
+const connectionMock = vi.hoisted(() => vi.fn().mockResolvedValue(undefined));
+
+vi.mock("next/server", () => ({
+  connection: connectionMock,
 }));
 
 describe("Root layout", () => {
@@ -25,10 +28,11 @@ describe("Root layout", () => {
     expect(mainContent?.textContent).toContain("Page content");
   });
 
-  it("does not force every page into dynamic rendering", () => {
-    const layoutSource = readFileSync(resolve(__dirname, "../apps/web/app/layout.tsx"), "utf-8");
+  it("keeps rendering request-bound so strict CSP nonces reach Next scripts", async () => {
+    const { default: RootLayout } = await import("@/app/layout");
 
-    expect(layoutSource).not.toContain("next/server");
-    expect(layoutSource).not.toContain("connection(");
+    await RootLayout({ children: <div>Page content</div> });
+
+    expect(connectionMock).toHaveBeenCalled();
   });
 });

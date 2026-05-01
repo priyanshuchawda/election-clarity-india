@@ -83,8 +83,17 @@ This log tracks the autonomous judge-readiness refactor queue.
 ### #383 Remove or isolate global dynamic rendering in root layout
 
 - Branch: `refactor/issue-383-root-layout-dynamic`
-- Scope: removed root `connection()` usage from `layout.tsx`, kept CSP nonce behavior in `proxy.ts`, and added a layout regression test against reintroducing global dynamic rendering.
-- LOC: `layout.tsx` is 78 lines after removing the `next/server` import and async root layout.
+- Scope: investigated root `connection()` usage, removed it initially, and validated route output. Follow-up e2e on #384 showed strict nonce CSP blocks static page hydration without request-bound rendering, so root dynamic rendering is currently required until a hash/static-compatible CSP strategy exists.
+- LOC: `layout.tsx` was 78 lines after the initial removal.
 - Validation: `pnpm vitest run tests/root-layout.test.tsx tests/production-csp.test.ts tests/site-shell-components.test.tsx tests/home-page.test.tsx tests/health-route.test.ts`, `pnpm lint`, `pnpm typecheck`, `pnpm test` (first run timed out at 184s; rerun passed), `pnpm build`.
-- Build evidence: page routes changed from dynamic (`ƒ`) to static prerendered (`○`) while API routes remain dynamic.
+- Build evidence: initial removal made page routes static (`○`), but #384 restored request-bound rendering after CSP hydration failures.
+- PR: #394
+- Status: merged.
+
+### #384 Polish secondary large UI modules
+
+- Branch: `refactor/issue-384-secondary-ui-modules`
+- Scope: split timeline filters, rows, empty state, and utilities; split polling-location instructions, map result, official-destination lookup panel, lookup hook, and shared types. Also restored root `connection()` because strict nonce CSP blocked static page hydration.
+- LOC: `timeline-tracker.tsx` reduced from 419 lines to 150 lines; `polling-location-helper.tsx` reduced from 377 lines to 81 lines. Largest extracted modules are `official-destination-lookup-panel.tsx` 154 lines and `timeline-filter-panel.tsx` 151 lines.
+- Validation: `pnpm vitest run tests/timeline-page.test.tsx tests/polling-location-helper.test.tsx tests/guided-help-page.test.tsx tests/guide-page.test.tsx`, `pnpm vitest run tests/root-layout.test.tsx tests/production-csp.test.ts tests/timeline-page.test.tsx tests/polling-location-helper.test.tsx tests/guided-help-page.test.tsx tests/guide-page.test.tsx`, `pnpm exec playwright test e2e/core-flows.spec.ts -g "guide page generates" --workers=1`, `pnpm lint`, `pnpm typecheck`, `pnpm test`, `pnpm build`, `pnpm test:e2e`.
 - Status: local validation passed; awaiting PR.
