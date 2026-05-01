@@ -56,6 +56,23 @@ describe("Gemini Function Calling Tools", () => {
       expect(result.error).toBe("Unknown assistant tool requested.");
     });
 
+    it.each([
+      ["translate_text", { text: "hello", targetLanguage: "xx" }],
+      ["find_polling_booth", { searchType: "nearest_unverified_booth" }],
+      ["check_voter_eligibility", { age: "18" }],
+      ["get_election_timeline", { electionType: "complete_national_feed" }],
+      ["search_election_faq", { query: "", maxResults: 99 }],
+    ])("rejects invalid arguments for %s", async (toolName, args) => {
+      const result = await executeFunctionCall(toolName, args);
+
+      expect(result).toEqual({
+        toolName,
+        success: false,
+        data: null,
+        error: "Invalid assistant tool arguments.",
+      });
+    });
+
     it("exports a runtime toolset backed by the same declarations and allowlisted executor", async () => {
       expect(ASSISTANT_FUNCTION_TOOLSET.declarations).toBe(ASSISTANT_FUNCTION_DECLARATIONS);
 
@@ -90,6 +107,23 @@ describe("Gemini Function Calling Tools", () => {
       const data = result.data as { eligible: boolean; reasons: string[] };
       expect(data.eligible).toBe(false);
       expect(data.reasons.some((r: string) => r.includes("18"))).toBe(true);
+    });
+
+    it("does not guarantee eligibility when required boolean criteria are false", async () => {
+      const result = await executeFunctionCall("check_voter_eligibility", {
+        age: 25,
+        isCitizen: false,
+        hasResidencyProof: false,
+      });
+
+      expect(result.success).toBe(true);
+      expect(result.data).toMatchObject({
+        eligible: false,
+        reasons: expect.arrayContaining([
+          "Indian citizenship is required.",
+          "Proof of ordinary residence in the constituency is required.",
+        ]),
+      });
     });
 
     it("executes get_election_timeline", async () => {
@@ -136,7 +170,7 @@ describe("Gemini Function Calling Tools", () => {
     it("executes find_polling_booth as official lookup guidance without booth discovery", async () => {
       const result = await executeFunctionCall("find_polling_booth", {
         location: "Connaught Place, New Delhi",
-        searchType: "polling_booth",
+        searchType: "official_booth_lookup",
       });
       expect(result.success).toBe(true);
       const data = result.data as {

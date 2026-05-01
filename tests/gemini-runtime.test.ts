@@ -227,6 +227,83 @@ describe("gemini runtime policy", () => {
     expect(response.runtime.source).toBe("primary");
   });
 
+  it("allows grounded narration to visibly use server-side tool results", async () => {
+    const config = {
+      ...getGeminiRuntimeConfig(),
+      apiKey: "test-key",
+    };
+    const toolset: AssistantFunctionToolset = {
+      declarations: [
+        {
+          name: "search_election_faq",
+          description: "Search election FAQs.",
+          parameters: {
+            type: Type.OBJECT,
+            properties: {
+              query: { type: Type.STRING },
+            },
+            required: ["query"],
+          },
+        },
+      ],
+      execute: async (name) => ({
+        toolName: name,
+        success: true,
+        data: {
+          results: [
+            {
+              question: "How do I check my voter registration?",
+              answer: "Use the official voter-services workflow.",
+            },
+          ],
+          provider: "gemini_embedding",
+          fallbackUsed: false,
+        },
+      }),
+    };
+
+    const response = await maybeEnhanceAssistantResponse(
+      "How do I check my voter registration?",
+      baseResponse,
+      {
+        config,
+        functionToolset: toolset,
+        generateText: async (_model, _prompt, _systemInstruction, functionToolset) => {
+          const toolResult = await functionToolset?.execute("search_election_faq", {
+            query: "voter registration",
+          });
+          const toolData = toolResult?.data as
+            | {
+                results?: Array<{ question: string; answer: string }>;
+              }
+            | undefined;
+          const firstResult = toolData?.results?.[0];
+
+          return {
+            text: JSON.stringify({
+              mode: baseResponse.mode,
+              title: "Registration answer using FAQ retrieval",
+              summary: `FAQ retrieval returned: ${firstResult?.question}`,
+              steps: [
+                `Tool-derived guidance: ${firstResult?.answer} Then verify through the cited official source.`,
+              ],
+              citations: baseResponse.citations,
+              lastUpdated: baseResponse.lastUpdated,
+              safetyNotice: baseResponse.safetyNotice,
+            }),
+            usage: { promptTokenCount: 10, candidatesTokenCount: 20, totalTokenCount: 30 },
+          };
+        },
+      },
+    );
+
+    expect(response.runtime.source).toBe("primary");
+    expect(response.summary).toContain("How do I check my voter registration?");
+    expect(response.steps[0]).toContain("Tool-derived guidance");
+    expect(response.steps[0]).toContain("official voter-services workflow");
+    expect(response.citations).toEqual(baseResponse.citations);
+  });
+
   it("falls back to the secondary model when the primary fails with capacity", async () => {
     const config = {
       ...getGeminiRuntimeConfig(),

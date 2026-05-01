@@ -210,6 +210,47 @@ function publicExecutionFailure(toolName: string): FunctionCallResult {
   return publicToolFailure(toolName, `${toolName} is temporarily unavailable.`);
 }
 
+function publicInvalidArguments(toolName: string): FunctionCallResult {
+  return publicToolFailure(toolName, "Invalid assistant tool arguments.");
+}
+
+function isNonEmptyToolString(value: unknown, maxLength = 1_000): value is string {
+  return typeof value === "string" && value.trim().length > 0 && value.length <= maxLength;
+}
+
+function isOptionalToolString(value: unknown, maxLength = 120): value is string | undefined {
+  return value === undefined || (typeof value === "string" && value.length <= maxLength);
+}
+
+function isFiniteToolNumber(value: unknown): value is number {
+  return typeof value === "number" && Number.isFinite(value);
+}
+
+function isOptionalToolBoolean(value: unknown): value is boolean | undefined {
+  return value === undefined || typeof value === "boolean";
+}
+
+function isAllowedToolValue<T extends string>(value: unknown, allowed: readonly T[]): value is T {
+  return typeof value === "string" && allowed.includes(value as T);
+}
+
+const pollingSearchTypes = [
+  "official_booth_lookup",
+  "official_election_office",
+  "voter_service_portal",
+  "election_office",
+  "voter_registration_centre",
+] as const;
+
+const timelineElectionTypes = [
+  "lok_sabha",
+  "rajya_sabha",
+  "state_assembly",
+  "panchayat",
+  "municipal",
+  "general",
+] as const;
+
 /**
  * Execute a function call from Gemini's tool invocation.
  *
@@ -241,10 +282,29 @@ export async function executeFunctionCall(
 }
 
 async function executeTranslateText(args: Record<string, unknown>): Promise<FunctionCallResult> {
+  if (
+    !isNonEmptyToolString(args.text) ||
+    !isAllowedToolValue(args.targetLanguage, [
+      "hi",
+      "bn",
+      "te",
+      "mr",
+      "ta",
+      "gu",
+      "kn",
+      "ml",
+      "pa",
+      "or",
+      "ur",
+    ])
+  ) {
+    return publicInvalidArguments("translate_text");
+  }
+
   try {
     // Dynamic import to avoid circular dependencies
     const { translateText } = await import("./function-calling-executors");
-    const result = await translateText(args.text as string, args.targetLanguage as string);
+    const result = await translateText(args.text, args.targetLanguage);
     return { toolName: "translate_text", success: true, data: sanitizeToolData(result) };
   } catch (_error) {
     return publicExecutionFailure("translate_text");
@@ -252,12 +312,17 @@ async function executeTranslateText(args: Record<string, unknown>): Promise<Func
 }
 
 async function executeFindPollingBooth(args: Record<string, unknown>): Promise<FunctionCallResult> {
+  if (
+    !isNonEmptyToolString(args.location, 220) ||
+    !isOptionalToolString(args.searchType, 80) ||
+    (args.searchType !== undefined && !isAllowedToolValue(args.searchType, pollingSearchTypes))
+  ) {
+    return publicInvalidArguments("find_polling_booth");
+  }
+
   try {
     const { findPollingBooth } = await import("./function-calling-executors");
-    const result = await findPollingBooth(
-      args.location as string,
-      args.searchType as string | undefined,
-    );
+    const result = await findPollingBooth(args.location, args.searchType);
     return { toolName: "find_polling_booth", success: true, data: sanitizeToolData(result) };
   } catch (_error) {
     return publicExecutionFailure("find_polling_booth");
@@ -265,9 +330,19 @@ async function executeFindPollingBooth(args: Record<string, unknown>): Promise<F
 }
 
 async function executeCheckEligibility(args: Record<string, unknown>): Promise<FunctionCallResult> {
-  const age = args.age as number;
-  const isCitizen = (args.isCitizen as boolean) ?? true;
-  const hasResidency = (args.hasResidencyProof as boolean) ?? true;
+  if (
+    !isFiniteToolNumber(args.age) ||
+    args.age < 0 ||
+    args.age > 130 ||
+    !isOptionalToolBoolean(args.isCitizen) ||
+    !isOptionalToolBoolean(args.hasResidencyProof)
+  ) {
+    return publicInvalidArguments("check_voter_eligibility");
+  }
+
+  const age = args.age;
+  const isCitizen = args.isCitizen ?? true;
+  const hasResidency = args.hasResidencyProof ?? true;
 
   const eligible = age >= 18 && isCitizen && hasResidency;
   const reasons: string[] = [];
@@ -301,13 +376,22 @@ async function executeCheckEligibility(args: Record<string, unknown>): Promise<F
 }
 
 async function executeGetTimeline(args: Record<string, unknown>): Promise<FunctionCallResult> {
-  const electionType = (args.electionType as string) ?? "general";
+  if (
+    (args.electionType !== undefined &&
+      !isAllowedToolValue(args.electionType, timelineElectionTypes)) ||
+    !isOptionalToolString(args.state, 64) ||
+    !isOptionalToolString(args.constituency, 64)
+  ) {
+    return publicInvalidArguments("get_election_timeline");
+  }
+
+  const electionType = (args.electionType ?? "general") as (typeof timelineElectionTypes)[number];
   const electionId =
     electionType === "lok_sabha" || electionType === "general" ? "lok-sabha-2024" : undefined;
   const resolution = resolveOfficialTimelineRecords({
     electionId,
-    stateOrUt: args.state as string | undefined,
-    constituency: args.constituency as string | undefined,
+    stateOrUt: args.state,
+    constituency: args.constituency,
   });
   const selectedRecords =
     resolution.records.length > 0 ? resolution.records : resolution.fallbackRecords;
@@ -353,9 +437,20 @@ async function executeGetTimeline(args: Record<string, unknown>): Promise<Functi
 }
 
 async function executeSearchFaq(args: Record<string, unknown>): Promise<FunctionCallResult> {
+  if (
+    !isNonEmptyToolString(args.query, 500) ||
+    (args.maxResults !== undefined &&
+      (!isFiniteToolNumber(args.maxResults) ||
+        !Number.isInteger(args.maxResults) ||
+        args.maxResults < 1 ||
+        args.maxResults > 5))
+  ) {
+    return publicInvalidArguments("search_election_faq");
+  }
+
   try {
     const { searchFaq } = await import("./function-calling-executors");
-    const result = await searchFaq(args.query as string, (args.maxResults as number) ?? 3);
+    const result = await searchFaq(args.query, (args.maxResults ?? 3) as number);
     return { toolName: "search_election_faq", success: true, data: sanitizeToolData(result) };
   } catch (_error) {
     return publicExecutionFailure("search_election_faq");
