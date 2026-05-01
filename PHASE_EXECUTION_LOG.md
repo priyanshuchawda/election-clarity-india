@@ -25,3 +25,29 @@ commit hash.
 - Result: Passed. Focused assistant/eval suite, lint, typecheck, and production
   build all completed successfully.
 - Commit hash: `b8941acdad341c9268afc0b2b13242396edf98f0`
+
+## Phase 2 — Visible End-To-End Judge Workflow
+
+- Goal: Add a visible Guided Voter Help workflow that demonstrates user context
+  selection, assistant decision metadata, official citations, semantic FAQ
+  fallback metadata, translation support, safe official-destination navigation,
+  verified Google Calendar links, and accessibility-friendly controls.
+- Files touched:
+  - `PHASE_EXECUTION_LOG.md`
+  - `apps/web/app/guided-help/page.tsx`
+  - `apps/web/app/page.tsx`
+  - `apps/web/app/sitemap.ts`
+  - `apps/web/components/guided-help/guided-voter-help-flow.tsx`
+  - `apps/web/components/site-header.tsx`
+  - `tests/guided-help-page.test.tsx`
+  - `tests/home-page.test.tsx`
+  - `tests/site-shell-components.test.tsx`
+  - `tests/timeline-page.test.tsx`
+- Tests run:
+  - `pnpm vitest run tests/guided-help-page.test.tsx tests/home-page.test.tsx tests/site-shell-components.test.tsx tests/guide-page.test.tsx tests/voter-journey-page.test.tsx tests/timeline-page.test.tsx tests/language-selector.test.tsx tests/polling-location-helper.test.tsx tests/calendar-deeplinks.test.ts`
+  - `pnpm lint`
+  - `pnpm typecheck`
+  - `pnpm build`
+- Result: Passed. Focused guided workflow UI tests, lint, typecheck, and
+  production build all completed successfully.
+- Commit hash: `5186f62fddbabfe57fa40003ae83908f036336b6`
