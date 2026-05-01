@@ -1,6 +1,6 @@
 # Election Clarity India
 
-An AI-powered Indian election education platform with **Gemini function calling**, **semantic search**, **multi-language translation**, **Google Maps integration**, and **Google Calendar deep-links**. Built for process clarity, not political persuasion.
+An AI-powered Indian election education platform with **Gemini function calling**, **semantic search**, **multi-language translation**, **Google Maps/Places navigation context**, and **Google Calendar deep-links**. Built for process clarity, not political persuasion.
 
 ![Deployment](https://img.shields.io/badge/deploy-Cloud%20Run-4285F4)
 ![Stack](https://img.shields.io/badge/stack-Next.js%2016%20%2B%20TypeScript-blue)
@@ -257,6 +257,9 @@ Start from [.env.example](./.env.example). The important boundaries are:
 
 Private keys should be injected through Secret Manager or environment variables,
 not committed or exposed through `NEXT_PUBLIC_` names.
+Production rate limiting fails closed by default when Redis is missing or
+unhealthy; set `REDIS_RATE_LIMIT_REQUIRED=false` only for an intentional
+non-production or demo waiver.
 
 ### Useful Commands
 
@@ -299,10 +302,13 @@ graph TB
     end
 
     subgraph "Google Services"
-      I["Gemini API"]
-      J["Cloud Run"]
-      K["Firebase Web Services"]
-      L["Secret Manager"]
+      I["Gemini API + Embeddings"]
+      J["Cloud Translation API"]
+      K["Maps / Places API"]
+      L["Google Calendar URLs"]
+      M["Firebase Web + App Check"]
+      N["Cloud Run"]
+      O["Secret Manager"]
     end
 
     A --> B
@@ -313,9 +319,12 @@ graph TB
     E --> G
     E --> H
     F --> I
-    D -. deployed on .-> J
-    C --> K
-    F --> L
+    D --> J
+    D --> K
+    B --> L
+    C --> M
+    D -. deployed on .-> N
+    F --> O
 ```
 
 Architecture docs:
@@ -351,8 +360,10 @@ The current product security posture is intentionally explicit:
 - the Gemini API key stays on the server side
 - Cloud Run production configuration uses Secret Manager-backed injection
 - the public assistant route applies bounded JSON parsing, request-size limits,
-  optional origin allowlisting, and rate limiting
+  optional origin allowlisting, and Redis-backed production rate limiting
 - assistant responses are marked `no-store` and `nosniff`
+- nonce-based production CSP currently requires request-bound root rendering so
+  Next.js scripts receive the per-request nonce
 - refusal behavior blocks recommendation and persuasion requests
 
 Security and support references:
@@ -448,6 +459,8 @@ For a release candidate, the intended sequence is:
   official record is loaded and cited.
 - Google Places is navigation augmentation only. It cannot replace ECI or State
   Election Commission records and must not discover unofficial polling places.
+- Google Calendar support is deep-link URL construction from source-backed
+  timeline records. It is not a Google Calendar API or OAuth integration.
 - The curated official-destination list covers ECI headquarters and selected
   state CEO offices for Maharashtra, Delhi, Karnataka, Tamil Nadu, Uttar
   Pradesh, West Bengal, Kerala, Gujarat, and Rajasthan. It is not a complete

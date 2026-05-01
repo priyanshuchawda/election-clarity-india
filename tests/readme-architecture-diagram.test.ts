@@ -22,6 +22,9 @@ describe("README architecture diagram", () => {
     expect(readme).toContain('subgraph "Server"');
     expect(readme).toContain('subgraph "Google Services"');
     expect(readme).toContain('A["Next.js App Router UI"]');
-    expect(readme).toContain('J["Cloud Run"]');
+    expect(readme).toContain('I["Gemini API + Embeddings"]');
+    expect(readme).toContain('J["Cloud Translation API"]');
+    expect(readme).toContain('K["Maps / Places API"]');
+    expect(readme).toContain('N["Cloud Run"]');
   });
 });
