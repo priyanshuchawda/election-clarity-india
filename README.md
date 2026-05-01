@@ -423,7 +423,6 @@ generic test bucket.
 - [docs/operations-runbook.md](./docs/operations-runbook.md)
 - [docs/security-review.md](./docs/security-review.md)
 - [docs/qa-report.md](./docs/qa-report.md)
-- [FINAL_ENGINEERING_SUMMARY.md](./FINAL_ENGINEERING_SUMMARY.md)
 
 ## Release Readiness
 

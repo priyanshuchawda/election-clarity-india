@@ -4,7 +4,6 @@ import { resolve } from "node:path";
 const root = resolve(__dirname, "..");
 const assistantSampleTranscriptsPath = resolve(root, "evidence", "assistant-sample-transcripts.md");
 const aiJudgeEvidenceMapPath = resolve(root, "evidence", "ai-judge-evidence-map.md");
-const finalEngineeringSummaryPath = resolve(root, "FINAL_ENGINEERING_SUMMARY.md");
 
 function readCurrentEvidenceDocs() {
   return [
@@ -109,25 +108,5 @@ describe("repo evidence artifacts", () => {
 
     expect(content).toContain("not a live all-India election database");
     expect(content).toContain("never discovers polling booths");
-  });
-
-  it("keeps the final engineering summary honest and verifiable", () => {
-    expect(existsSync(finalEngineeringSummaryPath)).toBe(true);
-
-    const content = readFileSync(finalEngineeringSummaryPath, "utf8");
-
-    for (const required of [
-      "Guided Help",
-      "Implemented Google Services",
-      "Verification Snapshot",
-      "Honest Limitations",
-      "Manual Submission Checklist",
-      "92/100",
-      "not a live all-India election database",
-      "does not discover, assign, or verify a user's polling booth",
-      "pnpm test:e2e",
-    ]) {
-      expect(content).toContain(required);
-    }
   });
 });
