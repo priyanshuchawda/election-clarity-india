@@ -131,8 +131,10 @@ export async function POST(request: Request) {
           score: Math.round(r.score * 1000) / 1000,
         })),
         method: searchResult.method,
-        model: searchResult.model,
-        provider: "gemini_embedding",
+        model: searchResult.model ?? "keyword_fallback",
+        provider:
+          searchResult.method === "semantic" ? "gemini_embedding" : "local_keyword_fallback",
+        fallbackUsed: searchResult.method !== "semantic",
       },
       {
         headers: buildApiResponseHeaders(request, withRequestIdHeader(rateLimitHeaders, requestId)),

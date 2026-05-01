@@ -57,7 +57,9 @@ describe("semantic search route security", () => {
     expect(payload).toMatchObject({
       query: "How do I register to vote?",
       method: "keyword",
-      provider: "gemini_embedding",
+      model: "keyword_fallback",
+      provider: "local_keyword_fallback",
+      fallbackUsed: true,
     });
     expect(payload.results.length).toBeGreaterThan(0);
     expect(JSON.stringify(payload)).not.toContain("GEMINI_API_KEY");
