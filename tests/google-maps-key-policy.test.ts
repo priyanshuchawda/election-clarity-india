@@ -36,4 +36,21 @@ describe("Google Maps key policy", () => {
       expect(doc).toContain("google-maps-key-policy.md");
     }
   });
+
+  it("keeps the production-secret inventory aligned with server-only provider keys", () => {
+    for (const envName of [
+      "GEMINI_API_KEY",
+      "GOOGLE_TRANSLATION_API_KEY",
+      "GOOGLE_MAPS_API_KEY",
+      "GOOGLE_PLACES_API_KEY",
+      "REDIS_REST_URL",
+      "REDIS_REST_TOKEN",
+      "REDIS_RATE_LIMIT_REQUIRED",
+      "GEMINI_API_KEY_SECRET_NAME",
+      "GOOGLE_MAPS_API_KEY_SECRET_NAME",
+      "REDIS_REST_TOKEN_SECRET_NAME",
+    ]) {
+      expect(productionSecretsDoc).toContain(envName);
+    }
+  });
 });
