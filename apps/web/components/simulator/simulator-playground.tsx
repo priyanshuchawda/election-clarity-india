@@ -131,10 +131,7 @@ function getPlaygroundSessionView(sessionState: ReturnType<typeof getSimulatorSe
   return {
     currentSession,
     result: latestEntry?.response ?? null,
-    draftQuestion:
-      currentSession.draftQuestion.trim().length > 0
-        ? currentSession.draftQuestion
-        : sampleQuestions[0],
+    draftQuestion: currentSession.draftQuestion,
     reversedEntries: [...currentSession.entries].reverse(),
   };
 }

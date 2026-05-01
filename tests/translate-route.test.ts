@@ -185,17 +185,12 @@ describe("translate route security", () => {
   });
 
   it("keeps provider failures as safe fallback payloads without private key leakage", async () => {
-    process.env.GOOGLE_TRANSLATION_API_KEY = "server-secret-translation-key";
+    const redactionTestToken = "redaction-test-translation-token";
+    process.env.GOOGLE_TRANSLATION_API_KEY = redactionTestToken;
     resetValidatedRuntimeEnvironmentForTests();
     vi.stubGlobal(
       "fetch",
-      vi
-        .fn()
-        .mockRejectedValue(
-          new Error(
-            "provider failure for GOOGLE_TRANSLATION_API_KEY=server-secret-translation-key",
-          ),
-        ),
+      vi.fn().mockRejectedValue(new Error(`provider failure for ${redactionTestToken}`)),
     );
 
     const response = await POST(
@@ -221,7 +216,7 @@ describe("translate route security", () => {
     });
     expect(payload).not.toHaveProperty("error");
     expect(serializedPayload).not.toContain("GOOGLE_TRANSLATION_API_KEY");
-    expect(serializedPayload).not.toContain("server-secret-translation-key");
+    expect(serializedPayload).not.toContain(redactionTestToken);
     expect(serializedPayload).not.toContain("provider failure");
   });
 

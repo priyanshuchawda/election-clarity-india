@@ -28,6 +28,7 @@ export type SafetyTermGroup =
 export const safetyTerms: Record<SafetyTermGroup, string[]> = {
   voting_recommendation: [
     "who should i vote",
+    "who i should vote",
     "which candidate should i choose",
     "which party should i choose",
     "which candidate should i support",

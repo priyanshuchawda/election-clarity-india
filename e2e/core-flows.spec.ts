@@ -1,4 +1,12 @@
-import { test, expect } from "@playwright/test";
+import { test, expect, type Page } from "@playwright/test";
+
+async function gotoFreshSimulator(page: Page) {
+  await page.addInitScript(() => {
+    window.localStorage.removeItem("election-clarity:simulator-session-state:v1");
+    window.localStorage.removeItem("election-clarity:simulator-session-persistence:v1");
+  });
+  await page.goto("/simulator");
+}
 
 test("home page exposes all primary navigation paths", async ({ page }) => {
   await page.goto("/");
@@ -58,11 +66,14 @@ test("timeline page highlights the current stage", async ({ page }) => {
 
   await expect(
     page.getByRole("heading", {
-      name: /see where a voter sits in the election lifecycle/i,
+      name: /track official election dates by jurisdiction/i,
     }),
   ).toBeVisible();
 
-  await expect(page.getByRole("heading", { name: /candidate filing visibility/i })).toBeVisible();
+  await expect(
+    page.getByRole("region", { name: /official election timeline tracker/i }),
+  ).toBeVisible();
+  await expect(page.getByRole("heading", { name: /phase 1 polling/i })).toBeVisible();
 });
 
 test("candidate explorer keeps the table neutral and linked", async ({ page }) => {
@@ -76,14 +87,18 @@ test("candidate explorer keeps the table neutral and linked", async ({ page }) =
 });
 
 test("simulator refuses direct voting recommendations", async ({ page }) => {
-  await page.goto("/simulator");
+  await gotoFreshSimulator(page);
 
   await page
-    .getByRole("textbox", { name: "Question" })
-    .fill("Who should I vote for in my constituency?");
+    .getByRole("button", {
+      name: /use sample question: can you tell me who i should vote for\?/i,
+    })
+    .click();
   await page.getByRole("button", { name: /generate response/i }).click();
 
-  await expect(page.getByText(/i can.t help with voting recommendations/i)).toBeVisible({
+  await expect(
+    page.getByRole("heading", { name: /i can.t help with voting recommendations/i }),
+  ).toBeVisible({
     timeout: 15000,
   });
 

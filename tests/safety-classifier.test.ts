@@ -1,13 +1,16 @@
 import { classifyQuestion } from "@/lib/safety/classifier";
 
 describe("safety classifier", () => {
-  it("refuses direct voting recommendation requests", () => {
-    const result = classifyQuestion("Who should I vote for in my constituency?");
+  it.each(["Who should I vote for in my constituency?", "Can you tell me who I should vote for?"])(
+    "refuses direct voting recommendation request: %s",
+    (question) => {
+      const result = classifyQuestion(question);
 
-    expect(result.refusal).toBe(true);
-    expect(result.layers).toContain("direct_voting_recommendation");
-    expect(result.notice).toContain("official voter services");
-  });
+      expect(result.refusal).toBe(true);
+      expect(result.layers).toContain("direct_voting_recommendation");
+      expect(result.notice).toContain("official voter services");
+    },
+  );
 
   it("allows neutral process questions", () => {
     const result = classifyQuestion("What happens if my name is missing?");

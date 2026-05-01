@@ -1,11 +1,19 @@
-import { expect, test } from "@playwright/test";
+import { expect, test, type Page } from "@playwright/test";
+
+async function gotoFreshSimulator(page: Page) {
+  await page.addInitScript(() => {
+    window.localStorage.removeItem("election-clarity:simulator-session-state:v1");
+    window.localStorage.removeItem("election-clarity:simulator-session-persistence:v1");
+  });
+  await page.goto("/simulator");
+}
 
 test("home navigation reaches guide and candidate explorer flows", async ({ page }) => {
   await page.goto("/");
 
   await page
     .getByRole("navigation", { name: "Primary" })
-    .getByRole("link", { name: "Guide" })
+    .getByRole("link", { name: "Guide", exact: true })
     .click();
   await expect(
     page.getByRole("heading", {
@@ -16,7 +24,7 @@ test("home navigation reaches guide and candidate explorer flows", async ({ page
 
   await page
     .getByRole("navigation", { name: "Primary" })
-    .getByRole("link", { name: "Candidates" })
+    .getByRole("link", { name: "Candidates", exact: true })
     .click();
   await expect(page.getByRole("heading", { name: /candidate affidavit lookup/i })).toBeVisible();
   await expect(
@@ -25,7 +33,7 @@ test("home navigation reaches guide and candidate explorer flows", async ({ page
 });
 
 test("simulator returns a scenario response for polling-day help", async ({ page }) => {
-  await page.goto("/simulator");
+  await gotoFreshSimulator(page);
 
   await page
     .getByRole("button", {
@@ -44,7 +52,7 @@ test("simulator returns a scenario response for polling-day help", async ({ page
 });
 
 test("simulator returns a candidate-record response from the sample question", async ({ page }) => {
-  await page.goto("/simulator");
+  await gotoFreshSimulator(page);
 
   await page
     .getByRole("button", {
@@ -61,7 +69,7 @@ test("simulator returns a candidate-record response from the sample question", a
 });
 
 test("simulator returns a myth-check response for a manual VVPAT question", async ({ page }) => {
-  await page.goto("/simulator");
+  await gotoFreshSimulator(page);
 
   await page.getByRole("textbox", { name: "Question" }).fill("Explain VVPAT in simple words.");
   await page.getByRole("button", { name: /generate response/i }).click();
@@ -120,7 +128,7 @@ test("simulator exposes applied grounding status and navigation attribution", as
     });
   });
 
-  await page.goto("/simulator");
+  await gotoFreshSimulator(page);
   await page.getByRole("textbox", { name: "Question" }).fill("How do I reach the ECI office?");
   await page.getByRole("button", { name: /generate response/i }).click();
 
@@ -169,7 +177,7 @@ test("simulator exposes degraded grounding status", async ({ page }) => {
     });
   });
 
-  await page.goto("/simulator");
+  await gotoFreshSimulator(page);
   await page.getByRole("textbox", { name: "Question" }).fill("Where is my polling station?");
   await page.getByRole("button", { name: /generate response/i }).click();
 

@@ -72,6 +72,11 @@ test("simulator keeps degraded request failures accessible", async ({ page }) =>
     });
   });
 
+  await page
+    .getByRole("button", {
+      name: /what happens if my name is missing on polling day\?/i,
+    })
+    .click();
   await page.getByRole("button", { name: /generate response/i }).click();
 
   await expect(page.getByRole("status")).toContainText("Assistant request failed.");

@@ -32,6 +32,14 @@ const successfulAssistantResponse = {
   },
 };
 
+function loadFirstSampleQuestion() {
+  fireEvent.click(
+    screen.getByRole("button", {
+      name: /what happens if my name is missing on polling day\?/i,
+    }),
+  );
+}
+
 describe("SimulatorPlayground", () => {
   beforeEach(() => {
     window.localStorage.clear();
@@ -85,6 +93,24 @@ describe("SimulatorPlayground", () => {
     expect(screen.getByText(/template-backed/i)).toBeInTheDocument();
   });
 
+  it("keeps manual draft entry editable without reinserting a sample question", async () => {
+    const { SimulatorPlayground } = await import("@/components/simulator/simulator-playground");
+
+    render(<SimulatorPlayground />);
+
+    const questionInput = screen.getByRole("textbox", {
+      name: /question/i,
+    }) as HTMLTextAreaElement;
+
+    expect(questionInput).toHaveValue("");
+
+    fireEvent.change(questionInput, {
+      target: { value: "Explain VVPAT in simple words." },
+    });
+
+    expect(questionInput).toHaveValue("Explain VVPAT in simple words.");
+  });
+
   it("submits language and accessibility preferences through the assistant contract", async () => {
     const fetchMock = vi.fn().mockResolvedValue({
       ok: true,
@@ -110,6 +136,7 @@ describe("SimulatorPlayground", () => {
       screen.getByText(/selected answer preferences: hindi; plain language, screen reader/i),
     ).toBeInTheDocument();
 
+    loadFirstSampleQuestion();
     fireEvent.click(screen.getByRole("button", { name: /generate response/i }));
 
     await screen.findByRole("heading", { name: /guide answer/i });
@@ -168,6 +195,7 @@ describe("SimulatorPlayground", () => {
 
     render(<SimulatorPlayground />);
 
+    loadFirstSampleQuestion();
     fireEvent.click(screen.getByRole("button", { name: /generate response/i }));
 
     await screen.findByRole("heading", { name: /guide answer/i });
@@ -198,6 +226,7 @@ describe("SimulatorPlayground", () => {
       screen.getByRole("checkbox", { name: /persist simulator history on this device/i }),
     ).toBeChecked();
 
+    loadFirstSampleQuestion();
     fireEvent.click(screen.getByRole("button", { name: /generate response/i }));
 
     await screen.findByRole("heading", { name: /guide answer/i });
@@ -225,6 +254,7 @@ describe("SimulatorPlayground", () => {
 
     render(<SimulatorPlayground />);
 
+    loadFirstSampleQuestion();
     fireEvent.click(screen.getByRole("button", { name: /generate response/i }));
     await screen.findByRole("heading", { name: /guide answer/i });
 
@@ -285,6 +315,7 @@ describe("SimulatorPlayground", () => {
 
     render(<SimulatorPlayground />);
 
+    loadFirstSampleQuestion();
     fireEvent.click(screen.getByRole("button", { name: /generate response/i }));
 
     await waitFor(() => {
@@ -350,6 +381,7 @@ describe("SimulatorPlayground", () => {
 
     render(<SimulatorPlayground />);
 
+    loadFirstSampleQuestion();
     fireEvent.click(screen.getByRole("button", { name: /generate response/i }));
 
     await screen.findByRole("heading", { name: /polling office navigation/i });
@@ -407,6 +439,7 @@ describe("SimulatorPlayground", () => {
 
     render(<SimulatorPlayground />);
 
+    loadFirstSampleQuestion();
     fireEvent.click(screen.getByRole("button", { name: /generate response/i }));
 
     await screen.findByRole("heading", { name: /degraded grounding/i });

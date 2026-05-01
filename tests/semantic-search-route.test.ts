@@ -182,15 +182,14 @@ describe("semantic search route security", () => {
   });
 
   it("sanitizes provider failures without leaking internals or private keys", async () => {
-    process.env.GEMINI_API_KEY = "server-secret-gemini-key";
+    const redactionTestToken = "redaction-test-gemini-token";
+    process.env.GEMINI_API_KEY = redactionTestToken;
     resetValidatedRuntimeEnvironmentForTests();
     await vi.resetModules();
     vi.doMock("@/lib/google-services/semantic-search-engine", () => ({
       semanticSearch: vi
         .fn()
-        .mockRejectedValue(
-          new Error("embedding provider failed with GEMINI_API_KEY=server-secret-gemini-key"),
-        ),
+        .mockRejectedValue(new Error(`embedding provider failed with ${redactionTestToken}`)),
     }));
 
     const { POST: mockedPost } = await import("@/app/api/semantic-search/route");
@@ -211,7 +210,7 @@ describe("semantic search route security", () => {
       error: "Unable to process request right now.",
     });
     expect(serializedPayload).not.toContain("GEMINI_API_KEY");
-    expect(serializedPayload).not.toContain("server-secret-gemini-key");
+    expect(serializedPayload).not.toContain(redactionTestToken);
     expect(serializedPayload).not.toContain("embedding provider failed");
 
     vi.doUnmock("@/lib/google-services/semantic-search-engine");
