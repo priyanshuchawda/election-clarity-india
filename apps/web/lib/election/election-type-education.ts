@@ -94,7 +94,7 @@ export const electionTypeEducationRecords: ElectionTypeEducation[] = [
       "Use voter-service and affidavit sources for registration and candidate-record context.",
     ],
     dataBoundary:
-      "The app explains the Vidhan Sabha process but does not currently load live state assembly schedules for every state or candidate list.",
+      "The app includes selected official 2024 Assembly schedule samples for Andhra Pradesh, Arunachal Pradesh, Odisha, and Sikkim. It does not claim live schedules for every state or candidate list.",
     assistantSafePrompt:
       "Explain how Vidhan Sabha elections work and tell me what local facts you cannot verify from the loaded data.",
     citations: [eciCitation, votersPortalCitation, affidavitCitation],

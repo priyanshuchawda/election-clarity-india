@@ -53,6 +53,79 @@ describe("official timeline records", () => {
     expect(resolution.message).toContain("No verified timeline record is loaded for Goa");
   });
 
+  it("includes selected official state assembly schedule samples across jurisdictions", () => {
+    const stateRecords = officialTimelineRecords.filter(
+      (record) => record.electionLevel === "state" && record.electionId.endsWith("assembly-2024"),
+    );
+    const states = new Set(stateRecords.map((record) => record.stateOrUt));
+
+    expect(states).toEqual(new Set(["Andhra Pradesh", "Arunachal Pradesh", "Odisha", "Sikkim"]));
+    expect(stateRecords).toHaveLength(10);
+
+    for (const record of stateRecords) {
+      expect(record.sourceUrl).toMatch(/^https:\/\/(elections24|results)\.eci\.gov\.in\//);
+      expect(record.lastVerifiedAt).toBe("2026-05-01");
+      expect(record.freshnessStatus).toBe("verified");
+      expect(record.summary).not.toMatch(/complete india|all-india|nationwide/i);
+    }
+  });
+
+  it("resolves Andhra Pradesh Assembly polling and counting records", () => {
+    const resolution = resolveOfficialTimelineRecords({
+      electionId: "andhra-pradesh-assembly-2024",
+      stateOrUt: "Andhra Pradesh",
+    });
+
+    expect(resolution.status).toBe("matched");
+    expect(resolution.records.map((record) => record.id)).toEqual([
+      "ap-assembly-2024-polling",
+      "ap-assembly-2024-counting",
+    ]);
+    expect(resolution.records.map((record) => record.dateLabel)).toEqual([
+      "13 May 2024",
+      "4 June 2024",
+    ]);
+  });
+
+  it("resolves revised Arunachal Pradesh and Sikkim Assembly counting dates", () => {
+    const arunachal = resolveOfficialTimelineRecords({
+      electionId: "arunachal-pradesh-assembly-2024",
+      stateOrUt: "Arunachal Pradesh",
+    });
+    const sikkim = resolveOfficialTimelineRecords({
+      electionId: "sikkim-assembly-2024",
+      stateOrUt: "Sikkim",
+    });
+
+    expect(arunachal.records.find((record) => record.phaseCode === "counting")?.dateLabel).toBe(
+      "2 June 2024",
+    );
+    expect(sikkim.records.find((record) => record.phaseCode === "counting")?.dateLabel).toBe(
+      "2 June 2024",
+    );
+  });
+
+  it("resolves Odisha Assembly as four official polling phases", () => {
+    const resolution = resolveOfficialTimelineRecords({
+      electionId: "odisha-assembly-2024",
+      stateOrUt: "Odisha",
+    });
+
+    expect(resolution.status).toBe("matched");
+    expect(resolution.records.map((record) => record.id)).toEqual([
+      "odisha-assembly-2024-phase-1",
+      "odisha-assembly-2024-phase-2",
+      "odisha-assembly-2024-phase-3",
+      "odisha-assembly-2024-phase-4",
+    ]);
+    expect(resolution.records.map((record) => record.dateLabel)).toEqual([
+      "13 May 2024",
+      "20 May 2024",
+      "25 May 2024",
+      "1 June 2024",
+    ]);
+  });
+
   it("surfaces stale source freshness in matched records", () => {
     const staleRecords: OfficialTimelineRecord[] = [
       {

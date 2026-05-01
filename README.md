@@ -419,8 +419,9 @@ For a release candidate, the intended sequence is:
 ## Assumptions And Limitations
 
 - The loaded official dataset is intentionally limited. It includes checked ECI
-  service links, Lok Sabha 2024 schedule/result examples, and selected Varanasi
-  records; it is not a live all-India election database.
+  service links, Lok Sabha 2024 schedule/result examples, selected 2024 Assembly
+  schedule samples for Andhra Pradesh, Arunachal Pradesh, Odisha, and Sikkim,
+  and selected Varanasi records; it is not a live all-India election database.
 - The app does not know a user's official voter status, assigned polling booth,
   current candidate list, ward reservation, or local body schedule unless an
   official record is loaded and cited.

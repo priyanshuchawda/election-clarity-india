@@ -26,6 +26,7 @@ export interface OfficialTimelineResolution {
 const lokSabha2024ScheduleUrl = "https://elections24.eci.gov.in/docs/press-note-no-23.pdf";
 const lokSabha2024ResultsUrl = "https://results.eci.gov.in/PcResultGenJune2024/index.htm";
 const verifiedAt = "2026-04-29";
+const stateAssemblyVerifiedAt = "2026-05-01";
 
 const lokSabhaSource = {
   sourceLabel: "ECI Press Note 23, General Elections 2024",
@@ -41,6 +42,42 @@ const lokSabhaResultSource = {
   lastVerifiedAt: verifiedAt,
   freshnessStatus: "verified" as const,
   freshnessReason: "Verified from the official ECI parliamentary result publication.",
+};
+
+const andhraAssemblySource = {
+  sourceLabel: "ECI Andhra Pradesh Assembly Election 2024 schedule",
+  sourceUrl: "https://elections24.eci.gov.in/election-details-andhra.html",
+  lastVerifiedAt: stateAssemblyVerifiedAt,
+  freshnessStatus: "verified" as const,
+  freshnessReason:
+    "Verified from the ECI General Election 2024 microsite for Andhra Pradesh Legislative Assembly schedule.",
+};
+
+const arunachalAssemblySource = {
+  sourceLabel: "ECI Arunachal Pradesh Assembly Election 2024 schedule",
+  sourceUrl: "https://elections24.eci.gov.in/election-details-arunachal.html",
+  lastVerifiedAt: stateAssemblyVerifiedAt,
+  freshnessStatus: "verified" as const,
+  freshnessReason:
+    "Verified from the ECI General Election 2024 microsite for Arunachal Pradesh Legislative Assembly schedule, including revised counting date.",
+};
+
+const sikkimAssemblySource = {
+  sourceLabel: "ECI Sikkim Assembly Election 2024 schedule",
+  sourceUrl: "https://elections24.eci.gov.in/election-details-sikkim.html",
+  lastVerifiedAt: stateAssemblyVerifiedAt,
+  freshnessStatus: "verified" as const,
+  freshnessReason:
+    "Verified from the ECI General Election 2024 microsite for Sikkim Legislative Assembly schedule, including revised counting date.",
+};
+
+const odishaAssemblySource = {
+  sourceLabel: "ECI Odisha Assembly Election 2024 schedule",
+  sourceUrl: "https://elections24.eci.gov.in/election-details-odisa.html",
+  lastVerifiedAt: stateAssemblyVerifiedAt,
+  freshnessStatus: "verified" as const,
+  freshnessReason:
+    "Verified from the ECI General Election 2024 microsite for Odisha Legislative Assembly phase schedule.",
 };
 
 export const officialTimelineRecords: OfficialTimelineRecord[] = [
@@ -205,6 +242,146 @@ export const officialTimelineRecords: OfficialTimelineRecord[] = [
     summary:
       "The parliamentary result record for Varanasi was published in the ECI results system.",
     ...lokSabhaResultSource,
+  },
+  {
+    id: "ap-assembly-2024-polling",
+    electionId: "andhra-pradesh-assembly-2024",
+    electionName: "General Election to Legislative Assembly of Andhra Pradesh 2024",
+    electionLevel: "state",
+    stateOrUt: "Andhra Pradesh",
+    phaseCode: "polling",
+    phaseName: "Andhra Pradesh assembly polling",
+    dateLabel: "13 May 2024",
+    startDate: "2024-05-13",
+    status: "completed",
+    summary: "All 175 Andhra Pradesh Assembly constituencies voted in one phase.",
+    ...andhraAssemblySource,
+  },
+  {
+    id: "ap-assembly-2024-counting",
+    electionId: "andhra-pradesh-assembly-2024",
+    electionName: "General Election to Legislative Assembly of Andhra Pradesh 2024",
+    electionLevel: "state",
+    stateOrUt: "Andhra Pradesh",
+    phaseCode: "counting",
+    phaseName: "Andhra Pradesh assembly counting",
+    dateLabel: "4 June 2024",
+    startDate: "2024-06-04",
+    status: "completed",
+    summary: "Counting date listed by ECI for the Andhra Pradesh Assembly election.",
+    ...andhraAssemblySource,
+  },
+  {
+    id: "arunachal-assembly-2024-polling",
+    electionId: "arunachal-pradesh-assembly-2024",
+    electionName: "General Election to Legislative Assembly of Arunachal Pradesh 2024",
+    electionLevel: "state",
+    stateOrUt: "Arunachal Pradesh",
+    phaseCode: "polling",
+    phaseName: "Arunachal Pradesh assembly polling",
+    dateLabel: "19 April 2024",
+    startDate: "2024-04-19",
+    status: "completed",
+    summary: "All 60 Arunachal Pradesh Assembly constituencies voted in one phase.",
+    ...arunachalAssemblySource,
+  },
+  {
+    id: "arunachal-assembly-2024-counting",
+    electionId: "arunachal-pradesh-assembly-2024",
+    electionName: "General Election to Legislative Assembly of Arunachal Pradesh 2024",
+    electionLevel: "state",
+    stateOrUt: "Arunachal Pradesh",
+    phaseCode: "counting",
+    phaseName: "Arunachal Pradesh assembly counting",
+    dateLabel: "2 June 2024",
+    startDate: "2024-06-02",
+    status: "completed",
+    summary: "ECI revised the Assembly counting date for Arunachal Pradesh to 2 June 2024.",
+    ...arunachalAssemblySource,
+  },
+  {
+    id: "sikkim-assembly-2024-polling",
+    electionId: "sikkim-assembly-2024",
+    electionName: "General Election to Legislative Assembly of Sikkim 2024",
+    electionLevel: "state",
+    stateOrUt: "Sikkim",
+    phaseCode: "polling",
+    phaseName: "Sikkim assembly polling",
+    dateLabel: "19 April 2024",
+    startDate: "2024-04-19",
+    status: "completed",
+    summary: "All 32 Sikkim Assembly constituencies voted in one phase.",
+    ...sikkimAssemblySource,
+  },
+  {
+    id: "sikkim-assembly-2024-counting",
+    electionId: "sikkim-assembly-2024",
+    electionName: "General Election to Legislative Assembly of Sikkim 2024",
+    electionLevel: "state",
+    stateOrUt: "Sikkim",
+    phaseCode: "counting",
+    phaseName: "Sikkim assembly counting",
+    dateLabel: "2 June 2024",
+    startDate: "2024-06-02",
+    status: "completed",
+    summary: "ECI revised the Assembly counting date for Sikkim to 2 June 2024.",
+    ...sikkimAssemblySource,
+  },
+  {
+    id: "odisha-assembly-2024-phase-1",
+    electionId: "odisha-assembly-2024",
+    electionName: "General Election to Legislative Assembly of Odisha 2024",
+    electionLevel: "state",
+    stateOrUt: "Odisha",
+    phaseCode: "polling",
+    phaseName: "Odisha assembly phase 1 polling",
+    dateLabel: "13 May 2024",
+    startDate: "2024-05-13",
+    status: "completed",
+    summary: "First Odisha Assembly polling phase covering 28 Assembly constituencies.",
+    ...odishaAssemblySource,
+  },
+  {
+    id: "odisha-assembly-2024-phase-2",
+    electionId: "odisha-assembly-2024",
+    electionName: "General Election to Legislative Assembly of Odisha 2024",
+    electionLevel: "state",
+    stateOrUt: "Odisha",
+    phaseCode: "polling",
+    phaseName: "Odisha assembly phase 2 polling",
+    dateLabel: "20 May 2024",
+    startDate: "2024-05-20",
+    status: "completed",
+    summary: "Second Odisha Assembly polling phase covering 35 Assembly constituencies.",
+    ...odishaAssemblySource,
+  },
+  {
+    id: "odisha-assembly-2024-phase-3",
+    electionId: "odisha-assembly-2024",
+    electionName: "General Election to Legislative Assembly of Odisha 2024",
+    electionLevel: "state",
+    stateOrUt: "Odisha",
+    phaseCode: "polling",
+    phaseName: "Odisha assembly phase 3 polling",
+    dateLabel: "25 May 2024",
+    startDate: "2024-05-25",
+    status: "completed",
+    summary: "Third Odisha Assembly polling phase covering 42 Assembly constituencies.",
+    ...odishaAssemblySource,
+  },
+  {
+    id: "odisha-assembly-2024-phase-4",
+    electionId: "odisha-assembly-2024",
+    electionName: "General Election to Legislative Assembly of Odisha 2024",
+    electionLevel: "state",
+    stateOrUt: "Odisha",
+    phaseCode: "polling",
+    phaseName: "Odisha assembly phase 4 polling",
+    dateLabel: "1 June 2024",
+    startDate: "2024-06-01",
+    status: "completed",
+    summary: "Fourth Odisha Assembly polling phase covering 42 Assembly constituencies.",
+    ...odishaAssemblySource,
   },
 ];
 
