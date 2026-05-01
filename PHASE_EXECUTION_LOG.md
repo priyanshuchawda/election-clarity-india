@@ -126,3 +126,26 @@ commit hash.
   deployment secret mappings, docs examples, and tests that assert no
   redaction-test token leaks.
 - Commit hash: `8a2cbf205d89d6747913353eb5b624d7c58fb1c9`
+
+## Phase 6 — Final Docs And Judge Evidence Alignment
+
+- Goal: Make README, Google-services evidence, repository evidence maps, and a
+  final engineering summary clear, honest, and directly tied to implementation
+  and tests for static or AI judging.
+- Files touched:
+  - `FINAL_ENGINEERING_SUMMARY.md`
+  - `PHASE_EXECUTION_LOG.md`
+  - `README.md`
+  - `evidence/ai-judge-evidence-map.md`
+  - `evidence/google-services-matrix.md`
+  - `tests/repo-evidence-artifacts.test.ts`
+- Tests run:
+  - `pnpm vitest run tests/readme-expansion.test.ts tests/google-services-proof-doc.test.ts tests/repo-evidence-artifacts.test.ts tests/docs-local-links.test.ts tests/google-service-fallback-examples.test.ts`
+  - `pnpm lint`
+  - `pnpm typecheck`
+  - `pnpm build`
+- Result: Passed. README now points judges to `/guided-help`, current test
+  counts, precise model names, and tighter eligibility/navigation wording.
+  Evidence docs now map the visible guided workflow and final summary to code,
+  tests, fallback behavior, and limitations.
+- Commit hash: `fcfb0804204bc7b9bf5402452f72f404e5d83d07`
