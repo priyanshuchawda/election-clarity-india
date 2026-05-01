@@ -28,6 +28,33 @@ describe("assistant deterministic decision engine", () => {
     expect(decision.steps.length).toBeGreaterThan(0);
   });
 
+  it("routes first-time voter help to eligibility and registration steps", () => {
+    const decision = buildDeterministicAssistantDecision({
+      contractVersion: "2",
+      question: "I am a first-time voter. What should I do first?",
+      intent: "general",
+    });
+
+    expect(decision.kind).toBe("eligibility_steps");
+    expect(decision.mode).toBe("guide");
+    expect(decision.title).toMatch(/eligibility|roll-check/i);
+    expect(decision.citations.map((citation) => citation.url)).toEqual(
+      expect.arrayContaining(["https://voters.eci.gov.in/"]),
+    );
+  });
+
+  it("routes voter registration help to official voter-service guidance", () => {
+    const decision = buildDeterministicAssistantDecision({
+      contractVersion: "2",
+      question: "How do I register as a voter and check the voter list?",
+      intent: "guide",
+    });
+
+    expect(decision.kind).toBe("eligibility_steps");
+    expect(decision.mode).toBe("guide");
+    expect(decision.steps.join(" ")).toMatch(/Electoral Search|Voters' Services Portal/i);
+  });
+
   it("routes polling-day problem questions to deterministic procedural flow", () => {
     const decision = buildDeterministicAssistantDecision({
       contractVersion: "1",
@@ -133,6 +160,38 @@ describe("assistant deterministic decision engine", () => {
     expect(decision.mode).toBe("scenario");
     expect(decision.title).toContain("jurisdiction");
     expect(decision.steps[0]).toContain("state or UT and constituency");
+  });
+
+  it("routes election office location help to the procedural location path", () => {
+    const decision = buildDeterministicAssistantDecision({
+      contractVersion: "2",
+      question: "Where is the election office for voter help in Maharashtra?",
+      intent: "scenario",
+      timelineContext: {
+        stateOrUt: "Maharashtra",
+        constituency: "Pune",
+      },
+    });
+
+    expect(decision.kind).toBe("procedural_flow");
+    expect(decision.mode).toBe("scenario");
+    expect(decision.sourceConfidence.status).toBe("fresh");
+  });
+
+  it("routes deadline and election timeline help to timeline records", () => {
+    const decision = buildDeterministicAssistantDecision({
+      contractVersion: "2",
+      question: "What are the election deadline and result dates for Varanasi?",
+      intent: "timeline",
+      timelineContext: {
+        stateOrUt: "Uttar Pradesh",
+        constituency: "Varanasi",
+      },
+    });
+
+    expect(decision.kind).toBe("timeline");
+    expect(decision.mode).toBe("timeline");
+    expect(decision.steps.join(" ")).toContain("Varanasi");
   });
 
   it("routes misspelled candidate questions with fuzzy semantic matching", () => {

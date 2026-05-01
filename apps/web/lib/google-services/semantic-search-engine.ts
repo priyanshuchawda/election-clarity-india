@@ -171,6 +171,7 @@ const officialSourceStopWords = new Set([
   "election",
   "electoral",
   "for",
+  "get",
   "go",
   "help",
   "how",

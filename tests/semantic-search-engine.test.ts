@@ -4,6 +4,7 @@ import {
   cosineSimilarity,
   keywordFallbackSearch,
   ELECTION_FAQ_ENTRIES,
+  cachedOfficialSourceSearch,
   resetSemanticSearchEmbeddingCacheForTests,
   semanticSearch,
 } from "../apps/web/lib/google-services/semantic-search-engine";
@@ -122,6 +123,44 @@ describe("Semantic Search Engine (Gemini Embedding)", () => {
       expect(result.method).toBe("keyword");
       expect(result.results.length).toBeGreaterThan(0);
       expect(embeddingGenerator).not.toHaveBeenCalled();
+    });
+
+    it("returns Gemini embeddings source attribution when embeddings are available", async () => {
+      const embeddingGenerator = vi.fn(async (text: string) =>
+        text.includes("register") ? [1, 0, 0] : [0.95, 0.05, 0],
+      );
+
+      const result = await semanticSearch("register to vote", {
+        apiKey: "test-key",
+        embeddingCacheKey: "available-embeddings",
+        embeddingGenerator,
+        maxResults: 2,
+        minScore: -1,
+      });
+
+      expect(result.method).toBe("semantic");
+      expect(result.matchSource).toBe("gemini_embeddings");
+      expect(result.model).toBe("gemini-embedding-001");
+      expect(result.results.length).toBeGreaterThan(0);
+    });
+
+    it("returns cached official source attribution when official source data matches", async () => {
+      const directResults = cachedOfficialSourceSearch("Where do I get cVIGIL official source?", 2);
+      const semanticResult = await semanticSearch(
+        "Where is the Maharashtra CEO official website?",
+        {
+          apiKey: "test-key",
+          embeddingGenerator: vi.fn(async () => [1, 0, 0]),
+          maxResults: 2,
+        },
+      );
+
+      expect(directResults[0].faq.category).toBe("official_source");
+      expect(semanticResult.method).toBe("cached");
+      expect(semanticResult.matchSource).toBe("cached_official_source");
+      expect(semanticResult.results[0].faq.sourceUrl).toBe(
+        "https://ceoelection.maharashtra.gov.in/",
+      );
     });
   });
 });
