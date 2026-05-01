@@ -97,8 +97,40 @@ describe("Gemini Function Calling Tools", () => {
         electionType: "lok_sabha",
       });
       expect(result.success).toBe(true);
-      const data = result.data as { phases: unknown[] };
-      expect(data.phases.length).toBeGreaterThan(0);
+      const data = result.data as {
+        status: string;
+        freshnessStatus: string;
+        records: Array<{
+          phase: string;
+          source: {
+            url: string;
+            freshnessStatus: string;
+          };
+        }>;
+      };
+      expect(data.status).toBe("matched");
+      expect(data.freshnessStatus).toBe("verified");
+      expect(data.records.length).toBeGreaterThan(0);
+      expect(data.records.map((record) => record.phase)).toEqual(
+        expect.arrayContaining(["Phase 1 polling", "Counting of votes"]),
+      );
+      expect(data.records[0]?.source.url).toMatch(/^https:\/\/elections24\.eci\.gov\.in/);
+      expect(data.records[0]?.source.freshnessStatus).toBe("verified");
+    });
+
+    it("returns no-data timeline state without inventing local dates", async () => {
+      const result = await executeFunctionCall("get_election_timeline", {
+        electionType: "lok_sabha",
+        state: "Goa",
+      });
+
+      expect(result.success).toBe(true);
+      expect(result.data).toMatchObject({
+        status: "no_data",
+        jurisdiction: "Goa",
+        freshnessStatus: "unavailable",
+        limitation: expect.stringContaining("No matching local official timeline is loaded"),
+      });
     });
 
     it("executes find_polling_booth as official lookup guidance without booth discovery", async () => {
