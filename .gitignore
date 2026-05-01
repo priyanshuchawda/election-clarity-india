@@ -13,6 +13,11 @@ coverage
 .firebase
 .idea
 .vscode
+.cursor
+.windsurf
+.codex
+.agents
+.gemini
 .pnpm-store
 *.tsbuildinfo
 *.log
