@@ -1,4 +1,6 @@
 import { parseAssistantRequest, parseAssistantResponse } from "@shared/assistant-contracts";
+import { parseAssistantRequest as parseAssistantRequestFromSchemaModule } from "@shared/assistant-request-schema";
+import { parseAssistantResponse as parseAssistantResponseFromParserModule } from "@shared/assistant-response-parser";
 
 const validAssistantResponse = {
   mode: "guide",
@@ -21,6 +23,15 @@ const validAssistantResponse = {
 };
 
 describe("assistant request contracts", () => {
+  it("keeps focused contract modules aligned with the compatibility barrel", () => {
+    const request = { question: "Explain VVPAT in simple words." };
+
+    expect(parseAssistantRequestFromSchemaModule(request)).toEqual(parseAssistantRequest(request));
+    expect(parseAssistantResponseFromParserModule(validAssistantResponse)).toEqual(
+      parseAssistantResponse(validAssistantResponse),
+    );
+  });
+
   it("parses a legacy question-only request", () => {
     expect(
       parseAssistantRequest({

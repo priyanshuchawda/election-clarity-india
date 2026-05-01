@@ -41,4 +41,13 @@ This log tracks the autonomous judge-readiness refactor queue.
 - Scope: split session types/constants, storage adapter, sanitizers/migrations, state mutations, and external-store API.
 - LOC: `session-store.ts` reduced from 687 lines to 90 lines; extracted modules are `session-mutations.ts` 239 lines, `session-sanitizers.ts` 217 lines, `session-storage.ts` 63 lines, and `session-types.ts` 43 lines.
 - Validation: `pnpm vitest run tests/simulator-session-store.test.ts tests/simulator-playground.test.tsx`, `pnpm lint`, `pnpm typecheck`, `pnpm test`, `pnpm build`.
+- PR: #389
+- Status: merged.
+
+### #379 Split assistant contracts into schemas, types, and parsers
+
+- Branch: `refactor/issue-379-assistant-contracts`
+- Scope: split shared assistant types, request Zod schemas/parser, response JSON schema, model JSON schema, and response/model parser while keeping `assistant-contracts.ts` as a compatibility barrel.
+- LOC: `assistant-contracts.ts` reduced from 936 lines to 5 lines; extracted modules are `assistant-types.ts` 133 lines, `assistant-request-schema.ts` 157 lines, `assistant-response-schema.ts` 148 lines, `assistant-model-schema.ts` 35 lines, and `assistant-response-parser.ts` 386 lines.
+- Validation: `pnpm vitest run tests/assistant-contracts.test.ts tests/assistant-contract-behavior.test.ts tests/assistant-phase1-depth.test.ts tests/shared-contracts-package.test.ts`, `pnpm lint`, `pnpm typecheck`, `pnpm test`.
 - Status: local validation passed; awaiting PR.
