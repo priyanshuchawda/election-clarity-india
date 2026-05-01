@@ -2,6 +2,7 @@ import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 
 import TimelinePage from "@/app/timeline/page";
+import { getOfficialElectionDataset } from "@/lib/election/source-service";
 
 describe("Timeline page", () => {
   it("renders official phase dates instead of static lifecycle labels", () => {
@@ -18,7 +19,9 @@ describe("Timeline page", () => {
     ).toBeInTheDocument();
     expect(screen.getByRole("heading", { name: /phase 1 polling/i })).toBeInTheDocument();
     expect(screen.getByText(/19 april 2024/i)).toBeInTheDocument();
-    expect(screen.getByText(/last checked: 2026-04-29/i)).toBeInTheDocument();
+    expect(
+      screen.getByText(`Last checked: ${getOfficialElectionDataset().lastCheckedAt}`),
+    ).toBeInTheDocument();
 
     const calendarLinks = screen.getAllByRole("link", { name: /add to google calendar/i });
     expect(calendarLinks.length).toBeGreaterThan(0);

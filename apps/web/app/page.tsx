@@ -1,10 +1,27 @@
 import Link from "next/link";
-import { ArrowRight, FileSearch, Landmark, Map, Route, Sparkles, Waypoints } from "lucide-react";
+import {
+  ArrowRight,
+  FileSearch,
+  Landmark,
+  Map,
+  Route,
+  Sparkles,
+  Waypoints,
+  Workflow,
+} from "lucide-react";
 
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 
 const pillars = [
+  {
+    title: "Guided Voter Help",
+    description:
+      "Inspect one complete assistant workflow with context selection, citations, semantic FAQ fallback, translation, safe navigation, and Calendar links.",
+    icon: Workflow,
+    href: "/guided-help",
+    cta: "Open Guided Flow",
+  },
   {
     title: "Full Voter Journey",
     description:

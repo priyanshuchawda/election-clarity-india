@@ -32,6 +32,7 @@ describe("site shell components", () => {
 
     for (const label of [
       "Home",
+      "Guided",
       "Journey",
       "Types",
       "Guide",

@@ -14,6 +14,8 @@ describe("Home page", () => {
 
     expect(screen.getByRole("heading", { name: /first-time voter guide/i })).toBeInTheDocument();
 
+    expect(screen.getByRole("heading", { name: /guided voter help/i })).toBeInTheDocument();
+
     expect(screen.getByRole("heading", { name: /full voter journey/i })).toBeInTheDocument();
 
     expect(screen.getByRole("heading", { name: /election type guide/i })).toBeInTheDocument();
