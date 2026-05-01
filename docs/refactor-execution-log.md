@@ -77,4 +77,14 @@ This log tracks the autonomous judge-readiness refactor queue.
 - Scope: split translation types, validation, cache, provider client, response parser, and fallback/error mapper while keeping `translation-service.ts` as the public orchestration layer.
 - LOC: `translation-service.ts` reduced from 284 lines to 155 lines; extracted modules are `translation-validation.ts` 79 lines, `translation-cache.ts` 55 lines, `translation-provider-client.ts` 43 lines, `translation-response-parser.ts` 36 lines, `translation-types.ts` 35 lines, and `translation-fallback.ts` 33 lines.
 - Validation: `pnpm vitest run tests/translation-service.test.ts tests/translate-route.test.ts tests/function-calling-tools.test.ts tests/language-selector.test.tsx`, `pnpm lint`, `pnpm typecheck`, `pnpm test`, `pnpm build`, `pnpm test:behavior`, `pnpm test:evals`.
+- PR: #393
+- Status: merged.
+
+### #383 Remove or isolate global dynamic rendering in root layout
+
+- Branch: `refactor/issue-383-root-layout-dynamic`
+- Scope: removed root `connection()` usage from `layout.tsx`, kept CSP nonce behavior in `proxy.ts`, and added a layout regression test against reintroducing global dynamic rendering.
+- LOC: `layout.tsx` is 78 lines after removing the `next/server` import and async root layout.
+- Validation: `pnpm vitest run tests/root-layout.test.tsx tests/production-csp.test.ts tests/site-shell-components.test.tsx tests/home-page.test.tsx tests/health-route.test.ts`, `pnpm lint`, `pnpm typecheck`, `pnpm test` (first run timed out at 184s; rerun passed), `pnpm build`.
+- Build evidence: page routes changed from dynamic (`ƒ`) to static prerendered (`○`) while API routes remain dynamic.
 - Status: local validation passed; awaiting PR.
