@@ -3,6 +3,7 @@
 import { useMemo, useState } from "react";
 
 import type { OfficialGroundingDestinationOption } from "@/lib/google-services/maps-places";
+import { getFirebaseAppCheckToken } from "@/lib/firebase/app-check";
 import { buildGoogleMapsSearchUrl } from "@/lib/google-services/polling-location";
 
 type PollingLocationHelperProps = {
@@ -116,11 +117,18 @@ function OfficialDestinationLookupPanel({
     setErrorMessage(null);
 
     try {
+      const appCheckToken = await getFirebaseAppCheckToken();
+      const headers: Record<string, string> = {
+        "Content-Type": "application/json",
+      };
+
+      if (appCheckToken) {
+        headers["x-firebase-appcheck"] = appCheckToken;
+      }
+
       const response = await fetch("/api/official-destination-place", {
         method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-        },
+        headers,
         body: JSON.stringify({ recordId: selectedRecordId }),
       });
       const payload = (await response.json()) as OfficialDestinationLookupResponse & {

@@ -1,4 +1,5 @@
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { vi } from "vitest";
 
 import { PollingLocationHelper } from "@/components/guide/polling-location-helper";
 import {
@@ -6,6 +7,10 @@ import {
   officialDestinationLookupDisclaimer,
 } from "@/lib/google-services/maps-places";
 import { buildGoogleMapsSearchUrl } from "@/lib/google-services/polling-location";
+
+vi.mock("@/lib/firebase/app-check", () => ({
+  getFirebaseAppCheckToken: vi.fn().mockResolvedValue("app-check-token"),
+}));
 
 describe("PollingLocationHelper", () => {
   const originalFetch = global.fetch;
@@ -68,6 +73,10 @@ describe("PollingLocationHelper", () => {
     global.fetch = (async (input, init) => {
       expect(input).toBe("/api/official-destination-place");
       expect(init?.method).toBe("POST");
+      expect(init?.headers).toEqual({
+        "Content-Type": "application/json",
+        "x-firebase-appcheck": "app-check-token",
+      });
       expect(init?.body).toBe(JSON.stringify({ recordId: "eci-headquarters" }));
 
       return new Response(

@@ -81,6 +81,7 @@ describe("official destination Places route", () => {
       expect(response.status).toBe(200);
       expect(response.headers.get("cache-control")).toBe("no-store");
       expect(response.headers.get("ratelimit-limit")).toBeTruthy();
+      expect(response.headers.get("x-request-id")).toMatch(/^req-/);
       expect(payload).toMatchObject({
         provider: "google_places",
         status: "applied",
@@ -205,7 +206,26 @@ describe("official destination Places route", () => {
     expect(JSON.stringify(payload)).not.toContain("GOOGLE_PLACES_API_KEY");
   });
 
-  it("requires App Check when public API protection is enabled", async () => {
+  it("uses centralized preflight headers", async () => {
+    process.env.ALLOWED_ORIGINS = "https://allowed.example";
+    resetValidatedRuntimeEnvironmentForTests();
+
+    const response = await OPTIONS(
+      new Request("http://localhost/api/official-destination-place", {
+        method: "OPTIONS",
+        headers: {
+          origin: "https://allowed.example",
+        },
+      }),
+    );
+
+    expect(response.status).toBe(204);
+    expect(response.headers.get("access-control-allow-origin")).toBe("https://allowed.example");
+    expect(response.headers.get("access-control-allow-methods")).toContain("POST");
+    expect(response.headers.get("access-control-allow-headers")).toContain("x-firebase-appcheck");
+  });
+
+  it("requires App Check when public Google API protection is enabled", async () => {
     process.env.APP_CHECK_REQUIRED = "true";
     process.env.FIREBASE_PROJECT_NUMBER = "1234567890";
     resetValidatedRuntimeEnvironmentForTests();
@@ -225,32 +245,34 @@ describe("official destination Places route", () => {
     });
   });
 
-  it("rate-limits official destination lookups with safe public errors", async () => {
-    process.env.APP_CHECK_REQUIRED = "false";
+  it("rate-limits official destination lookups before calling Places", async () => {
     process.env.ASSISTANT_RATE_LIMIT_MAX_REQUESTS = "1";
     process.env.GOOGLE_MAPS_API_KEY = "maps-key";
     resetValidatedRuntimeEnvironmentForTests();
     resetAssistantRateLimiterForTests();
 
     const originalFetch = global.fetch;
-    global.fetch = (async () =>
-      new Response(JSON.stringify({ places: [] }), {
+    let placesCalls = 0;
+    global.fetch = (async () => {
+      placesCalls += 1;
+      return new Response(JSON.stringify({ places: [] }), {
         status: 200,
         headers: {
           "Content-Type": "application/json",
         },
-      })) as typeof fetch;
-
-    const makeRequest = () =>
-      POST(
-        new Request("http://localhost/api/official-destination-place", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ recordId: "eci-headquarters" }),
-        }),
-      );
+      });
+    }) as typeof fetch;
 
     try {
+      const makeRequest = () =>
+        POST(
+          new Request("http://localhost/api/official-destination-place", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ recordId: "eci-headquarters" }),
+          }),
+        );
+
       expect((await makeRequest()).status).toBe(200);
       const limited = await makeRequest();
 
@@ -260,26 +282,9 @@ describe("official destination Places route", () => {
         code: "rate_limited",
         error: "API request rate limit exceeded.",
       });
+      expect(placesCalls).toBe(1);
     } finally {
       global.fetch = originalFetch;
     }
-  });
-
-  it("uses centralized preflight headers", async () => {
-    process.env.ALLOWED_ORIGINS = "https://allowed.example";
-    resetValidatedRuntimeEnvironmentForTests();
-
-    const response = await OPTIONS(
-      new Request("http://localhost/api/official-destination-place", {
-        method: "OPTIONS",
-        headers: {
-          origin: "https://allowed.example",
-        },
-      }),
-    );
-
-    expect(response.status).toBe(204);
-    expect(response.headers.get("access-control-allow-origin")).toBe("https://allowed.example");
-    expect(response.headers.get("access-control-allow-methods")).toContain("POST");
   });
 });

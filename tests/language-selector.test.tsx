@@ -4,6 +4,10 @@ import { afterEach, vi } from "vitest";
 
 import { LanguageSelector } from "@/components/translation/language-selector";
 
+vi.mock("@/lib/firebase/app-check", () => ({
+  getFirebaseAppCheckToken: vi.fn().mockResolvedValue("app-check-token"),
+}));
+
 describe("LanguageSelector", () => {
   afterEach(() => {
     vi.unstubAllGlobals();
@@ -40,7 +44,10 @@ describe("LanguageSelector", () => {
       "/api/translate",
       expect.objectContaining({
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: {
+          "Content-Type": "application/json",
+          "x-firebase-appcheck": "app-check-token",
+        },
       }),
     );
     expect(JSON.parse(fetchMock.mock.calls[0][1].body)).toMatchObject({

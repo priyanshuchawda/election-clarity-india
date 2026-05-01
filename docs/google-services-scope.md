@@ -135,7 +135,8 @@ path and the visible guide-page helper for an official destination:
    `groundingOfficialRecordId`, and `groundingHasPlace`
 7. the guide page exposes a curated official election-office selector backed by
    `/api/official-destination-place`; the browser sends only a record id, while
-   the server keeps the Google Places key private and returns source freshness,
+   the server keeps the Google Places key private, applies the shared public API
+   guardrails before Places work starts, and returns source freshness,
    disclaimer text, Places status, and fallback links to ECI services
 8. if Places is missing, unavailable, or returns no result, the visible helper
    keeps the official source and fallback ECI services visible instead of

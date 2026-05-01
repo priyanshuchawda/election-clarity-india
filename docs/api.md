@@ -10,14 +10,15 @@ Clarity India.
 
 ## Endpoint Summary
 
-| Method | Path                    | Purpose                                           |
-| ------ | ----------------------- | ------------------------------------------------- |
-| `GET`  | `/api/health`           | Lightweight readiness check                       |
-| `POST` | `/api/assistant`        | Guardrailed election-process assistant response   |
-| `POST` | `/api/translate`        | Server-side Google Cloud Translation request      |
-| `GET`  | `/api/translate`        | Supported language list                           |
-| `POST` | `/api/semantic-search`  | Server-side Gemini Embedding FAQ search           |
-| `GET`  | `/api/operator/session` | Privileged operator identity + role session check |
+| Method | Path                              | Purpose                                                            |
+| ------ | --------------------------------- | ------------------------------------------------------------------ |
+| `GET`  | `/api/health`                     | Lightweight readiness check                                        |
+| `POST` | `/api/assistant`                  | Guardrailed election-process assistant response                    |
+| `POST` | `/api/translate`                  | Server-side Google Cloud Translation request                       |
+| `GET`  | `/api/translate`                  | Supported language list                                            |
+| `POST` | `/api/semantic-search`            | Server-side Gemini Embedding FAQ search                            |
+| `POST` | `/api/official-destination-place` | Server-side Google Places lookup for curated official destinations |
+| `GET`  | `/api/operator/session`           | Privileged operator identity + role session check                  |
 
 ## `GET /api/health`
 
@@ -57,9 +58,9 @@ environments can opt into the same fail-closed behavior by setting
 Google Places grounding for polling guidance is optional and can be enabled with
 `GOOGLE_MAPS_API_KEY` (or `GOOGLE_PLACES_API_KEY`).
 
-Public paid-Google API routes (`POST /api/translate` and
-`POST /api/semantic-search`) use the same public API guardrails before provider
-work starts:
+Public paid-Google API routes (`POST /api/translate`,
+`POST /api/semantic-search`, and `POST /api/official-destination-place`) use
+the same public API guardrails before provider work starts:
 
 - bounded JSON parsing through `ASSISTANT_MAX_BODY_BYTES`
 - origin allowlisting through `ALLOWED_ORIGINS` / `PUBLIC_ORIGIN`

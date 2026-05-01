@@ -4,6 +4,7 @@ import { useId, useState } from "react";
 import { Languages } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
+import { getFirebaseAppCheckToken } from "@/lib/firebase/app-check";
 import {
   getSupportedLanguages,
   type SupportedLanguageCode,
@@ -37,11 +38,18 @@ export function LanguageSelector({ sourceLabel, sourceText }: LanguageSelectorPr
     setMessage("Translating selected content...");
 
     try {
+      const appCheckToken = await getFirebaseAppCheckToken();
+      const headers: Record<string, string> = {
+        "Content-Type": "application/json",
+      };
+
+      if (appCheckToken) {
+        headers["x-firebase-appcheck"] = appCheckToken;
+      }
+
       const response = await fetch("/api/translate", {
         method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-        },
+        headers,
         body: JSON.stringify({
           text: sourceText,
           targetLanguage,
