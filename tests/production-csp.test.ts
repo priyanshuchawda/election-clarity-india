@@ -2,6 +2,10 @@ import nextConfig from "../apps/web/next.config";
 import { buildContentSecurityPolicy, config as proxyConfig } from "../apps/web/proxy";
 
 describe("production content security policy", () => {
+  it("pins the Turbopack root to this repository for reproducible builds", () => {
+    expect(nextConfig.turbopack?.root?.replaceAll("\\", "/")).toMatch(/\/election-clarity-india$/);
+  });
+
   it("uses nonces without inline or eval allowances in production", () => {
     const csp = buildContentSecurityPolicy("test-nonce", "production");
 
