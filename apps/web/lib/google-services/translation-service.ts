@@ -9,79 +9,40 @@
  * @see https://cloud.google.com/translate/docs/reference/rest/v2/translations/translate
  */
 
-import { createHash } from "node:crypto";
-
 import {
-  isSupportedLanguage,
-  type SupportedLanguageCode,
-} from "@/lib/google-services/supported-languages";
-import { fetchWithTimeout } from "@/lib/security/request-utils";
+  cacheTranslationResult,
+  getCachedTranslation,
+} from "@/lib/google-services/translation-cache";
+import {
+  createTranslationFailure,
+  mapProviderErrorToPublicMessage,
+} from "@/lib/google-services/translation-fallback";
+import {
+  requestGoogleTranslation,
+  resolveTranslationApiKey,
+} from "@/lib/google-services/translation-provider-client";
+import { parseTranslationResponse } from "@/lib/google-services/translation-response-parser";
+import type {
+  TranslationProviderOptions,
+  TranslationRequest,
+  TranslationResult,
+} from "@/lib/google-services/translation-types";
+import { validateTranslationRequest } from "@/lib/google-services/translation-validation";
 import { formatProviderErrorForLog } from "@shared/provider-error-redaction";
 
+export { buildTranslationCacheKey, resetTranslationCacheForTests } from "./translation-cache";
 export {
   SUPPORTED_LANGUAGES,
   getSupportedLanguages,
   isSupportedLanguage,
   type SupportedLanguageCode,
 } from "./supported-languages";
-
-/** Input for a translation request. */
-export interface TranslationRequest {
-  /** The text content to translate. */
-  text: string;
-  /** Target language code (ISO 639-1). */
-  targetLanguage: SupportedLanguageCode;
-  /** Source language code. Defaults to 'en' (English). */
-  sourceLanguage?: SupportedLanguageCode;
-}
-
-/** Result of a translation operation. */
-export interface TranslationResult {
-  /** The translated text. */
-  translatedText: string;
-  /** The source language detected or specified. */
-  sourceLanguage: string;
-  /** The target language used. */
-  targetLanguage: string;
-  /** Whether the translation was successful. */
-  success: boolean;
-  /** Error message if translation failed. */
-  error?: string;
-  /** Whether a cached/fallback response was used. */
-  usedFallback: boolean;
-}
-
-/** In-memory translation cache to reduce API calls for repeated content. */
-const translationCache = new Map<string, TranslationResult>();
-
-const TRANSLATION_CACHE_MAX_SIZE = 500;
-const TRANSLATION_MAX_TEXT_LENGTH = 5000;
-const TRANSLATION_FETCH_TIMEOUT_MS = 8_000;
-
-/**
- * Build a cache key for translation requests.
- */
-export function buildTranslationCacheKey(
-  text: string,
-  targetLanguage: string,
-  sourceLanguage: string,
-): string {
-  return createHash("sha256").update(`${targetLanguage}:${sourceLanguage}:${text}`).digest("hex");
-}
-
-export function resetTranslationCacheForTests() {
-  translationCache.clear();
-}
-
-/**
- * Resolve the Google Cloud Translation API key from environment.
- *
- * @returns The API key or null if not configured.
- */
-export function resolveTranslationApiKey(): string | null {
-  const key = process.env.GOOGLE_TRANSLATION_API_KEY?.trim();
-  return key && key.length > 0 ? key : null;
-}
+export { resolveTranslationApiKey } from "./translation-provider-client";
+export type {
+  TranslationProviderOptions,
+  TranslationRequest,
+  TranslationResult,
+} from "./translation-types";
 
 /**
  * Translate text using the Google Cloud Translation API v2.
@@ -104,48 +65,14 @@ export function resolveTranslationApiKey(): string | null {
  */
 export async function translateText(
   request: TranslationRequest,
-  options?: {
-    apiKey?: string | null;
-    fetchImpl?: typeof fetch;
-    timeoutMs?: number;
-  },
+  options?: TranslationProviderOptions,
 ): Promise<TranslationResult> {
-  const sourceLanguage = request.sourceLanguage ?? "en";
-  const { text, targetLanguage } = request;
-
-  // Validation
-  if (!text.trim()) {
-    return {
-      translatedText: "",
-      sourceLanguage,
-      targetLanguage,
-      success: false,
-      error: "Text is required for translation.",
-      usedFallback: false,
-    };
+  const validation = validateTranslationRequest(request);
+  if (!validation.ok) {
+    return validation.result;
   }
 
-  if (text.length > TRANSLATION_MAX_TEXT_LENGTH) {
-    return {
-      translatedText: "",
-      sourceLanguage,
-      targetLanguage,
-      success: false,
-      error: `Text exceeds maximum length of ${TRANSLATION_MAX_TEXT_LENGTH} characters.`,
-      usedFallback: false,
-    };
-  }
-
-  if (!isSupportedLanguage(targetLanguage)) {
-    return {
-      translatedText: "",
-      sourceLanguage,
-      targetLanguage,
-      success: false,
-      error: `Unsupported target language: ${targetLanguage}`,
-      usedFallback: false,
-    };
-  }
+  const { text, targetLanguage, sourceLanguage } = validation.request;
 
   // Same-language passthrough
   if (sourceLanguage === targetLanguage) {
@@ -159,43 +86,30 @@ export async function translateText(
   }
 
   // Check cache
-  const cacheKey = buildTranslationCacheKey(text, targetLanguage, sourceLanguage);
-  const cached = translationCache.get(cacheKey);
+  const cached = getCachedTranslation(text, targetLanguage, sourceLanguage);
   if (cached) {
-    return { ...cached, usedFallback: false };
+    return cached;
   }
 
   // Resolve API key
   const apiKey = options?.apiKey ?? resolveTranslationApiKey();
   if (!apiKey) {
-    return {
-      translatedText: text,
+    return createTranslationFailure({
+      text,
       sourceLanguage,
       targetLanguage,
-      success: false,
       error: "Google Cloud Translation API key is not configured.",
-      usedFallback: true,
-    };
+    });
   }
 
   // Make API call
-  const fetchImpl = options?.fetchImpl ?? fetch;
   try {
-    const response = await fetchWithTimeout(
-      fetchImpl,
-      `https://translation.googleapis.com/language/translate/v2?key=${apiKey}`,
-      {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          q: text,
-          source: sourceLanguage,
-          target: targetLanguage,
-          format: "text",
-        }),
-      },
-      options?.timeoutMs ?? TRANSLATION_FETCH_TIMEOUT_MS,
-    );
+    const response = await requestGoogleTranslation({
+      request: validation.request,
+      apiKey,
+      fetchImpl: options?.fetchImpl,
+      timeoutMs: options?.timeoutMs,
+    });
 
     if (!response.ok) {
       console.error(
@@ -211,51 +125,33 @@ export async function translateText(
           },
         ),
       );
-      return {
-        translatedText: text,
+      return createTranslationFailure({
+        text,
         sourceLanguage,
         targetLanguage,
-        success: false,
         error: `Translation API returned status ${response.status}`,
-        usedFallback: true,
-      };
+      });
     }
 
-    const data = (await response.json()) as {
-      data?: {
-        translations?: Array<{
-          translatedText?: string;
-          detectedSourceLanguage?: string;
-        }>;
-      };
-    };
-
-    const translatedText = data.data?.translations?.[0]?.translatedText;
-    if (!translatedText) {
-      return {
-        translatedText: text,
+    const parsed = await parseTranslationResponse(response);
+    if (!parsed.ok) {
+      return createTranslationFailure({
+        text,
         sourceLanguage,
         targetLanguage,
-        success: false,
-        error: "Translation API returned empty result.",
-        usedFallback: true,
-      };
+        error: parsed.error,
+      });
     }
 
     const result: TranslationResult = {
-      translatedText,
-      sourceLanguage: data.data?.translations?.[0]?.detectedSourceLanguage ?? sourceLanguage,
+      translatedText: parsed.translatedText,
+      sourceLanguage: parsed.detectedSourceLanguage ?? sourceLanguage,
       targetLanguage,
       success: true,
       usedFallback: false,
     };
 
-    // Update cache with eviction
-    if (translationCache.size >= TRANSLATION_CACHE_MAX_SIZE) {
-      const firstKey = translationCache.keys().next().value;
-      if (firstKey) translationCache.delete(firstKey);
-    }
-    translationCache.set(cacheKey, result);
+    cacheTranslationResult({ text, targetLanguage, sourceLanguage, result });
 
     return result;
   } catch (error) {
@@ -266,13 +162,11 @@ export async function translateText(
         operation: "translateText",
       }),
     );
-    return {
-      translatedText: text,
+    return createTranslationFailure({
+      text,
       sourceLanguage,
       targetLanguage,
-      success: false,
-      error: error instanceof Error ? error.message : "Unknown translation error",
-      usedFallback: true,
-    };
+      error: mapProviderErrorToPublicMessage(error),
+    });
   }
 }
