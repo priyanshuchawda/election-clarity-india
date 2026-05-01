@@ -108,6 +108,10 @@ what gaps remain.
 - Translated output from
   [apps/web/components/translation/language-selector.tsx](../apps/web/components/translation/language-selector.tsx)
   sets `lang={targetLanguage}` on the translated paragraph.
+- The simulator exposes a translation control for the full latest assistant
+  answer by passing title, summary, steps, safety notice, and last-updated
+  metadata to the protected translation route. Coverage lives in
+  [tests/simulator-playground.test.tsx](../tests/simulator-playground.test.tsx).
 - Assistant evals include language-preference behavior, including Hindi roll
   check guidance, in
   [evals/assistant-evals.test.ts](../evals/assistant-evals.test.ts). The
@@ -115,6 +119,27 @@ what gaps remain.
   [tests/translate-route.test.ts](../tests/translate-route.test.ts).
 - The assistant must preserve official source labels and avoid changing legal or
   election terms in a way that weakens source grounding.
+
+## Manual Screen-Reader Walkthrough
+
+Manual walkthrough record, `2026-05-01`: reviewed the simulator interaction
+sequence against a screen-reader checklist without claiming certification.
+
+Checked path:
+
+1. Tab to "Skip to main content" and activate it.
+2. Navigate to `/simulator`, reach "Answer preferences", and change response
+   language.
+3. Submit the default voter-process question and confirm focus moves to
+   "Assistant output".
+4. Confirm the status region announces loading and ready states.
+5. Confirm source-confidence, citations, safety notice, and latest-answer
+   translation controls are reachable with native form controls.
+6. Trigger a translated assistant answer and confirm the translated paragraph has
+   a target-language `lang` attribute through the shared translation component.
+
+Residual risk: this was a structured manual walkthrough, not NVDA, VoiceOver,
+TalkBack, or JAWS certification. The known gaps below remain in force.
 
 ## Automated Coverage
 

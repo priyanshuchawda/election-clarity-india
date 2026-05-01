@@ -15,6 +15,7 @@ import { Plus, RotateCcw, Save, ShieldCheck, Trash2 } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { LanguageSelector } from "@/components/translation/language-selector";
 import type {
   AssistantGroundingMetadata,
   AssistantRequest,
@@ -109,6 +110,18 @@ function formatPreferenceStatus(preferences: SimulatorAnswerPreferences) {
       : "standard layout";
 
   return `Selected answer preferences: ${preferences.language}; ${accessibilityCopy}.`;
+}
+
+function formatAssistantResponseForTranslation(response: AssistantResponse) {
+  return [
+    response.title,
+    response.summary,
+    "Steps:",
+    ...response.steps.map((step, index) => `${index + 1}. ${step}`),
+    "Safety notice:",
+    response.safetyNotice,
+    `Last updated: ${response.lastUpdated}`,
+  ].join("\n");
 }
 
 function getPlaygroundSessionView(sessionState: ReturnType<typeof getSimulatorSessionSnapshot>) {
@@ -886,6 +899,10 @@ export function SimulatorPlayground() {
                     <p className="mt-1">Runtime fallback reason: {result.runtime.failureReason}</p>
                   ) : null}
                 </div>
+                <LanguageSelector
+                  sourceLabel="Latest assistant answer"
+                  sourceText={formatAssistantResponseForTranslation(result)}
+                />
               </>
             ) : null}
 
