@@ -4,7 +4,6 @@ import {
   GuidedVoterHelpFlow,
   type GuidedHelpCalendarLink,
   type GuidedHelpScenario,
-  type GuidedHelpSemanticPreview,
 } from "@/components/guided-help/guided-voter-help-flow";
 import { PollingLocationHelper } from "@/components/guide/polling-location-helper";
 import { LanguageSelector } from "@/components/translation/language-selector";
@@ -12,7 +11,6 @@ import { buildBaseAssistantResponse } from "@/lib/assistant/content";
 import type { AssistantRequest } from "@/lib/assistant/contracts";
 import { getOfficialElectionDataset, getOfficialResourceById } from "@/lib/election/source-service";
 import { generateCalendarDeepLink } from "@/lib/google-services/calendar-deeplinks";
-import { searchFaq } from "@/lib/google-services/function-calling-executors";
 import {
   getOfficialGroundingDestinationOptions,
   officialDestinationLookupDisclaimer,
@@ -159,25 +157,11 @@ function buildCalendarLinks(): GuidedHelpCalendarLink[] {
     });
 }
 
-async function buildSemanticPreview(): Promise<GuidedHelpSemanticPreview> {
-  const query = "How do I find my assigned polling booth from official sources?";
-  const result = await searchFaq(query, 2, {
-    apiKey: "",
-  });
-
-  return {
-    query,
-    method: result.method,
-    provider: result.provider,
-    fallbackUsed: result.fallbackUsed,
-    results: result.results,
-  };
-}
+const guidedSemanticPreviewQuery = "How do I find my assigned polling booth from official sources?";
 
 export default async function GuidedHelpPage() {
   const votersPortal = getOfficialResourceById("voters-portal");
   const electoralSearch = getOfficialResourceById("electoral-search");
-  const semanticPreview = await buildSemanticPreview();
 
   return (
     <main className="mx-auto flex w-full max-w-6xl flex-1 flex-col gap-8 px-6 py-10 sm:px-10 lg:px-14">
@@ -197,7 +181,7 @@ export default async function GuidedHelpPage() {
 
       <GuidedVoterHelpFlow
         scenarios={buildGuidedScenarios()}
-        semanticPreview={semanticPreview}
+        semanticPreviewQuery={guidedSemanticPreviewQuery}
         calendarLinks={buildCalendarLinks()}
       />
 

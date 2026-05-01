@@ -152,6 +152,7 @@ export async function searchFaq(
   method: "semantic" | "keyword";
   model: string;
   provider: "gemini_embedding" | "local_keyword_fallback";
+  matchSource: "gemini_embeddings" | "keyword_fallback" | "cached_official_source";
   source: "semanticSearch";
   fallbackUsed: boolean;
 }> {
@@ -170,9 +171,10 @@ export async function searchFaq(
       score: Math.round(r.score * 1000) / 1000,
     })),
     totalFaqs: ELECTION_FAQ_ENTRIES.length,
-    method: searchResult.method,
+    method: searchResult.method === "cached" ? "keyword" : searchResult.method,
     model: searchResult.model ?? "keyword_fallback",
     provider: searchResult.method === "semantic" ? "gemini_embedding" : "local_keyword_fallback",
+    matchSource: searchResult.matchSource,
     source: "semanticSearch",
     fallbackUsed: searchResult.method !== "semantic",
   };

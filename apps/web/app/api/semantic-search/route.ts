@@ -131,10 +131,13 @@ export async function POST(request: Request) {
           question: r.faq.question,
           answer: r.faq.answer,
           category: r.faq.category,
+          sourceUrl: r.faq.sourceUrl,
+          sourceLabel: r.faq.sourceLabel,
           score: Math.round(r.score * 1000) / 1000,
         })),
         method: searchResult.method,
         model: searchResult.model ?? "keyword_fallback",
+        matchSource: searchResult.matchSource,
         provider:
           searchResult.method === "semantic" ? "gemini_embedding" : "local_keyword_fallback",
         fallbackUsed: searchResult.method !== "semantic",
