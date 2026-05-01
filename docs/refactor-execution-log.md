@@ -96,4 +96,12 @@ This log tracks the autonomous judge-readiness refactor queue.
 - Scope: split timeline filters, rows, empty state, and utilities; split polling-location instructions, map result, official-destination lookup panel, lookup hook, and shared types. Also restored root `connection()` because strict nonce CSP blocked static page hydration.
 - LOC: `timeline-tracker.tsx` reduced from 419 lines to 150 lines; `polling-location-helper.tsx` reduced from 377 lines to 81 lines. Largest extracted modules are `official-destination-lookup-panel.tsx` 154 lines and `timeline-filter-panel.tsx` 151 lines.
 - Validation: `pnpm vitest run tests/timeline-page.test.tsx tests/polling-location-helper.test.tsx tests/guided-help-page.test.tsx tests/guide-page.test.tsx`, `pnpm vitest run tests/root-layout.test.tsx tests/production-csp.test.ts tests/timeline-page.test.tsx tests/polling-location-helper.test.tsx tests/guided-help-page.test.tsx tests/guide-page.test.tsx`, `pnpm exec playwright test e2e/core-flows.spec.ts -g "guide page generates" --workers=1`, `pnpm lint`, `pnpm typecheck`, `pnpm test`, `pnpm build`, `pnpm test:e2e`.
+- PR: #395
+- Status: merged.
+
+### #385 Align README and judge evidence with implementation
+
+- Branch: `refactor/issue-385-docs-evidence`
+- Scope: aligned README, Google Services proof, evidence matrix, and judge evidence paths with split services/components; clarified Calendar deep-link boundaries, Redis production fail-closed behavior, Maps/Places limitations, and nonce CSP rendering requirements.
+- Validation: `pnpm vitest run tests/google-services-proof-doc.test.ts tests/google-service-fallback-examples.test.ts tests/repo-evidence-artifacts.test.ts tests/docs-local-links.test.ts tests/readme-architecture-diagram.test.ts tests/readme-expansion.test.ts tests/performance-docs.test.ts tests/security-review-doc.test.ts tests/api-docs.test.ts`, `pnpm lint`, `pnpm typecheck`, `pnpm test`.
 - Status: local validation passed; awaiting PR.
