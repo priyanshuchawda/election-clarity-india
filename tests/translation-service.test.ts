@@ -8,6 +8,8 @@ import {
   resetTranslationCacheForTests,
   translateText,
 } from "../apps/web/lib/google-services/translation-service";
+import { parseTranslationResponse } from "../apps/web/lib/google-services/translation-response-parser";
+import { validateTranslationRequest } from "../apps/web/lib/google-services/translation-validation";
 
 describe("Google Cloud Translation Service", () => {
   afterEach(() => {
@@ -174,6 +176,104 @@ describe("Google Cloud Translation Service", () => {
       });
       expect(result.error).toContain("Provider request timed out");
       expect(JSON.stringify(result)).not.toContain("test-translation-key");
+    });
+
+    it("does not expose raw provider exception messages in fallback results", async () => {
+      const consoleError = vi.spyOn(console, "error").mockImplementation(() => undefined);
+      const fetchImpl = vi.fn(async () => {
+        throw new Error("provider failed for test-translation-key");
+      });
+
+      const result = await translateText(
+        {
+          text: "Carry accepted identification.",
+          sourceLanguage: "en",
+          targetLanguage: "hi",
+        },
+        {
+          apiKey: "test-translation-key",
+          fetchImpl: fetchImpl as typeof fetch,
+        },
+      );
+
+      expect(result).toMatchObject({
+        translatedText: "Carry accepted identification.",
+        sourceLanguage: "en",
+        targetLanguage: "hi",
+        success: false,
+        usedFallback: true,
+        error: "Translation provider request failed.",
+      });
+      expect(JSON.stringify(result)).not.toContain("test-translation-key");
+      expect(consoleError).toHaveBeenCalled();
+
+      consoleError.mockRestore();
+    });
+  });
+
+  describe("translation module boundaries", () => {
+    it("keeps request validation separate from provider execution", () => {
+      expect(validateTranslationRequest({ text: "   ", targetLanguage: "hi" })).toMatchObject({
+        ok: false,
+        result: {
+          translatedText: "",
+          success: false,
+          usedFallback: false,
+        },
+      });
+
+      expect(
+        validateTranslationRequest({
+          text: "Check your registration.",
+          sourceLanguage: "en",
+          targetLanguage: "hi",
+        }),
+      ).toMatchObject({
+        ok: true,
+        request: {
+          text: "Check your registration.",
+          sourceLanguage: "en",
+          targetLanguage: "hi",
+        },
+      });
+    });
+
+    it("parses provider responses without owning fallback policy", async () => {
+      await expect(
+        parseTranslationResponse(
+          new Response(
+            JSON.stringify({
+              data: {
+                translations: [
+                  {
+                    translatedText: "मतदाता पंजीकरण जांचें.",
+                    detectedSourceLanguage: "en",
+                  },
+                ],
+              },
+            }),
+          ),
+        ),
+      ).resolves.toEqual({
+        ok: true,
+        translatedText: "मतदाता पंजीकरण जांचें.",
+        detectedSourceLanguage: "en",
+      });
+
+      await expect(
+        parseTranslationResponse(
+          new Response(
+            JSON.stringify({
+              data: {
+                translations: [{}],
+              },
+            }),
+          ),
+        ),
+      ).resolves.toEqual({
+        ok: false,
+        error: "Translation API returned empty result.",
+      });
     });
   });
 });

@@ -68,4 +68,13 @@ This log tracks the autonomous judge-readiness refactor queue.
 - Scope: added explicit semantic FAQ embedding cache warmup, preserved keyword and cached-official-source fallbacks, and aligned README/proof/performance evidence with the warmable in-memory cache behavior.
 - LOC: `semantic-search-engine.ts` is 423 lines; this issue kept the engine shape stable and added a narrow warmup API rather than splitting unrelated ranking/provider boundaries.
 - Validation: `pnpm vitest run tests/semantic-search-engine.test.ts tests/semantic-search-route.test.ts tests/function-calling-tools.test.ts tests/performance-docs.test.ts tests/google-services-proof-doc.test.ts`, `pnpm lint`, `pnpm typecheck`, `pnpm test`, `pnpm test:perf`.
+- PR: #392
+- Status: merged.
+
+### #382 Split translation service provider/client/cache boundaries
+
+- Branch: `refactor/issue-382-translation-service`
+- Scope: split translation types, validation, cache, provider client, response parser, and fallback/error mapper while keeping `translation-service.ts` as the public orchestration layer.
+- LOC: `translation-service.ts` reduced from 284 lines to 155 lines; extracted modules are `translation-validation.ts` 79 lines, `translation-cache.ts` 55 lines, `translation-provider-client.ts` 43 lines, `translation-response-parser.ts` 36 lines, `translation-types.ts` 35 lines, and `translation-fallback.ts` 33 lines.
+- Validation: `pnpm vitest run tests/translation-service.test.ts tests/translate-route.test.ts tests/function-calling-tools.test.ts tests/language-selector.test.tsx`, `pnpm lint`, `pnpm typecheck`, `pnpm test`, `pnpm build`, `pnpm test:behavior`, `pnpm test:evals`.
 - Status: local validation passed; awaiting PR.
