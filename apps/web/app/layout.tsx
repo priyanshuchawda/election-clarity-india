@@ -1,6 +1,5 @@
 import type { Metadata } from "next";
 import { Manrope, Newsreader } from "next/font/google";
-import { connection } from "next/server";
 
 import { FirebaseBootstrap } from "@/components/firebase/firebase-bootstrap";
 import { SiteFooter } from "@/components/site-footer";
@@ -48,13 +47,11 @@ export const metadata: Metadata = {
   },
 };
 
-export default async function RootLayout({
+export default function RootLayout({
   children,
 }: Readonly<{
   children: React.ReactNode;
 }>) {
-  await connection();
-
   return (
     <html lang="en-IN" className={`${manrope.variable} ${newsreader.variable} h-full antialiased`}>
       <head>
