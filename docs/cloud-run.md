@@ -55,6 +55,7 @@ This repository includes a `Dockerfile` for this path.
 Cloud Run should receive:
 
 - `GEMINI_API_KEY` from Secret Manager
+- `GOOGLE_TRANSLATION_API_KEY` from Secret Manager for server-side Translation
 - `GOOGLE_MAPS_API_KEY` from Secret Manager for server-side Places grounding
 - `NEXT_PUBLIC_FIREBASE_API_KEY`
 - `NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN`
@@ -67,6 +68,7 @@ Cloud Run should receive:
 - `PUBLIC_ORIGIN` set to the public service origin
 - `TRUST_PROXY=true` when relying on Cloud Run forwarded host/proto headers
 - `REDIS_RATE_LIMIT_REQUIRED=true` with `REDIS_REST_URL` and `REDIS_REST_TOKEN`
+  injected through Secret Manager
 - `APP_CHECK_REQUIRED=true` for production assistant API protection
 - `APP_CHECK_SMOKE_TOKEN` available to release smoke checks when App Check is enforced
 
@@ -100,8 +102,8 @@ gcloud run deploy election-clarity-india \
   --image REGION-docker.pkg.dev/PROJECT_ID/REPO/election-clarity-india \
   --region REGION \
   --allow-unauthenticated \
-  --update-secrets=GEMINI_API_KEY=GEMINI_API_KEY:latest,GOOGLE_MAPS_API_KEY=GOOGLE_MAPS_API_KEY:latest,REDIS_REST_TOKEN=REDIS_REST_TOKEN:latest \
-  --set-env-vars=NEXT_PUBLIC_FIREBASE_PROJECT_ID=PROJECT_ID,NEXT_PUBLIC_APP_ENV=production,PUBLIC_ORIGIN=https://SERVICE_URL,TRUST_PROXY=true,REDIS_RATE_LIMIT_REQUIRED=true,REDIS_REST_URL=https://example-redis.upstash.io
+  --update-secrets=GEMINI_API_KEY=GEMINI_API_KEY:latest,GOOGLE_TRANSLATION_API_KEY=GOOGLE_TRANSLATION_API_KEY:latest,GOOGLE_MAPS_API_KEY=GOOGLE_MAPS_API_KEY:latest,REDIS_REST_URL=REDIS_REST_URL:latest,REDIS_REST_TOKEN=REDIS_REST_TOKEN:latest \
+  --set-env-vars=NEXT_PUBLIC_FIREBASE_PROJECT_ID=PROJECT_ID,NEXT_PUBLIC_APP_ENV=production,PUBLIC_ORIGIN=https://SERVICE_URL,TRUST_PROXY=true,REDIS_RATE_LIMIT_REQUIRED=true
 ```
 
 ## Firebase Usage In This App

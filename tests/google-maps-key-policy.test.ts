@@ -47,7 +47,9 @@ describe("Google Maps key policy", () => {
       "REDIS_REST_TOKEN",
       "REDIS_RATE_LIMIT_REQUIRED",
       "GEMINI_API_KEY_SECRET_NAME",
+      "GOOGLE_TRANSLATION_API_KEY_SECRET_NAME",
       "GOOGLE_MAPS_API_KEY_SECRET_NAME",
+      "REDIS_REST_URL_SECRET_NAME",
       "REDIS_REST_TOKEN_SECRET_NAME",
     ]) {
       expect(productionSecretsDoc).toContain(envName);

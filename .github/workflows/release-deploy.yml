@@ -113,10 +113,11 @@ jobs:
       NEXT_PUBLIC_FIREBASE_MEASUREMENT_ID: ${{ vars.NEXT_PUBLIC_FIREBASE_MEASUREMENT_ID }}
       APP_CHECK_REQUIRED: ${{ vars.APP_CHECK_REQUIRED }}
       FIREBASE_PROJECT_NUMBER: ${{ vars.FIREBASE_PROJECT_NUMBER }}
+      GOOGLE_TRANSLATION_API_KEY_SECRET_NAME: ${{ vars.GOOGLE_TRANSLATION_API_KEY_SECRET_NAME }}
       GOOGLE_MAPS_API_KEY_SECRET_NAME: ${{ vars.GOOGLE_MAPS_API_KEY_SECRET_NAME }}
       PUBLIC_ORIGIN: ${{ vars.PUBLIC_ORIGIN }}
       TRUST_PROXY: ${{ vars.TRUST_PROXY }}
-      REDIS_REST_URL: ${{ vars.REDIS_REST_URL }}
+      REDIS_REST_URL_SECRET_NAME: ${{ vars.REDIS_REST_URL_SECRET_NAME }}
       REDIS_RATE_LIMIT_REQUIRED: ${{ vars.REDIS_RATE_LIMIT_REQUIRED }}
       APP_CHECK_SMOKE_TOKEN: ${{ secrets.APP_CHECK_SMOKE_TOKEN }}
     outputs:
@@ -164,9 +165,10 @@ jobs:
             NEXT_PUBLIC_FIREBASE_STORAGE_BUCKET \
             NEXT_PUBLIC_FIREBASE_MESSAGING_SENDER_ID \
             NEXT_PUBLIC_FIREBASE_APP_ID \
+            GOOGLE_TRANSLATION_API_KEY_SECRET_NAME \
             GOOGLE_MAPS_API_KEY_SECRET_NAME \
             PUBLIC_ORIGIN \
-            REDIS_REST_URL; do
+            REDIS_REST_URL_SECRET_NAME; do
             if [[ -z "${!name:-}" ]]; then
               missing+=("$name")
             fi
@@ -226,7 +228,6 @@ jobs:
           FIREBASE_PROJECT_NUMBER: "${FIREBASE_PROJECT_NUMBER:-713085018491}"
           PUBLIC_ORIGIN: "${PUBLIC_ORIGIN}"
           TRUST_PROXY: "${TRUST_PROXY:-true}"
-          REDIS_REST_URL: "${REDIS_REST_URL}"
           REDIS_RATE_LIMIT_REQUIRED: "${REDIS_RATE_LIMIT_REQUIRED:-true}"
           APP_CHECK_ALLOWED_APP_IDS: "${NEXT_PUBLIC_FIREBASE_APP_ID}"
           EOF
@@ -237,7 +238,7 @@ jobs:
             --region "${{ steps.config.outputs.region }}" \
             --quiet \
             --env-vars-file deploy-env.yaml \
-            --update-secrets=GEMINI_API_KEY=GEMINI_API_KEY:latest,GOOGLE_MAPS_API_KEY=${GOOGLE_MAPS_API_KEY_SECRET_NAME}:latest,REDIS_REST_TOKEN=REDIS_REST_TOKEN:latest
+            --update-secrets=GEMINI_API_KEY=GEMINI_API_KEY:latest,GOOGLE_TRANSLATION_API_KEY=${GOOGLE_TRANSLATION_API_KEY_SECRET_NAME}:latest,GOOGLE_MAPS_API_KEY=${GOOGLE_MAPS_API_KEY_SECRET_NAME}:latest,REDIS_REST_URL=${REDIS_REST_URL_SECRET_NAME}:latest,REDIS_REST_TOKEN=REDIS_REST_TOKEN:latest
 
           SERVICE_URL="$(gcloud run services describe "${{ steps.config.outputs.service }}" \
             --project "${GCP_PROJECT_ID}" \
