@@ -251,7 +251,7 @@ Start from [.env.example](./.env.example). The important boundaries are:
 | `NEXT_PUBLIC_FIREBASE_*`                                                     | Firebase web bootstrap                       | Public browser config |
 | `NEXT_PUBLIC_FIREBASE_APPCHECK_SITE_KEY`                                     | App Check client token flow                  | Public site key       |
 | `FIREBASE_PROJECT_NUMBER`, `APP_CHECK_REQUIRED`, `APP_CHECK_ALLOWED_APP_IDS` | Server App Check verification                | Server policy         |
-| `REDIS_REST_URL`, `REDIS_REST_TOKEN`, `REDIS_RATE_LIMIT_REQUIRED`            | Optional shared rate limiter                 | Server-side only      |
+| `REDIS_REST_URL`, `REDIS_REST_TOKEN`, `REDIS_RATE_LIMIT_REQUIRED`            | Production distributed rate limiter          | Server-side only      |
 
 Private keys should be injected through Secret Manager or environment variables,
 not committed or exposed through `NEXT_PUBLIC_` names.

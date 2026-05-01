@@ -30,8 +30,10 @@ export default defineConfig({
         "apps/web/lib/election/source-service.ts",
         "apps/web/lib/election/official-source-seeds.ts",
         "apps/web/lib/firebase/config.ts",
+        "apps/web/lib/google-services/**/*.ts",
         "apps/web/lib/observability/**/*.ts",
         "apps/web/lib/safety/**/*.ts",
+        "packages/assistant-runtime/src/**/*.ts",
       ],
       exclude: [
         "apps/web/lib/**/*.d.ts",

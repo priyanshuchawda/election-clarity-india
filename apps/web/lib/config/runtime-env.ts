@@ -171,7 +171,7 @@ export function getRuntimeEnvironment(): RuntimeEnvironment {
   const appEnv = resolveAppEnv();
   const redisRequiredOverride = parseBooleanEnvValue(
     process.env.REDIS_RATE_LIMIT_REQUIRED,
-    false,
+    appEnv === "production",
     "REDIS_RATE_LIMIT_REQUIRED",
   );
   const redisRequired = redisRequiredOverride;

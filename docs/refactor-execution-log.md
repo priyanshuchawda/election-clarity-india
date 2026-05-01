@@ -1,0 +1,26 @@
+# Refactor Execution Log
+
+This log tracks the autonomous judge-readiness refactor queue.
+
+## Issue Queue
+
+- #376 Harden production rate limiting and coverage gates
+- #377 Split simulator playground into focused components and hooks
+- #378 Split simulator session store boundaries
+- #379 Split assistant contracts into schemas, types, and parsers
+- #380 Split Gemini function-calling tool declarations and executors
+- #381 Improve semantic search embedding efficiency and claim accuracy
+- #382 Split translation service provider/client/cache boundaries
+- #383 Remove or isolate global dynamic rendering in root layout
+- #384 Polish secondary large UI modules
+- #385 Align README and judge evidence with implementation
+- #386 Final code-quality verification and judge-readiness audit
+
+## Progress
+
+### #376 Harden production rate limiting and coverage gates
+
+- Branch: `refactor/issue-376-rate-limit-coverage`
+- Scope: production Redis fail-closed default, high-risk coverage include list, matching tests/docs.
+- Validation: `pnpm vitest run tests/runtime-env.test.ts tests/assistant-route.test.ts tests/assistant-request-guards.test.ts tests/coverage-thresholds.test.ts tests/api-docs.test.ts tests/performance-docs.test.ts tests/assistant-runtime-resilience.test.ts`, `pnpm coverage`, `pnpm lint`, `pnpm typecheck`, `pnpm test`.
+- Status: local validation passed; awaiting PR.

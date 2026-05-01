@@ -405,7 +405,7 @@ describe("assistant route", () => {
     }
   });
 
-  it("uses memory rate limiting in production when redis is optional and missing", async () => {
+  it("uses memory rate limiting in production only when redis is explicitly waived", async () => {
     setMinimalProductionEnvironment();
     process.env.REDIS_RATE_LIMIT_REQUIRED = "false";
     delete process.env.REDIS_REST_URL;

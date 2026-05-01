@@ -35,7 +35,7 @@ describe("performance docs", () => {
   it("marks scalability assumptions and unverified live performance claims", () => {
     expect(performanceDoc).toContain("Scalability Assumptions");
     expect(performanceDoc).toContain("In-memory caches are process-local");
-    expect(performanceDoc).toContain("Rate limiting can use Redis in production");
+    expect(performanceDoc).toContain("Rate limiting requires Redis in production by default");
     expect(performanceDoc).toContain("Live Cloud Run latency");
     expect(performanceDoc).toContain("unverified");
   });

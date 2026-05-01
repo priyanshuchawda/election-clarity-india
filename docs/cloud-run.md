@@ -67,17 +67,16 @@ Cloud Run should receive:
 - `NEXT_PUBLIC_APP_ENV=production`
 - `PUBLIC_ORIGIN` set to the public service origin
 - `TRUST_PROXY=true` when relying on Cloud Run forwarded host/proto headers
-- optional `REDIS_RATE_LIMIT_REQUIRED=true` with `REDIS_REST_URL` and
-  `REDIS_REST_TOKEN` injected through Secret Manager when distributed rate
-  limiting is provisioned
+- `REDIS_REST_URL` and `REDIS_REST_TOKEN` injected through Secret Manager for
+  the production distributed rate limiter
 - `APP_CHECK_REQUIRED=true` for production assistant API protection
 - `APP_CHECK_SMOKE_TOKEN` available to release smoke checks when App Check is enforced
 
-When `REDIS_RATE_LIMIT_REQUIRED=true`, missing or unavailable Redis REST
-configuration causes public requests to fail closed with
-`rate_limit_unavailable`. Deployments without Redis use the in-process limiter,
-which is acceptable for a small demo but does not provide cross-instance
-limits.
+Production requires Redis-backed rate limiting by default. Missing or
+unavailable Redis REST configuration causes public requests to fail closed with
+`rate_limit_unavailable`. Set `REDIS_RATE_LIMIT_REQUIRED=false` only as an
+intentional demo waiver; waived deployments use the in-process limiter and do
+not provide cross-instance limits.
 
 The GitHub release workflow also expects repository configuration for:
 
