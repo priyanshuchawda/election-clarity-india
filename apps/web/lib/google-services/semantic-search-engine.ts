@@ -13,6 +13,10 @@
  */
 
 import { GoogleGenAI } from "@google/genai";
+import { formatProviderErrorForLog } from "@shared/provider-error-redaction";
+
+import { getOfficialElectionDataset } from "@/lib/election/source-service";
+import type { OfficialResource } from "@/lib/election/types";
 
 /** A single FAQ entry with pre-computed embedding. */
 export interface FAQEntry {
@@ -24,6 +28,10 @@ export interface FAQEntry {
   answer: string;
   /** Category for grouping. */
   category: string;
+  /** Official source URL when the match came from the cached official registry. */
+  sourceUrl?: string;
+  /** Official source label when the match came from the cached official registry. */
+  sourceLabel?: string;
   /** Pre-computed embedding vector (populated at init time). */
   embedding?: number[];
 }
@@ -35,6 +43,12 @@ export interface SemanticSearchResult {
   /** Cosine similarity score (0-1). */
   score: number;
 }
+
+export type SemanticMatchSource =
+  | "gemini_embeddings"
+  | "keyword_fallback"
+  | "cached_official_source"
+  | "google_search_grounding";
 
 /** Configuration for the semantic search engine. */
 export interface SemanticSearchConfig {
@@ -148,6 +162,30 @@ export const ELECTION_FAQ_ENTRIES: FAQEntry[] = [
 ];
 
 const faqEmbeddingCache = new Map<string, Promise<FAQEntry[]>>();
+const officialSourceStopWords = new Set([
+  "and",
+  "can",
+  "chief",
+  "commission",
+  "do",
+  "election",
+  "electoral",
+  "for",
+  "get",
+  "go",
+  "help",
+  "how",
+  "in",
+  "office",
+  "officer",
+  "official",
+  "source",
+  "the",
+  "to",
+  "voter",
+  "website",
+  "where",
+]);
 
 function getFaqCorpusSignature(faqs: FAQEntry[]) {
   return faqs
@@ -262,7 +300,13 @@ export async function generateEmbedding(text: string, apiKey: string): Promise<n
     const embedding = result.embeddings?.[0]?.values;
     return embedding ?? null;
   } catch (error) {
-    console.error("[SemanticSearch] Embedding generation failed:", error);
+    console.error(
+      "[SemanticSearch] Embedding generation failed:",
+      formatProviderErrorForLog(error, {
+        provider: "gemini_embeddings",
+        operation: "embedContent",
+      }),
+    );
     return null;
   }
 }
@@ -297,6 +341,60 @@ export function keywordFallbackSearch(
     .slice(0, maxResults);
 }
 
+function normalizeOfficialSourceLookupText(value: string) {
+  return value
+    .normalize("NFKD")
+    .toLowerCase()
+    .replace(/[^\p{L}\p{N}\s.-]/gu, " ")
+    .replace(/\s+/g, " ")
+    .trim();
+}
+
+function tokenizeOfficialSourceQuery(query: string) {
+  return normalizeOfficialSourceLookupText(query)
+    .split(" ")
+    .filter((token) => token.length > 2 && !officialSourceStopWords.has(token));
+}
+
+function officialResourceToFaq(resource: OfficialResource): FAQEntry {
+  return {
+    id: `official-source-${resource.id}`,
+    question: `Official source: ${resource.title}`,
+    answer: `${resource.description} Official website: ${resource.url}`,
+    category: "official_source",
+    sourceUrl: resource.url,
+    sourceLabel: resource.sourceLabel,
+  };
+}
+
+export function cachedOfficialSourceSearch(
+  query: string,
+  maxResults: number = 5,
+): SemanticSearchResult[] {
+  const queryTokens = tokenizeOfficialSourceQuery(query);
+
+  if (queryTokens.length === 0) {
+    return [];
+  }
+
+  return getOfficialElectionDataset()
+    .resources.map((resource) => {
+      const searchable = normalizeOfficialSourceLookupText(
+        [resource.id, resource.title, resource.sourceLabel, resource.url].join(" "),
+      );
+      const matchedTokens = queryTokens.filter((token) => searchable.includes(token));
+      const score = matchedTokens.length / queryTokens.length;
+
+      return {
+        faq: officialResourceToFaq(resource),
+        score,
+      };
+    })
+    .filter((result) => result.score >= 0.6)
+    .sort((a, b) => b.score - a.score)
+    .slice(0, maxResults);
+}
+
 /**
  * Perform semantic search over election FAQs using Gemini Embeddings.
  *
@@ -319,18 +417,29 @@ export async function semanticSearch(
   config?: SemanticSearchConfig,
 ): Promise<{
   results: SemanticSearchResult[];
-  method: "semantic" | "keyword";
+  method: "semantic" | "keyword" | "cached";
+  matchSource: SemanticMatchSource;
   model?: string;
 }> {
   const minScore = config?.minScore ?? 0.3;
   const maxResults = config?.maxResults ?? 5;
   const apiKey = config?.apiKey ?? process.env.GEMINI_API_KEY ?? "";
   const embeddingGenerator = config?.embeddingGenerator ?? generateEmbedding;
+  const cachedOfficialResults = cachedOfficialSourceSearch(query, maxResults);
+
+  if (cachedOfficialResults.length > 0) {
+    return {
+      results: cachedOfficialResults,
+      method: "cached",
+      matchSource: "cached_official_source",
+    };
+  }
 
   if (!apiKey) {
     return {
       results: keywordFallbackSearch(query, ELECTION_FAQ_ENTRIES, maxResults),
       method: "keyword",
+      matchSource: "keyword_fallback",
     };
   }
 
@@ -341,6 +450,7 @@ export async function semanticSearch(
       return {
         results: keywordFallbackSearch(query, ELECTION_FAQ_ENTRIES, maxResults),
         method: "keyword",
+        matchSource: "keyword_fallback",
       };
     }
 
@@ -364,13 +474,21 @@ export async function semanticSearch(
     return {
       results,
       method: "semantic",
+      matchSource: "gemini_embeddings",
       model: EMBEDDING_MODEL,
     };
   } catch (error) {
-    console.error("[SemanticSearch] Search failed, falling back to keywords:", error);
+    console.error(
+      "[SemanticSearch] Search failed, falling back to keywords:",
+      formatProviderErrorForLog(error, {
+        provider: "gemini_embeddings",
+        operation: "semanticSearch",
+      }),
+    );
     return {
       results: keywordFallbackSearch(query, ELECTION_FAQ_ENTRIES, maxResults),
       method: "keyword",
+      matchSource: "keyword_fallback",
     };
   }
 }

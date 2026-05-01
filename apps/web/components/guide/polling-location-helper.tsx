@@ -24,6 +24,13 @@ type OfficialDestinationLookupResponse = {
     lastCheckedAt: string;
     freshnessStatus: string;
   };
+  destination?: {
+    recordId: string;
+    label: string;
+    jurisdiction: string;
+    purpose: string;
+    address: string;
+  };
   officialSource?: {
     recordId: string;
     label: string;
@@ -166,7 +173,7 @@ function OfficialDestinationLookupPanel({
           >
             {options.map((option) => (
               <option key={option.recordId} value={option.recordId}>
-                {option.destinationLabel}
+                {option.destinationLabel} - {option.jurisdiction}
               </option>
             ))}
           </select>
@@ -198,6 +205,9 @@ function OfficialDestinationLookupPanel({
             Source last checked {selectedOption.sourceLastCheckedAt}; freshness status{" "}
             {selectedOption.sourceFreshnessStatus}.
           </p>
+          <p>
+            Jurisdiction: {selectedOption.jurisdiction}. Use case: {selectedOption.purpose}
+          </p>
         </div>
       ) : null}
 
@@ -213,6 +223,12 @@ function OfficialDestinationLookupPanel({
             <p className="font-semibold text-foreground">
               {getPlacesStatusCopy(lookupResult.status)}
             </p>
+            {lookupResult.destination ? (
+              <p className="mt-2">
+                Resolved destination: {lookupResult.destination.label} for{" "}
+                {lookupResult.destination.jurisdiction}.
+              </p>
+            ) : null}
             <p className="mt-2">{lookupResult.disclaimer}</p>
             {lookupResult.place ? (
               <div className="mt-3 rounded-[1rem] border border-border bg-background px-4 py-3">

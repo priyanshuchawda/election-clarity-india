@@ -12,6 +12,7 @@ import {
   getOfficialGroundingDestinationOptions,
   lookupOfficialDestinationPlace,
   officialDestinationLookupDisclaimer,
+  resolveOfficialDestinationByQuery,
 } from "@/lib/google-services/maps-places";
 import { assertValidAppCheckToken } from "@/lib/security/app-check";
 import { logSecurityFailure } from "@/lib/security/audit";
@@ -25,9 +26,15 @@ const requestSchema = z
       .trim()
       .min(3)
       .max(80)
-      .regex(/^[a-z0-9-]+$/),
+      .regex(/^[a-z0-9-]+$/)
+      .optional(),
+    query: z.string().trim().min(3).max(240).optional(),
   })
-  .strict();
+  .strict()
+  .refine((value) => Boolean(value.recordId || value.query), {
+    message: "Provide either recordId or query.",
+    path: ["recordId"],
+  });
 
 function createRequestId() {
   if (typeof crypto !== "undefined" && typeof crypto.randomUUID === "function") {
@@ -75,9 +82,15 @@ export async function POST(request: Request) {
     const rateLimitHeaders = await assertPublicApiRateLimit(request);
 
     const body = requestSchema.parse(await readBoundedJsonBody(request));
-    const destination = getOfficialGroundingDestinationOptions().find(
-      (option) => option.recordId === body.recordId,
-    );
+    const resolution = body.recordId
+      ? {
+          destination: getOfficialGroundingDestinationOptions().find(
+            (option) => option.recordId === body.recordId,
+          ),
+          matchType: "exact_record" as const,
+        }
+      : resolveOfficialDestinationByQuery(body.query ?? "");
+    const destination = resolution?.destination;
 
     if (!destination) {
       return NextResponse.json(
@@ -100,13 +113,18 @@ export async function POST(request: Request) {
       );
     }
 
-    const { officialSource, lookup } = await lookupOfficialDestinationPlace(body.recordId);
+    const { officialSource, lookup } = await lookupOfficialDestinationPlace(destination.recordId);
 
     return NextResponse.json(
       {
         requestId,
         provider: "google_places",
         status: lookup.status,
+        match: {
+          type: resolution.matchType,
+          query: body.query,
+          matchedAlias: "matchedAlias" in resolution ? resolution.matchedAlias : undefined,
+        },
         disclaimer: officialDestinationLookupDisclaimer,
         officialSource,
         source: {
@@ -114,6 +132,13 @@ export async function POST(request: Request) {
           url: destination.sourceUrl,
           lastCheckedAt: destination.sourceLastCheckedAt,
           freshnessStatus: destination.sourceFreshnessStatus,
+        },
+        destination: {
+          recordId: destination.recordId,
+          label: destination.destinationLabel,
+          jurisdiction: destination.jurisdiction,
+          purpose: destination.purpose,
+          address: destination.destinationAddress,
         },
         place: lookup.place,
         fallbackLinks: getOfficialDestinationFallbackLinks(),

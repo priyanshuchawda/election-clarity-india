@@ -21,6 +21,7 @@ describe("runtime environment validation", () => {
     edgeClientIpSignatureHeader: process.env.EDGE_CLIENT_IP_SIGNATURE_HEADER,
     edgeClientIpSignatureSecret: process.env.EDGE_CLIENT_IP_SIGNATURE_SECRET,
     geminiApiKey: process.env.GEMINI_API_KEY,
+    geminiGoogleSearchGrounding: process.env.GEMINI_GOOGLE_SEARCH_GROUNDING,
     firebaseAuthRequired: process.env.FIREBASE_AUTH_REQUIRED,
     firebaseProjectIdServer: process.env.FIREBASE_PROJECT_ID,
     operatorRoleCollection: process.env.OPERATOR_ROLE_COLLECTION,
@@ -53,6 +54,7 @@ describe("runtime environment validation", () => {
     process.env.EDGE_CLIENT_IP_SIGNATURE_HEADER = envSnapshot.edgeClientIpSignatureHeader;
     process.env.EDGE_CLIENT_IP_SIGNATURE_SECRET = envSnapshot.edgeClientIpSignatureSecret;
     process.env.GEMINI_API_KEY = envSnapshot.geminiApiKey;
+    process.env.GEMINI_GOOGLE_SEARCH_GROUNDING = envSnapshot.geminiGoogleSearchGrounding;
     process.env.FIREBASE_AUTH_REQUIRED = envSnapshot.firebaseAuthRequired;
     process.env.FIREBASE_PROJECT_ID = envSnapshot.firebaseProjectIdServer;
     process.env.OPERATOR_ROLE_COLLECTION = envSnapshot.operatorRoleCollection;
@@ -114,6 +116,15 @@ describe("runtime environment validation", () => {
     process.env.ASSISTANT_RATE_LIMIT_MAX_REQUESTS = "0";
 
     expect(() => validateRuntimeEnvironment()).toThrow(/ASSISTANT_RATE_LIMIT_MAX_REQUESTS/i);
+  });
+
+  it("parses Google Search grounding as an explicit opt-in", () => {
+    process.env.GEMINI_GOOGLE_SEARCH_GROUNDING = "true";
+
+    expect(getRuntimeEnvironment().geminiGoogleSearchGroundingEnabled).toBe(true);
+
+    process.env.GEMINI_GOOGLE_SEARCH_GROUNDING = "sometimes";
+    expect(() => getRuntimeEnvironment()).toThrow(/GEMINI_GOOGLE_SEARCH_GROUNDING/i);
   });
 
   it("rejects invalid operator request policy overrides", () => {

@@ -1,13 +1,19 @@
-import { describe, it, expect } from "vitest";
+import { describe, it, expect, vi } from "vitest";
 
 import {
   SUPPORTED_LANGUAGES,
+  buildTranslationCacheKey,
   isSupportedLanguage,
   getSupportedLanguages,
+  resetTranslationCacheForTests,
   translateText,
 } from "../apps/web/lib/google-services/translation-service";
 
 describe("Google Cloud Translation Service", () => {
+  afterEach(() => {
+    resetTranslationCacheForTests();
+  });
+
   describe("SUPPORTED_LANGUAGES", () => {
     it("supports at least 10 Indian languages", () => {
       const languageCodes = Object.keys(SUPPORTED_LANGUAGES);
@@ -54,6 +60,90 @@ describe("Google Cloud Translation Service", () => {
   });
 
   describe("translateText provider behavior", () => {
+    it("uses SHA-256 cache keys over the full input and language pair", () => {
+      const sharedPrefix = "x".repeat(200);
+      const first = `${sharedPrefix} first suffix`;
+      const second = `${sharedPrefix} second suffix`;
+
+      expect(buildTranslationCacheKey(first, "hi", "en")).toMatch(/^[a-f0-9]{64}$/);
+      expect(buildTranslationCacheKey(first, "hi", "en")).not.toBe(
+        buildTranslationCacheKey(second, "hi", "en"),
+      );
+      expect(buildTranslationCacheKey(first, "hi", "en")).not.toBe(
+        buildTranslationCacheKey(first, "ta", "en"),
+      );
+      expect(buildTranslationCacheKey(first, "hi", "en")).not.toBe(
+        buildTranslationCacheKey(first, "hi", "ta"),
+      );
+      expect(buildTranslationCacheKey(first, "hi", "en")).not.toContain(sharedPrefix);
+    });
+
+    it("caches successful translations without colliding on shared long prefixes", async () => {
+      const sharedPrefix = "Check official voter guidance. ".repeat(8);
+      const first = `${sharedPrefix}First unique suffix.`;
+      const second = `${sharedPrefix}Second unique suffix.`;
+      const fetchImpl = vi.fn(async (_input: RequestInfo | URL, init?: RequestInit) => {
+        const body = JSON.parse(String(init?.body)) as { q: string };
+
+        return new Response(
+          JSON.stringify({
+            data: {
+              translations: [
+                {
+                  translatedText: `hi:${body.q.slice(-20)}`,
+                  detectedSourceLanguage: "en",
+                },
+              ],
+            },
+          }),
+          {
+            status: 200,
+            headers: {
+              "Content-Type": "application/json",
+            },
+          },
+        );
+      });
+
+      const firstResult = await translateText(
+        {
+          text: first,
+          sourceLanguage: "en",
+          targetLanguage: "hi",
+        },
+        {
+          apiKey: "test-translation-key",
+          fetchImpl: fetchImpl as typeof fetch,
+        },
+      );
+      const secondResult = await translateText(
+        {
+          text: second,
+          sourceLanguage: "en",
+          targetLanguage: "hi",
+        },
+        {
+          apiKey: "test-translation-key",
+          fetchImpl: fetchImpl as typeof fetch,
+        },
+      );
+      const firstCachedResult = await translateText(
+        {
+          text: first,
+          sourceLanguage: "en",
+          targetLanguage: "hi",
+        },
+        {
+          apiKey: "test-translation-key",
+          fetchImpl: fetchImpl as typeof fetch,
+        },
+      );
+
+      expect(firstResult.translatedText).not.toBe(secondResult.translatedText);
+      expect(firstCachedResult.translatedText).toBe(firstResult.translatedText);
+      expect(fetchImpl).toHaveBeenCalledTimes(2);
+    });
+
     it("falls back safely when the Translation provider times out", async () => {
       const fetchImpl = async (_input: RequestInfo | URL, init?: RequestInit) =>
         new Promise<Response>((_resolve, reject) => {

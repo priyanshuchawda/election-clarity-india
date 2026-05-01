@@ -44,6 +44,7 @@ export interface AssistantRuntimeMetadata {
   attemptedModels: string[];
   model?: string;
   failureReason?: AssistantRuntimeFailureReason;
+  groundingSources?: Array<"google_search_grounding">;
   usage?: {
     inputTokens: number;
     outputTokens: number;
@@ -214,6 +215,13 @@ export const assistantResponseSchema = {
             "terminal",
             "unknown",
           ],
+        },
+        groundingSources: {
+          type: "array",
+          items: {
+            type: "string",
+            enum: ["google_search_grounding"],
+          },
         },
         usage: {
           type: "object",
@@ -679,6 +687,7 @@ function validateAssistantResponseRuntime(runtime: unknown) {
   const model = Reflect.get(runtimeObject, "model");
   const failureReason = Reflect.get(runtimeObject, "failureReason");
   const usageRaw = Reflect.get(runtimeObject, "usage");
+  const groundingSources = Reflect.get(runtimeObject, "groundingSources");
 
   if (
     typeof source !== "string" ||
@@ -698,6 +707,13 @@ function validateAssistantResponseRuntime(runtime: unknown) {
     assertRuntimeMetadataError();
   }
   if (usageRaw !== undefined && !isAssistantResponseRuntimeUsage(usageRaw)) {
+    assertRuntimeMetadataError();
+  }
+  if (
+    groundingSources !== undefined &&
+    (!Array.isArray(groundingSources) ||
+      groundingSources.some((source) => source !== "google_search_grounding"))
+  ) {
     assertRuntimeMetadataError();
   }
 }
@@ -815,6 +831,9 @@ function parseAssistantRuntimeMetadata(runtime: unknown): AssistantResponse["run
     model: Reflect.get(runtimeObject, "model") as string | undefined,
     failureReason: Reflect.get(runtimeObject, "failureReason") as
       | AssistantResponse["runtime"]["failureReason"]
+      | undefined,
+    groundingSources: Reflect.get(runtimeObject, "groundingSources") as
+      | AssistantResponse["runtime"]["groundingSources"]
       | undefined,
     usage: isAssistantResponseRuntimeUsage(usageRaw)
       ? {

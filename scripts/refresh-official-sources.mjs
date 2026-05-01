@@ -19,6 +19,14 @@ const officialSourceUrls = {
   "eci-results": "https://results.eci.gov.in/index.html",
   cvigil: "https://cvigil.eci.gov.in/",
   "ceo-delhi": "https://ceodelhi.gov.in/",
+  "ceo-maharashtra": "https://ceoelection.maharashtra.gov.in/",
+  "ceo-karnataka": "https://ceo.karnataka.gov.in/",
+  "ceo-tamil-nadu": "https://elections.tn.gov.in/",
+  "ceo-uttar-pradesh": "https://ceouttarpradesh.nic.in/",
+  "ceo-west-bengal": "https://ceowestbengal.wb.gov.in/",
+  "ceo-kerala": "https://www.ceo.kerala.gov.in/",
+  "ceo-gujarat": "https://ceo.gujarat.gov.in/",
+  "ceo-rajasthan": "https://election.rajasthan.gov.in/",
   "maharashtra-sec": "https://mahasec.maharashtra.gov.in/",
 };
 

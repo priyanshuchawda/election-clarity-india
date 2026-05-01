@@ -74,6 +74,78 @@ export const officialSourceSeeds = [
     sourceLabel: "Chief Electoral Officer, Delhi",
   },
   {
+    id: "ceo-maharashtra",
+    title: "Chief Electoral Officer, Maharashtra",
+    category: "state_ceo",
+    url: "https://ceoelection.maharashtra.gov.in/",
+    description:
+      "Official state Chief Electoral Officer source for Maharashtra voter information, electoral-roll services, notices, and state-specific election-service context.",
+    sourceLabel: "Chief Electoral Officer, Maharashtra",
+  },
+  {
+    id: "ceo-karnataka",
+    title: "Chief Electoral Officer, Karnataka",
+    category: "state_ceo",
+    url: "https://ceo.karnataka.gov.in/",
+    description:
+      "Official state Chief Electoral Officer source for Karnataka voter information, electoral-roll services, notices, and state-specific election-service context.",
+    sourceLabel: "Chief Electoral Officer, Karnataka",
+  },
+  {
+    id: "ceo-tamil-nadu",
+    title: "Chief Electoral Officer, Tamil Nadu",
+    category: "state_ceo",
+    url: "https://elections.tn.gov.in/",
+    description:
+      "Official state Chief Electoral Officer source for Tamil Nadu voter information, electoral-roll services, notices, and state-specific election-service context.",
+    sourceLabel: "Chief Electoral Officer, Tamil Nadu",
+  },
+  {
+    id: "ceo-uttar-pradesh",
+    title: "Chief Electoral Officer, Uttar Pradesh",
+    category: "state_ceo",
+    url: "https://ceouttarpradesh.nic.in/",
+    description:
+      "Official state Chief Electoral Officer source for Uttar Pradesh voter information, electoral-roll services, notices, and state-specific election-service context.",
+    sourceLabel: "Chief Electoral Officer, Uttar Pradesh",
+  },
+  {
+    id: "ceo-west-bengal",
+    title: "Chief Electoral Officer, West Bengal",
+    category: "state_ceo",
+    url: "https://ceowestbengal.wb.gov.in/",
+    description:
+      "Official state Chief Electoral Officer source for West Bengal voter information, electoral-roll services, notices, and state-specific election-service context.",
+    sourceLabel: "Chief Electoral Officer, West Bengal",
+  },
+  {
+    id: "ceo-kerala",
+    title: "Chief Electoral Officer, Kerala",
+    category: "state_ceo",
+    url: "https://www.ceo.kerala.gov.in/",
+    description:
+      "Official state Chief Electoral Officer source for Kerala voter information, electoral-roll services, notices, and state-specific election-service context.",
+    sourceLabel: "Chief Electoral Officer, Kerala",
+  },
+  {
+    id: "ceo-gujarat",
+    title: "Chief Electoral Officer, Gujarat",
+    category: "state_ceo",
+    url: "https://ceo.gujarat.gov.in/",
+    description:
+      "Official state Chief Electoral Officer source for Gujarat voter information, electoral-roll services, notices, and state-specific election-service context.",
+    sourceLabel: "Chief Electoral Officer, Gujarat",
+  },
+  {
+    id: "ceo-rajasthan",
+    title: "Chief Electoral Officer, Rajasthan",
+    category: "state_ceo",
+    url: "https://election.rajasthan.gov.in/",
+    description:
+      "Official state Chief Electoral Officer source for Rajasthan voter information, electoral-roll services, notices, and state-specific election-service context.",
+    sourceLabel: "Chief Electoral Officer, Rajasthan",
+  },
+  {
     id: "maharashtra-sec",
     title: "State Election Commission, Maharashtra",
     category: "state_election_commission",

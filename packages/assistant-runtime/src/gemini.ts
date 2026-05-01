@@ -11,6 +11,7 @@ import {
   type GenerateContentResponse,
   type Part,
 } from "@google/genai";
+import { formatProviderErrorForLog } from "@shared/provider-error-redaction";
 
 import { buildAssistantPrompt } from "./prompts";
 import { parseAssistantModelResponse } from "./schemas";
@@ -69,6 +70,7 @@ const internalGeminiResponseSchema = {
 
 export interface GeminiResult {
   text: string;
+  groundingSources?: AssistantResponse["runtime"]["groundingSources"];
   usage?: {
     promptTokenCount: number;
     candidatesTokenCount: number;
@@ -111,6 +113,7 @@ type GeminiGenerationAttempt = {
   attemptedModels: string[];
   failureReason?: ReturnType<typeof classifyGeminiFailure>;
   finalModel: string | null;
+  groundingSources?: AssistantResponse["runtime"]["groundingSources"];
   resultText: string | null;
   usage?: AssistantUsageSummary;
 };
@@ -186,12 +189,16 @@ export function buildGeminiGenerateContentConfig(
   systemInstruction: string | undefined,
   model: string,
   functionToolset?: AssistantFunctionToolset,
+  options?: {
+    googleSearchGroundingEnabled?: boolean;
+  },
 ) {
   const isGemini3 = isGeminiThreeModel(model);
+  const googleSearchGroundingEnabled = isGemini3 && options?.googleSearchGroundingEnabled === true;
   const functionDeclarations = functionToolset?.declarations ?? [];
   const functionNames = getDeclaredFunctionNames(functionDeclarations);
   const tools = [
-    ...(isGemini3 ? [{ googleSearch: {} }] : []),
+    ...(googleSearchGroundingEnabled ? [{ googleSearch: {} }] : []),
     ...(functionNames.length > 0 ? [{ functionDeclarations }] : []),
   ];
 
@@ -202,9 +209,9 @@ export function buildGeminiGenerateContentConfig(
     responseJsonSchema: internalGeminiResponseSchema,
     tools: tools.length > 0 ? tools : undefined,
     toolConfig:
-      isGemini3 || functionNames.length > 0
+      googleSearchGroundingEnabled || functionNames.length > 0
         ? {
-            ...(isGemini3 ? { includeServerSideToolInvocations: true } : {}),
+            ...(googleSearchGroundingEnabled ? { includeServerSideToolInvocations: true } : {}),
             ...(functionNames.length > 0
               ? {
                   functionCallingConfig: {
@@ -243,6 +250,34 @@ function toGeminiResultUsage(response: GenerateContentResponse): GeminiResult["u
         totalTokenCount: response.usageMetadata.totalTokenCount ?? 0,
       }
     : undefined;
+}
+
+function hasGoogleSearchGrounding(response: GenerateContentResponse) {
+  const candidates = response.candidates ?? [];
+
+  return candidates.some((candidate) => {
+    const candidateRecord = candidate as Record<string, unknown>;
+    return (
+      candidateRecord.groundingMetadata !== undefined ||
+      candidateRecord.groundingAttributions !== undefined ||
+      candidateRecord.groundingChunks !== undefined
+    );
+  });
+}
+
+function mergeGroundingSources(
+  first: GeminiResult["groundingSources"],
+  second: GeminiResult["groundingSources"],
+): GeminiResult["groundingSources"] {
+  const sources = new Set([...(first ?? []), ...(second ?? [])]);
+
+  return sources.size > 0 ? Array.from(sources) : undefined;
+}
+
+function getGoogleSearchGroundingSources(
+  response: GenerateContentResponse,
+): GeminiResult["groundingSources"] {
+  return hasGoogleSearchGrounding(response) ? ["google_search_grounding"] : undefined;
 }
 
 function mergeUsageMetadata(
@@ -327,7 +362,9 @@ function createGeminiGenerateText(config: GeminiRuntimeConfig): GeminiGenerateTe
     const response = await ai.models.generateContent({
       model,
       contents: prompt,
-      config: buildGeminiGenerateContentConfig(sysInstruction, model, functionToolset),
+      config: buildGeminiGenerateContentConfig(sysInstruction, model, functionToolset, {
+        googleSearchGroundingEnabled: config.googleSearchGroundingEnabled,
+      }),
     });
 
     const { parts: functionResponseParts, results: toolResults } =
@@ -351,7 +388,9 @@ function createGeminiGenerateText(config: GeminiRuntimeConfig): GeminiGenerateTe
       const finalResponse = await ai.models.generateContent({
         model,
         contents: followUpContents,
-        config: buildGeminiGenerateContentConfig(sysInstruction, model),
+        config: buildGeminiGenerateContentConfig(sysInstruction, model, undefined, {
+          googleSearchGroundingEnabled: config.googleSearchGroundingEnabled,
+        }),
       });
 
       if (!finalResponse.text) {
@@ -360,6 +399,10 @@ function createGeminiGenerateText(config: GeminiRuntimeConfig): GeminiGenerateTe
 
       return {
         text: finalResponse.text,
+        groundingSources: mergeGroundingSources(
+          getGoogleSearchGroundingSources(response),
+          getGoogleSearchGroundingSources(finalResponse),
+        ),
         usage: mergeUsageMetadata(
           toGeminiResultUsage(response),
           toGeminiResultUsage(finalResponse),
@@ -374,6 +417,7 @@ function createGeminiGenerateText(config: GeminiRuntimeConfig): GeminiGenerateTe
 
     return {
       text: response.text,
+      groundingSources: getGoogleSearchGroundingSources(response),
       usage: toGeminiResultUsage(response),
       toolResults,
     };
@@ -538,12 +582,19 @@ async function processModelChainAttempts({
         prompt,
       });
       generation.usage = recordModelUsage(costTracker, modelToTry, result);
+      generation.groundingSources = result.groundingSources;
       availabilityService.markModelSuccess(modelToTry);
       generation.resultText = result.text;
       generation.finalModel = modelToTry;
       return;
     } catch (error) {
-      console.error("[AssistantRuntime] Gemini generation error:", error);
+      console.error(
+        "[AssistantRuntime] Gemini generation error:",
+        formatProviderErrorForLog(error, {
+          provider: "gemini",
+          operation: `generateContent:${modelToTry}`,
+        }),
+      );
       const failure = handleModelGenerationFailure({
         availabilityService,
         modelToTry,
@@ -636,6 +687,7 @@ function createNarratedRuntimeResponse({
       attemptedModels: generation.attemptedModels,
       model: generation.finalModel,
       usage: generation.usage,
+      groundingSources: generation.groundingSources,
     },
   );
 }
@@ -709,9 +761,13 @@ function buildNarratedOrTemplateResponse({
   } catch (error) {
     console.error(
       "[AssistantRuntime] Failed to parse model response:",
-      error,
-      "Raw Output:",
-      generation.resultText,
+      formatProviderErrorForLog(error, {
+        provider: "gemini",
+        operation: "parseAssistantModelResponse",
+      }),
+      {
+        rawOutputLength: generation.resultText.length,
+      },
     );
     return createTemplateRuntimeResponse(draftResponse, generation.attemptedModels, "unknown");
   }

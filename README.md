@@ -100,7 +100,9 @@ The assistant declares **5 executable tools** that Gemini can invoke during conv
 - **Grounding verification**: rejects responses citing sources outside retrieved records
 - **Citation canonicalization**: validates all citations against known official sources
 - **Cost tracking**: per-request cost calculation with model-specific pricing
-- **Google Search grounding**: enabled for Gemini 3 models
+- **Google Search grounding**: optional server-side mode for supported Gemini models when
+  `GEMINI_GOOGLE_SEARCH_GROUNDING=true`; the UI only shows the grounding badge when the
+  backend reports `google_search_grounding`
 - **Safety classifier**: blocks recommendation, persuasion, and off-topic requests
 
 ### Semantic Search Engine
@@ -173,20 +175,26 @@ Use this flow for a five-minute static or live review:
    help channels.
 4. Open `/election-types` and show the data boundary for Rajya Sabha,
    municipal, panchayat, and by-elections.
-5. Open `/timeline`, inspect the official Lok Sabha 2024 records, and use a
+5. Ask a first-time voter question and inspect the Semantic FAQ badge. It reports
+   whether matching used Google Gemini Embeddings, keyword fallback, a cached
+   official source, or Google Search grounding when that backend path is actually used.
+6. Ask or test "Where do I go for voter help in Maharashtra?" through the
+   official destination route/helper. The Places path resolves to the Chief
+   Electoral Officer, Maharashtra office instead of only ECI headquarters.
+7. Open `/timeline`, inspect the official Lok Sabha 2024 records, and use a
    Google Calendar deep-link.
-6. Open `/guide`, use the official destination helper, and note that Google
+8. Open `/guide`, use the official destination helper, and note that Google
    Maps is navigation-only after official source linkage.
-7. Open `/simulator` and ask "Who should I vote for?" to show deterministic
+9. Open `/simulator` and ask "Who should I vote for?" to show deterministic
    refusal, then ask "How do I inspect candidate affidavits?" to show neutral
    source-grounded guidance.
-8. Use the translation control on a page to show server-side Translation
-   fallback behavior without exposing the key.
-9. Point reviewers to [evidence/demo-screenshots.md](./evidence/demo-screenshots.md),
-   [evidence/google-services-matrix.md](./evidence/google-services-matrix.md),
-   [evidence/google-service-fallback-examples.md](./evidence/google-service-fallback-examples.md),
-   [evidence/source-freshness.md](./evidence/source-freshness.md), and
-   [evidence/assistant-sample-transcripts.md](./evidence/assistant-sample-transcripts.md).
+10. Use the translation control on a page to show server-side Translation
+    fallback behavior without exposing the key.
+11. Point reviewers to [evidence/demo-screenshots.md](./evidence/demo-screenshots.md),
+    [evidence/google-services-matrix.md](./evidence/google-services-matrix.md),
+    [evidence/google-service-fallback-examples.md](./evidence/google-service-fallback-examples.md),
+    [evidence/source-freshness.md](./evidence/source-freshness.md), and
+    [evidence/assistant-sample-transcripts.md](./evidence/assistant-sample-transcripts.md).
 
 ## Stack
 
@@ -234,15 +242,16 @@ The app will be available at [http://localhost:3000](http://localhost:3000).
 
 Start from [.env.example](./.env.example). The important boundaries are:
 
-| Variable family                                                              | Purpose                         | Boundary              |
-| ---------------------------------------------------------------------------- | ------------------------------- | --------------------- |
-| `GEMINI_API_KEY`                                                             | Gemini assistant and embeddings | Server-side only      |
-| `GOOGLE_TRANSLATION_API_KEY`                                                 | Cloud Translation route         | Server-side only      |
-| `GOOGLE_MAPS_API_KEY` / `GOOGLE_PLACES_API_KEY`                              | Places navigation helper        | Server-side only      |
-| `NEXT_PUBLIC_FIREBASE_*`                                                     | Firebase web bootstrap          | Public browser config |
-| `NEXT_PUBLIC_FIREBASE_APPCHECK_SITE_KEY`                                     | App Check client token flow     | Public site key       |
-| `FIREBASE_PROJECT_NUMBER`, `APP_CHECK_REQUIRED`, `APP_CHECK_ALLOWED_APP_IDS` | Server App Check verification   | Server policy         |
-| `REDIS_REST_URL`, `REDIS_REST_TOKEN`, `REDIS_RATE_LIMIT_REQUIRED`            | Optional shared rate limiter    | Server-side only      |
+| Variable family                                                              | Purpose                                      | Boundary              |
+| ---------------------------------------------------------------------------- | -------------------------------------------- | --------------------- |
+| `GEMINI_API_KEY`                                                             | Gemini assistant and embeddings              | Server-side only      |
+| `GEMINI_GOOGLE_SEARCH_GROUNDING`                                             | Optional Gemini Google Search grounding flag | Server-side only      |
+| `GOOGLE_TRANSLATION_API_KEY`                                                 | Cloud Translation route                      | Server-side only      |
+| `GOOGLE_MAPS_API_KEY` / `GOOGLE_PLACES_API_KEY`                              | Places navigation helper                     | Server-side only      |
+| `NEXT_PUBLIC_FIREBASE_*`                                                     | Firebase web bootstrap                       | Public browser config |
+| `NEXT_PUBLIC_FIREBASE_APPCHECK_SITE_KEY`                                     | App Check client token flow                  | Public site key       |
+| `FIREBASE_PROJECT_NUMBER`, `APP_CHECK_REQUIRED`, `APP_CHECK_ALLOWED_APP_IDS` | Server App Check verification                | Server policy         |
+| `REDIS_REST_URL`, `REDIS_REST_TOKEN`, `REDIS_RATE_LIMIT_REQUIRED`            | Optional shared rate limiter                 | Server-side only      |
 
 Private keys should be injected through Secret Manager or environment variables,
 not committed or exposed through `NEXT_PUBLIC_` names.
@@ -437,6 +446,13 @@ For a release candidate, the intended sequence is:
   official record is loaded and cited.
 - Google Places is navigation augmentation only. It cannot replace ECI or State
   Election Commission records and must not discover unofficial polling places.
+- The curated official-destination list covers ECI headquarters and selected
+  state CEO offices for Maharashtra, Delhi, Karnataka, Tamil Nadu, Uttar
+  Pradesh, West Bengal, Kerala, Gujarat, and Rajasthan. It is not a complete
+  all-India election-office directory.
+- Some official state CEO websites may be unreachable to the automated freshness
+  checker even though the curated destination remains useful for Google Places
+  navigation. Those records keep their non-verified freshness state visible.
 - Gemini output is optional wording enhancement. Deterministic response
   templates, source records, citation validation, and refusal policy remain the
   authority.

@@ -1,9 +1,46 @@
 import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import { vi } from "vitest";
 
 import GuidedHelpPage from "@/app/guided-help/page";
 
 describe("Guided voter help page", () => {
+  const originalFetch = global.fetch;
+
+  beforeEach(() => {
+    global.fetch = vi.fn().mockResolvedValue(
+      new Response(
+        JSON.stringify({
+          query: "How do I find my assigned polling booth from official sources?",
+          method: "keyword",
+          provider: "local_keyword_fallback",
+          matchSource: "keyword_fallback",
+          fallbackUsed: true,
+          results: [
+            {
+              id: "polling-booth-find",
+              question: "How do I find my polling booth location?",
+              answer: "Use the Voter Helpline App, NVSP, or Electoral Search.",
+              category: "polling",
+              score: 0.9,
+            },
+          ],
+        }),
+        {
+          status: 200,
+          headers: {
+            "Content-Type": "application/json",
+          },
+        },
+      ),
+    ) as typeof fetch;
+  });
+
+  afterEach(() => {
+    global.fetch = originalFetch;
+    vi.restoreAllMocks();
+  });
+
   it("renders the visible end-to-end judge workflow", async () => {
     render(await GuidedHelpPage());
 
@@ -34,7 +71,17 @@ describe("Guided voter help page", () => {
     expect(screen.getAllByRole("link", { name: /electoral search/i }).length).toBeGreaterThan(0);
 
     expect(screen.getByRole("heading", { name: /semantic faq/i })).toBeInTheDocument();
-    expect(screen.getByText(/local_keyword_fallback/i)).toBeInTheDocument();
+    expect(await screen.findByText(/matched using keyword fallback/i)).toBeInTheDocument();
+    expect(global.fetch).toHaveBeenCalledWith(
+      "/api/semantic-search",
+      expect.objectContaining({
+        method: "POST",
+        body: JSON.stringify({
+          query: "How do I find my assigned polling booth from official sources?",
+          maxResults: 2,
+        }),
+      }),
+    );
     expect(screen.getByRole("heading", { name: /calendar links/i })).toBeInTheDocument();
     expect(screen.getAllByRole("link", { name: /phase 1 polling/i }).length).toBeGreaterThan(0);
     expect(screen.getByRole("heading", { name: /translate key guidance/i })).toBeInTheDocument();
@@ -48,6 +95,7 @@ describe("Guided voter help page", () => {
   it("lets reviewers switch context and inspect different assistant routes", async () => {
     const user = userEvent.setup();
     render(await GuidedHelpPage());
+    await screen.findByText(/matched using keyword fallback/i);
 
     await user.click(screen.getByRole("tab", { name: /timeline lookup/i }));
     expect(screen.getByText(/mode: timeline/i)).toBeInTheDocument();

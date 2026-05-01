@@ -4,6 +4,7 @@ import { test, expect } from "@playwright/test";
 const routes = [
   "/",
   "/journey",
+  "/guided-help",
   "/election-types",
   "/guide",
   "/timeline",
@@ -57,6 +58,21 @@ test("simulator announces successful assistant output and moves focus to the out
   await expect(page.getByRole("region", { name: "Assistant output" })).toContainText(
     /template-backed/i,
   );
+});
+
+test("guided first-time voter journey exposes accessible controls and status", async ({ page }) => {
+  await page.goto("/guided-help");
+
+  await expect(page.getByRole("tablist", { name: /guided voter help scenarios/i })).toBeVisible();
+  await expect(page.getByRole("tab", { name: /first-time voter/i })).toHaveAttribute(
+    "aria-selected",
+    "true",
+  );
+  await expect(page.getByRole("tabpanel")).toContainText(/eligibility and roll-check/i);
+  await expect(page.getByRole("heading", { name: /semantic faq/i })).toBeVisible();
+  await expect(page.getByRole("heading", { name: /translate key guidance/i })).toBeVisible();
+  await expect(page.getByRole("combobox", { name: /official election office/i })).toBeVisible();
+  await expect(page.getByRole("button", { name: /check with google places/i })).toBeVisible();
 });
 
 test("simulator keeps degraded request failures accessible", async ({ page }) => {

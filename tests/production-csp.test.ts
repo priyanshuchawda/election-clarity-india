@@ -1,5 +1,9 @@
+import { readFileSync } from "node:fs";
+import { resolve } from "node:path";
+
 import nextConfig from "../apps/web/next.config";
-import { buildContentSecurityPolicy, config as proxyConfig } from "../apps/web/proxy";
+import { buildContentSecurityPolicy } from "../apps/web/lib/security/content-security-policy";
+import { config as proxyConfig } from "../apps/web/proxy";
 
 describe("production content security policy", () => {
   it("pins the Turbopack root to this repository for reproducible builds", () => {
@@ -49,5 +53,13 @@ describe("production content security policy", () => {
         }),
       ]),
     );
+  });
+
+  it("keeps the Next proxy entrypoint limited to convention exports", () => {
+    const proxySource = readFileSync(resolve(__dirname, "../apps/web/proxy.ts"), "utf-8");
+
+    expect(proxySource).toContain("export default function proxy");
+    expect(proxySource).not.toMatch(/export function (?!proxy\b)/);
+    expect(proxySource).not.toContain("export function buildContentSecurityPolicy");
   });
 });

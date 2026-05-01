@@ -44,6 +44,8 @@ type OfficialGroundingDestinationRecord = {
   sourceResourceId: string;
   destinationLabel: string;
   destinationAddress: string;
+  jurisdiction: string;
+  purpose: string;
   aliases: string[];
 };
 
@@ -51,10 +53,18 @@ export type OfficialGroundingDestinationOption = {
   recordId: string;
   destinationLabel: string;
   destinationAddress: string;
+  jurisdiction: string;
+  purpose: string;
   sourceLabel: string;
   sourceUrl: string;
   sourceLastCheckedAt: string;
   sourceFreshnessStatus: string;
+};
+
+export type OfficialDestinationQueryResolution = {
+  destination: OfficialGroundingDestinationOption;
+  matchType: "exact_record" | "jurisdiction" | "official_fallback";
+  matchedAlias?: string;
 };
 
 export const officialDestinationLookupDisclaimer =
@@ -112,6 +122,9 @@ const officialGroundingDestinations: OfficialGroundingDestinationRecord[] = [
     sourceResourceId: "eci-home",
     destinationLabel: "Election Commission of India headquarters",
     destinationAddress: "Nirvachan Sadan, Ashoka Road, New Delhi 110001, India",
+    jurisdiction: "India",
+    purpose:
+      "National election-process help, official ECI service escalation, and commission-level references.",
     aliases: [
       "election commission office",
       "election commission of india office",
@@ -119,7 +132,133 @@ const officialGroundingDestinations: OfficialGroundingDestinationRecord[] = [
       "eci office",
       "eci headquarters",
       "nirvachan sadan",
+      "india",
+      "national",
     ],
+  },
+  {
+    recordId: "ceo-maharashtra-office",
+    sourceResourceId: "ceo-maharashtra",
+    destinationLabel: "Chief Electoral Officer, Maharashtra office",
+    destinationAddress:
+      "Chief Electoral Officer Maharashtra, Mantralaya, Mumbai, Maharashtra, India",
+    jurisdiction: "Maharashtra",
+    purpose:
+      "State voter help, electoral-roll services, voter registration support, and Maharashtra election notices.",
+    aliases: ["maharashtra", "mumbai", "ceo maharashtra", "chief electoral officer maharashtra"],
+  },
+  {
+    recordId: "ceo-delhi-office",
+    sourceResourceId: "ceo-delhi",
+    destinationLabel: "Chief Electoral Officer, Delhi office",
+    destinationAddress: "Chief Electoral Officer Delhi, Delhi, India",
+    jurisdiction: "Delhi",
+    purpose:
+      "State voter help, electoral-roll services, voter registration support, and Delhi election notices.",
+    aliases: ["delhi", "nct delhi", "ceo delhi", "chief electoral officer delhi"],
+  },
+  {
+    recordId: "ceo-karnataka-office",
+    sourceResourceId: "ceo-karnataka",
+    destinationLabel: "Chief Electoral Officer, Karnataka office",
+    destinationAddress:
+      "Chief Electoral Officer Karnataka, Nirvachana Nilaya, Sheshadri Road, Bengaluru, Karnataka, India",
+    jurisdiction: "Karnataka",
+    purpose:
+      "State voter help, electoral-roll services, voter registration support, and Karnataka election notices.",
+    aliases: [
+      "karnataka",
+      "bengaluru",
+      "bangalore",
+      "ceo karnataka",
+      "chief electoral officer karnataka",
+    ],
+  },
+  {
+    recordId: "ceo-tamil-nadu-office",
+    sourceResourceId: "ceo-tamil-nadu",
+    destinationLabel: "Chief Electoral Officer, Tamil Nadu office",
+    destinationAddress:
+      "Chief Electoral Officer Tamil Nadu, Secretariat, Fort St. George, Chennai, Tamil Nadu, India",
+    jurisdiction: "Tamil Nadu",
+    purpose:
+      "State voter help, electoral-roll services, voter registration support, and Tamil Nadu election notices.",
+    aliases: [
+      "tamil nadu",
+      "tn",
+      "chennai",
+      "ceo tamil nadu",
+      "chief electoral officer tamil nadu",
+    ],
+  },
+  {
+    recordId: "ceo-uttar-pradesh-office",
+    sourceResourceId: "ceo-uttar-pradesh",
+    destinationLabel: "Chief Electoral Officer, Uttar Pradesh office",
+    destinationAddress: "Chief Electoral Officer Uttar Pradesh, Lucknow, Uttar Pradesh, India",
+    jurisdiction: "Uttar Pradesh",
+    purpose:
+      "State voter help, electoral-roll services, voter registration support, and Uttar Pradesh election notices.",
+    aliases: [
+      "uttar pradesh",
+      "up",
+      "lucknow",
+      "ceo uttar pradesh",
+      "chief electoral officer uttar pradesh",
+    ],
+  },
+  {
+    recordId: "ceo-west-bengal-office",
+    sourceResourceId: "ceo-west-bengal",
+    destinationLabel: "Chief Electoral Officer, West Bengal office",
+    destinationAddress: "Chief Electoral Officer West Bengal, Kolkata, West Bengal, India",
+    jurisdiction: "West Bengal",
+    purpose:
+      "State voter help, electoral-roll services, voter registration support, and West Bengal election notices.",
+    aliases: [
+      "west bengal",
+      "bengal",
+      "kolkata",
+      "ceo west bengal",
+      "chief electoral officer west bengal",
+    ],
+  },
+  {
+    recordId: "ceo-kerala-office",
+    sourceResourceId: "ceo-kerala",
+    destinationLabel: "Chief Electoral Officer, Kerala office",
+    destinationAddress:
+      "Election Department, Kerala Legislative Complex, Vikas Bhavan P.O., Thiruvananthapuram, Kerala 695033, India",
+    jurisdiction: "Kerala",
+    purpose:
+      "State voter help, electoral-roll services, voter registration support, and Kerala election notices.",
+    aliases: [
+      "kerala",
+      "thiruvananthapuram",
+      "trivandrum",
+      "ceo kerala",
+      "chief electoral officer kerala",
+    ],
+  },
+  {
+    recordId: "ceo-gujarat-office",
+    sourceResourceId: "ceo-gujarat",
+    destinationLabel: "Chief Electoral Officer, Gujarat office",
+    destinationAddress: "Chief Electoral Officer Gujarat, Gandhinagar, Gujarat, India",
+    jurisdiction: "Gujarat",
+    purpose:
+      "State voter help, electoral-roll services, voter registration support, and Gujarat election notices.",
+    aliases: ["gujarat", "gandhinagar", "ceo gujarat", "chief electoral officer gujarat"],
+  },
+  {
+    recordId: "ceo-rajasthan-office",
+    sourceResourceId: "ceo-rajasthan",
+    destinationLabel: "Chief Electoral Officer, Rajasthan office",
+    destinationAddress: "Chief Electoral Officer Rajasthan, Jaipur, Rajasthan, India",
+    jurisdiction: "Rajasthan",
+    purpose:
+      "State voter help, electoral-roll services, voter registration support, and Rajasthan election notices.",
+    aliases: ["rajasthan", "jaipur", "ceo rajasthan", "chief electoral officer rajasthan"],
   },
 ];
 
@@ -193,26 +332,102 @@ function resolveOfficialDestinationByRecordId(recordId: string) {
   return officialGroundingDestinations.find((destination) => destination.recordId === recordId);
 }
 
+function resolveOfficialDestinationOption(destination: OfficialGroundingDestinationRecord) {
+  const resource = getOfficialResourceById(destination.sourceResourceId);
+
+  if (!resource) {
+    return null;
+  }
+
+  return {
+    recordId: destination.recordId,
+    destinationLabel: destination.destinationLabel,
+    destinationAddress: destination.destinationAddress,
+    jurisdiction: destination.jurisdiction,
+    purpose: destination.purpose,
+    sourceLabel: resource.title,
+    sourceUrl: resource.url,
+    sourceLastCheckedAt: resource.lastCheckedAt,
+    sourceFreshnessStatus: resource.freshness.status,
+  };
+}
+
 export function getOfficialGroundingDestinationOptions(): OfficialGroundingDestinationOption[] {
   return officialGroundingDestinations.flatMap((destination) => {
-    const resource = getOfficialResourceById(destination.sourceResourceId);
+    const option = resolveOfficialDestinationOption(destination);
 
-    if (!resource) {
+    if (!option) {
       return [];
     }
 
-    return [
-      {
-        recordId: destination.recordId,
-        destinationLabel: destination.destinationLabel,
-        destinationAddress: destination.destinationAddress,
-        sourceLabel: resource.title,
-        sourceUrl: resource.url,
-        sourceLastCheckedAt: resource.lastCheckedAt,
-        sourceFreshnessStatus: resource.freshness.status,
-      },
-    ];
+    return [option];
   });
+}
+
+export function resolveOfficialDestinationByQuery(
+  query: string,
+): OfficialDestinationQueryResolution | null {
+  const normalizedQuery = normalizeLookupText(query);
+  const fallbackDestination = resolveOfficialDestinationByRecordId("eci-headquarters");
+  const fallbackOption = fallbackDestination
+    ? resolveOfficialDestinationOption(fallbackDestination)
+    : null;
+
+  if (!normalizedQuery) {
+    return fallbackOption
+      ? {
+          destination: fallbackOption,
+          matchType: "official_fallback",
+        }
+      : null;
+  }
+
+  let bestMatch: {
+    destination: OfficialGroundingDestinationRecord;
+    matchedAlias: string;
+    score: number;
+  } | null = null;
+
+  for (const destination of officialGroundingDestinations) {
+    for (const alias of destination.aliases) {
+      const normalizedAlias = normalizeLookupText(alias);
+
+      if (!normalizedAlias || !` ${normalizedQuery} `.includes(` ${normalizedAlias} `)) {
+        continue;
+      }
+
+      const score = normalizedAlias.length + (destination.jurisdiction === alias ? 20 : 0);
+      if (!bestMatch || score > bestMatch.score) {
+        bestMatch = {
+          destination,
+          matchedAlias: alias,
+          score,
+        };
+      }
+    }
+  }
+
+  if (bestMatch) {
+    const option = resolveOfficialDestinationOption(bestMatch.destination);
+
+    return option
+      ? {
+          destination: option,
+          matchType:
+            bestMatch.destination.recordId === "eci-headquarters"
+              ? "official_fallback"
+              : "jurisdiction",
+          matchedAlias: bestMatch.matchedAlias,
+        }
+      : null;
+  }
+
+  return fallbackOption
+    ? {
+        destination: fallbackOption,
+        matchType: "official_fallback",
+      }
+    : null;
 }
 
 export function getOfficialDestinationFallbackLinks() {
