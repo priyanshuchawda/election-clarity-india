@@ -6,9 +6,11 @@ import {
 
 import { AssistantRouteError } from "@/lib/assistant/request-guards";
 import { getValidatedRuntimeEnvironment } from "@/lib/config/runtime-env";
+import { fetchWithTimeout } from "@/lib/security/request-utils";
 
 const APP_CHECK_JWKS_URL = "https://firebaseappcheck.googleapis.com/v1/jwks";
 const DEFAULT_JWKS_CACHE_TTL_MS = 21_600_000;
+const APP_CHECK_JWKS_TIMEOUT_MS = 5_000;
 const HTTP_UNAUTHORIZED = 401;
 const HTTP_FORBIDDEN = 403;
 const HTTP_INTERNAL_ERROR = 500;
@@ -28,6 +30,7 @@ type AppCheckTokenPayload = {
 
 type AppCheckVerificationDependencies = {
   fetchImpl?: typeof fetch;
+  jwksFetchTimeoutMs?: number;
   now?: () => number;
 };
 
@@ -101,11 +104,11 @@ function normalizeAudience(aud: string | string[] | undefined) {
   return Array.isArray(aud) ? aud : [];
 }
 
-async function fetchJwksResponse(fetchImpl: typeof fetch) {
+async function fetchJwksResponse(fetchImpl: typeof fetch, timeoutMs: number) {
   let response: Response;
 
   try {
-    response = await fetchImpl(APP_CHECK_JWKS_URL);
+    response = await fetchWithTimeout(fetchImpl, APP_CHECK_JWKS_URL, {}, timeoutMs);
   } catch {
     throw new AssistantRouteError(
       HTTP_BAD_GATEWAY,
@@ -159,13 +162,14 @@ function mapJwksByKid(payload: { keys?: JsonWebKeyWithKid[] }) {
 
 async function getJwks({
   fetchImpl = fetch,
+  jwksFetchTimeoutMs = APP_CHECK_JWKS_TIMEOUT_MS,
   now = () => Date.now(),
 }: AppCheckVerificationDependencies) {
   if (jwksCache && jwksCache.expiresAt > now()) {
     return jwksCache.keysById;
   }
 
-  const response = await fetchJwksResponse(fetchImpl);
+  const response = await fetchJwksResponse(fetchImpl, jwksFetchTimeoutMs);
   const payload = await parseJwksPayload(response);
   const keysById = mapJwksByKid(payload);
 

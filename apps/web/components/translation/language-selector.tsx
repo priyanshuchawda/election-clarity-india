@@ -116,8 +116,8 @@ export function LanguageSelector({ sourceLabel, sourceText }: LanguageSelectorPr
       <div
         id={resultId}
         className="mt-5 rounded-2xl border border-border bg-background/80 p-4 text-sm leading-7"
-        role={status === "error" ? "alert" : "status"}
-        aria-live="polite"
+        role={status === "idle" ? undefined : status === "error" ? "alert" : "status"}
+        aria-live={status === "idle" ? undefined : "polite"}
       >
         {translatedText ? (
           <p lang={targetLanguage}>{translatedText}</p>

@@ -1,21 +1,35 @@
 import { OPTIONS, POST } from "@/app/api/official-destination-place/route";
+import { resetAssistantRateLimiterForTests } from "@/lib/assistant/request-guards";
 import { resetValidatedRuntimeEnvironmentForTests } from "@/lib/config/runtime-env";
 
 describe("official destination Places route", () => {
   const envSnapshot = {
     allowedOrigins: process.env.ALLOWED_ORIGINS,
+    appCheckRequired: process.env.APP_CHECK_REQUIRED,
     assistantMaxBodyBytes: process.env.ASSISTANT_MAX_BODY_BYTES,
+    assistantRateLimitMaxRequests: process.env.ASSISTANT_RATE_LIMIT_MAX_REQUESTS,
+    firebaseProjectNumber: process.env.FIREBASE_PROJECT_NUMBER,
     googleMapsApiKey: process.env.GOOGLE_MAPS_API_KEY,
     googlePlacesApiKey: process.env.GOOGLE_PLACES_API_KEY,
     publicOrigin: process.env.PUBLIC_ORIGIN,
+    redisRateLimitRequired: process.env.REDIS_RATE_LIMIT_REQUIRED,
+    redisRestToken: process.env.REDIS_REST_TOKEN,
+    redisRestUrl: process.env.REDIS_REST_URL,
   };
 
   afterEach(() => {
     process.env.ALLOWED_ORIGINS = envSnapshot.allowedOrigins;
+    process.env.APP_CHECK_REQUIRED = envSnapshot.appCheckRequired;
     process.env.ASSISTANT_MAX_BODY_BYTES = envSnapshot.assistantMaxBodyBytes;
+    process.env.ASSISTANT_RATE_LIMIT_MAX_REQUESTS = envSnapshot.assistantRateLimitMaxRequests;
+    process.env.FIREBASE_PROJECT_NUMBER = envSnapshot.firebaseProjectNumber;
     process.env.GOOGLE_MAPS_API_KEY = envSnapshot.googleMapsApiKey;
     process.env.GOOGLE_PLACES_API_KEY = envSnapshot.googlePlacesApiKey;
     process.env.PUBLIC_ORIGIN = envSnapshot.publicOrigin;
+    process.env.REDIS_RATE_LIMIT_REQUIRED = envSnapshot.redisRateLimitRequired;
+    process.env.REDIS_REST_TOKEN = envSnapshot.redisRestToken;
+    process.env.REDIS_REST_URL = envSnapshot.redisRestUrl;
+    resetAssistantRateLimiterForTests();
     resetValidatedRuntimeEnvironmentForTests();
   });
 
@@ -65,6 +79,8 @@ describe("official destination Places route", () => {
       const payload = await response.json();
 
       expect(response.status).toBe(200);
+      expect(response.headers.get("cache-control")).toBe("no-store");
+      expect(response.headers.get("ratelimit-limit")).toBeTruthy();
       expect(payload).toMatchObject({
         provider: "google_places",
         status: "applied",
@@ -187,6 +203,66 @@ describe("official destination Places route", () => {
     });
     expect(JSON.stringify(payload)).not.toContain("GOOGLE_MAPS_API_KEY");
     expect(JSON.stringify(payload)).not.toContain("GOOGLE_PLACES_API_KEY");
+  });
+
+  it("requires App Check when public API protection is enabled", async () => {
+    process.env.APP_CHECK_REQUIRED = "true";
+    process.env.FIREBASE_PROJECT_NUMBER = "1234567890";
+    resetValidatedRuntimeEnvironmentForTests();
+
+    const response = await POST(
+      new Request("http://localhost/api/official-destination-place", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ recordId: "eci-headquarters" }),
+      }),
+    );
+
+    expect(response.status).toBe(401);
+    await expect(response.json()).resolves.toMatchObject({
+      code: "app_check_required",
+      error: "App Check token is required.",
+    });
+  });
+
+  it("rate-limits official destination lookups with safe public errors", async () => {
+    process.env.APP_CHECK_REQUIRED = "false";
+    process.env.ASSISTANT_RATE_LIMIT_MAX_REQUESTS = "1";
+    process.env.GOOGLE_MAPS_API_KEY = "maps-key";
+    resetValidatedRuntimeEnvironmentForTests();
+    resetAssistantRateLimiterForTests();
+
+    const originalFetch = global.fetch;
+    global.fetch = (async () =>
+      new Response(JSON.stringify({ places: [] }), {
+        status: 200,
+        headers: {
+          "Content-Type": "application/json",
+        },
+      })) as typeof fetch;
+
+    const makeRequest = () =>
+      POST(
+        new Request("http://localhost/api/official-destination-place", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ recordId: "eci-headquarters" }),
+        }),
+      );
+
+    try {
+      expect((await makeRequest()).status).toBe(200);
+      const limited = await makeRequest();
+
+      expect(limited.status).toBe(429);
+      expect(limited.headers.get("retry-after")).toBeTruthy();
+      await expect(limited.json()).resolves.toMatchObject({
+        code: "rate_limited",
+        error: "API request rate limit exceeded.",
+      });
+    } finally {
+      global.fetch = originalFetch;
+    }
   });
 
   it("uses centralized preflight headers", async () => {

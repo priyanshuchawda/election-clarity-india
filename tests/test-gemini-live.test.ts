@@ -57,6 +57,7 @@ describeLiveGemini("Live Gemini Connection", () => {
     console.log("Response source:", response.runtime.source);
     console.log("Response model used:", response.runtime.model);
     console.log("Usage:", response.runtime.usage);
+    console.log("Used live model:", response.usedLiveModel);
 
     expect(["primary", "fallback"]).toContain(response.runtime.source);
     expect([
@@ -66,5 +67,6 @@ describeLiveGemini("Live Gemini Connection", () => {
     ]).toContain(response.runtime.model);
     expect(response.title).toBeDefined();
     expect(response.summary).toBeDefined();
+    expect(response.usedLiveModel).toBe(true);
   }, 30000); // give it a 30s timeout
 });

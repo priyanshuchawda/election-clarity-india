@@ -4,6 +4,7 @@ import {
   SUPPORTED_LANGUAGES,
   isSupportedLanguage,
   getSupportedLanguages,
+  translateText,
 } from "../apps/web/lib/google-services/translation-service";
 
 describe("Google Cloud Translation Service", () => {
@@ -49,6 +50,40 @@ describe("Google Cloud Translation Service", () => {
         expect(lang.code.length).toBeGreaterThanOrEqual(2);
         expect(lang.name.length).toBeGreaterThan(0);
       });
+    });
+  });
+
+  describe("translateText provider behavior", () => {
+    it("falls back safely when the Translation provider times out", async () => {
+      const fetchImpl = async (_input: RequestInfo | URL, init?: RequestInit) =>
+        new Promise<Response>((_resolve, reject) => {
+          init?.signal?.addEventListener("abort", () => {
+            reject(new DOMException("aborted", "AbortError"));
+          });
+        });
+
+      const result = await translateText(
+        {
+          text: "Carry accepted identification.",
+          sourceLanguage: "en",
+          targetLanguage: "hi",
+        },
+        {
+          apiKey: "test-translation-key",
+          fetchImpl: fetchImpl as typeof fetch,
+          timeoutMs: 1,
+        },
+      );
+
+      expect(result).toMatchObject({
+        translatedText: "Carry accepted identification.",
+        sourceLanguage: "en",
+        targetLanguage: "hi",
+        success: false,
+        usedFallback: true,
+      });
+      expect(result.error).toContain("Provider request timed out");
+      expect(JSON.stringify(result)).not.toContain("test-translation-key");
     });
   });
 });

@@ -7,7 +7,7 @@
  *
  * Supported tools:
  * - translate_text: Translate election content to Indian languages
- * - find_polling_booth: Locate nearest polling booth via Google Maps/Places
+ * - find_polling_booth: Provide official booth lookup guidance and safe navigation boundaries
  * - check_voter_eligibility: Check voter eligibility based on criteria
  * - get_election_timeline: Get upcoming election dates and deadlines
  * - search_election_faq: Semantic search over election knowledge base
@@ -18,6 +18,7 @@
 
 import { Type, type FunctionDeclaration } from "@google/genai";
 import type { AssistantFunctionToolset } from "@assistant-runtime";
+import { resolveOfficialTimelineRecords } from "@/lib/election/timeline-records";
 
 /**
  * Tool declarations for Gemini function calling.
@@ -57,20 +58,22 @@ export const ASSISTANT_FUNCTION_DECLARATIONS: FunctionDeclaration[] = [
   {
     name: "find_polling_booth",
     description:
-      "Find the nearest polling booth or election office for a voter. " +
-      "Use when a user asks where to vote, where their polling station is, " +
-      "or wants directions to a booth or election office.",
+      "Explain how to find an official polling booth or election office through ECI/state " +
+      "election services. This tool does not assign, verify, or discover a user's booth and " +
+      "must not use generic map search as election truth.",
     parameters: {
       type: Type.OBJECT,
       properties: {
         location: {
           type: Type.STRING,
-          description: "The voter's area, address, or constituency to search near.",
+          description:
+            "Optional area, address, constituency, or already verified official destination context.",
         },
         searchType: {
           type: Type.STRING,
-          description: "Type of location to find.",
-          enum: ["polling_booth", "election_office", "voter_registration_centre"],
+          description:
+            "The official lookup path requested. Use official_booth_lookup for assigned booth questions.",
+          enum: ["official_booth_lookup", "official_election_office", "voter_service_portal"],
         },
       },
       required: ["location"],
@@ -118,6 +121,11 @@ export const ASSISTANT_FUNCTION_DECLARATIONS: FunctionDeclaration[] = [
         state: {
           type: Type.STRING,
           description: "Optional state name to filter state-specific election timelines.",
+        },
+        constituency: {
+          type: Type.STRING,
+          description:
+            "Optional constituency name. Include state when using this to avoid ambiguous matches.",
         },
       },
     },
@@ -294,53 +302,47 @@ async function executeCheckEligibility(args: Record<string, unknown>): Promise<F
 
 async function executeGetTimeline(args: Record<string, unknown>): Promise<FunctionCallResult> {
   const electionType = (args.electionType as string) ?? "general";
+  const electionId =
+    electionType === "lok_sabha" || electionType === "general" ? "lok-sabha-2024" : undefined;
+  const resolution = resolveOfficialTimelineRecords({
+    electionId,
+    stateOrUt: args.state as string | undefined,
+    constituency: args.constituency as string | undefined,
+  });
+  const selectedRecords =
+    resolution.records.length > 0 ? resolution.records : resolution.fallbackRecords;
 
-  // Return structured timeline data
   const timeline = {
     electionType,
-    phases: [
-      {
-        phase: "Announcement",
-        description: "ECI announces election schedule. Model Code of Conduct begins.",
-        typicalDuration: "Day 0",
+    electionId: electionId ?? null,
+    status: resolution.status,
+    jurisdiction: resolution.requestedJurisdiction ?? "National",
+    message: resolution.message,
+    freshnessStatus: resolution.freshnessStatus,
+    records: selectedRecords.map((record) => ({
+      id: record.id,
+      electionName: record.electionName,
+      jurisdiction:
+        [record.constituency, record.stateOrUt].filter(Boolean).join(", ") || record.electionLevel,
+      phase: record.phaseName,
+      phaseCode: record.phaseCode,
+      dateLabel: record.dateLabel,
+      startDate: record.startDate,
+      endDate: record.endDate,
+      status: record.status,
+      summary: record.summary,
+      source: {
+        label: record.sourceLabel,
+        url: record.sourceUrl,
+        lastVerifiedAt: record.lastVerifiedAt,
+        freshnessStatus: record.freshnessStatus,
+        freshnessReason: record.freshnessReason,
       },
-      {
-        phase: "Nomination Filing",
-        description: "Candidates file nominations with Returning Officer.",
-        typicalDuration: "Day 1–10",
-      },
-      {
-        phase: "Scrutiny",
-        description: "Returning Officer scrutinises nominations within 1 day of last filing date.",
-        typicalDuration: "Day 11",
-      },
-      {
-        phase: "Withdrawal",
-        description: "Last date for candidates to withdraw. Final list published.",
-        typicalDuration: "Day 13",
-      },
-      {
-        phase: "Campaign Period",
-        description: "Active campaigning. Parties hold rallies within ECI expenditure limits.",
-        typicalDuration: "Day 14–40",
-      },
-      {
-        phase: "Silence Period",
-        description: "All campaigning stops 48 hours before polling.",
-        typicalDuration: "Day 41–42",
-      },
-      {
-        phase: "Polling Day",
-        description: "Voting 7 AM – 6 PM. EVMs sealed after last voter.",
-        typicalDuration: "Day 43",
-      },
-      {
-        phase: "Counting & Results",
-        description: "Counting at designated centres. Results on https://results.eci.gov.in/",
-        typicalDuration: "Day 45–46",
-      },
-    ],
-    officialSource: "https://eci.gov.in",
+    })),
+    limitation:
+      resolution.status === "matched"
+        ? "These are loaded official records, not a live all-India election schedule."
+        : "No matching local official timeline is loaded; use the cited national fallback records and official source links before acting on local dates.",
   };
 
   return {

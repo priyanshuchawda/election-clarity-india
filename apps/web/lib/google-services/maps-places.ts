@@ -10,6 +10,7 @@ import type {
   AssistantResponse,
 } from "@/lib/ai/types";
 import { getOfficialResourceById } from "@/lib/election/source-service";
+import { fetchWithTimeout } from "@/lib/security/request-utils";
 
 const locationSensitivePattern =
   /(polling station|polling booth|polling location|polling office|booth|where.*vote|where.*poll|where is.*(eci|election commission)|election office|nearest election office|how do i reach|get there|directions|navigate|route|location)/i;
@@ -18,6 +19,7 @@ const requiredGroundingPattern =
 const officialCitationPattern =
   /(eci\.gov\.in|voters\.eci\.gov\.in|electoralsearch\.eci\.gov\.in)/i;
 const sanitizeQueryTextPattern = /[^a-zA-Z0-9\s,.'()-]/g;
+const PLACES_FETCH_TIMEOUT_MS = 8_000;
 
 type PollingGroundingPolicy = {
   allowed: boolean;
@@ -34,6 +36,7 @@ type PollingPlaceLookupResult = {
 type PollingPlaceLookupOptions = {
   apiKey?: string | null;
   fetchImpl?: typeof fetch;
+  timeoutMs?: number;
 };
 
 type OfficialGroundingDestinationRecord = {
@@ -328,21 +331,27 @@ async function fetchPlacesSearchResponse(
   fetchImpl: typeof fetch,
   apiKey: string,
   textQuery: string,
+  timeoutMs: number,
 ) {
   try {
-    return await fetchImpl("https://places.googleapis.com/v1/places:searchText", {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        "X-Goog-Api-Key": apiKey,
-        "X-Goog-FieldMask":
-          "places.id,places.displayName,places.formattedAddress,places.googleMapsUri",
+    return await fetchWithTimeout(
+      fetchImpl,
+      "https://places.googleapis.com/v1/places:searchText",
+      {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          "X-Goog-Api-Key": apiKey,
+          "X-Goog-FieldMask":
+            "places.id,places.displayName,places.formattedAddress,places.googleMapsUri",
+        },
+        body: JSON.stringify({
+          textQuery,
+          maxResultCount: 1,
+        }),
       },
-      body: JSON.stringify({
-        textQuery,
-        maxResultCount: 1,
-      }),
-    });
+      timeoutMs,
+    );
   } catch {
     return null;
   }
@@ -390,7 +399,12 @@ export async function lookupPollingGuidancePlace(
 
   const fetchImpl = options.fetchImpl ?? fetch;
   const textQuery = buildPlacesTextQuery(parsedInput.data);
-  const response = await fetchPlacesSearchResponse(fetchImpl, apiKey, textQuery);
+  const response = await fetchPlacesSearchResponse(
+    fetchImpl,
+    apiKey,
+    textQuery,
+    options.timeoutMs ?? PLACES_FETCH_TIMEOUT_MS,
+  );
   if (!response || !response.ok) {
     return unavailableResult();
   }

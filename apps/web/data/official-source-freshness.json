@@ -1,5 +1,5 @@
 {
-  "defaultLastCheckedAt": "2026-04-29",
+  "defaultLastCheckedAt": "2026-05-01",
   "staleAfterDays": 30,
   "resources": {
     "voters-portal": {
@@ -54,6 +54,50 @@
       "checkedUrl": "https://www.eci.gov.in/",
       "contentChecksum": "sha256:022fcaf772824a0dd58fe7efd1adea9a769cb6b9ce0f1e63c1900c9d51570259",
       "contentLength": 6015,
+      "provenance": "fetch:get",
+      "error": null
+    },
+    "eci-results": {
+      "lastCheckedAt": "2026-05-01",
+      "lastAttemptedAt": "2026-05-01",
+      "status": "verified",
+      "statusCode": 200,
+      "checkedUrl": "https://results.eci.gov.in/index.html",
+      "contentChecksum": "sha256:6cf731de0aa1cac87f6a8fbbfc6c492436c8e7a28278721312b015ceff92d23c",
+      "contentLength": 3620,
+      "provenance": "fetch:get",
+      "error": null
+    },
+    "cvigil": {
+      "lastCheckedAt": "2026-05-01",
+      "lastAttemptedAt": "2026-05-01",
+      "status": "verified",
+      "statusCode": 200,
+      "checkedUrl": "https://cvigil.eci.gov.in/",
+      "contentChecksum": "sha256:0d8c87109471497f788ca35aa13ed2983ae386340a1a048ccb6c973d8d4e4818",
+      "contentLength": 22594,
+      "provenance": "fetch:get",
+      "error": null
+    },
+    "ceo-delhi": {
+      "lastCheckedAt": "2026-05-01",
+      "lastAttemptedAt": "2026-05-01",
+      "status": "verified",
+      "statusCode": 200,
+      "checkedUrl": "https://ceodelhi.gov.in/",
+      "contentChecksum": "sha256:02ed0ffd9aa5df088f5ab787965499bbb69c26a66c68f8b62f69c27decd8bf1b",
+      "contentLength": 90943,
+      "provenance": "fetch:get",
+      "error": null
+    },
+    "maharashtra-sec": {
+      "lastCheckedAt": "2026-05-01",
+      "lastAttemptedAt": "2026-05-01",
+      "status": "verified",
+      "statusCode": 200,
+      "checkedUrl": "https://mahasec.maharashtra.gov.in/",
+      "contentChecksum": "sha256:bbe12560eb732f4935c2400a55f4caea9509ca0cb09b31e9ce586416fd55d5f2",
+      "contentLength": 43979,
       "provenance": "fetch:get",
       "error": null
     }

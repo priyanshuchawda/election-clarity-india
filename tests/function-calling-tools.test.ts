@@ -1,18 +1,29 @@
-import { describe, it, expect } from "vitest";
+import { describe, it, expect, vi } from "vitest";
 
 import {
   ASSISTANT_FUNCTION_DECLARATIONS,
   ASSISTANT_FUNCTION_TOOLSET,
   executeFunctionCall,
 } from "../apps/web/lib/google-services/function-calling-tools";
+import { searchFaq } from "../apps/web/lib/google-services/function-calling-executors";
+import { resetSemanticSearchEmbeddingCacheForTests } from "../apps/web/lib/google-services/semantic-search-engine";
 
 describe("Gemini Function Calling Tools", () => {
+  const envSnapshot = {
+    geminiApiKey: process.env.GEMINI_API_KEY,
+  };
+
+  afterEach(() => {
+    process.env.GEMINI_API_KEY = envSnapshot.geminiApiKey;
+    resetSemanticSearchEmbeddingCacheForTests();
+  });
+
   describe("ASSISTANT_FUNCTION_DECLARATIONS", () => {
     it("declares exactly 5 tools", () => {
       expect(ASSISTANT_FUNCTION_DECLARATIONS).toHaveLength(5);
     });
 
-    it("includes required tools: translate, find booth, eligibility, timeline, FAQ", () => {
+    it("includes required tools: translate, official booth lookup, eligibility, timeline, FAQ", () => {
       const toolNames = ASSISTANT_FUNCTION_DECLARATIONS.map((t) => t.name);
       expect(toolNames).toContain("translate_text");
       expect(toolNames).toContain("find_polling_booth");
@@ -86,19 +97,134 @@ describe("Gemini Function Calling Tools", () => {
         electionType: "lok_sabha",
       });
       expect(result.success).toBe(true);
-      const data = result.data as { phases: unknown[] };
-      expect(data.phases.length).toBeGreaterThan(0);
+      const data = result.data as {
+        status: string;
+        freshnessStatus: string;
+        records: Array<{
+          phase: string;
+          source: {
+            url: string;
+            freshnessStatus: string;
+          };
+        }>;
+      };
+      expect(data.status).toBe("matched");
+      expect(data.freshnessStatus).toBe("verified");
+      expect(data.records.length).toBeGreaterThan(0);
+      expect(data.records.map((record) => record.phase)).toEqual(
+        expect.arrayContaining(["Phase 1 polling", "Counting of votes"]),
+      );
+      expect(data.records[0]?.source.url).toMatch(/^https:\/\/elections24\.eci\.gov\.in/);
+      expect(data.records[0]?.source.freshnessStatus).toBe("verified");
     });
 
-    it("executes find_polling_booth with Google Maps URL", async () => {
+    it("returns no-data timeline state without inventing local dates", async () => {
+      const result = await executeFunctionCall("get_election_timeline", {
+        electionType: "lok_sabha",
+        state: "Goa",
+      });
+
+      expect(result.success).toBe(true);
+      expect(result.data).toMatchObject({
+        status: "no_data",
+        jurisdiction: "Goa",
+        freshnessStatus: "unavailable",
+        limitation: expect.stringContaining("No matching local official timeline is loaded"),
+      });
+    });
+
+    it("executes find_polling_booth as official lookup guidance without booth discovery", async () => {
       const result = await executeFunctionCall("find_polling_booth", {
         location: "Connaught Place, New Delhi",
         searchType: "polling_booth",
       });
       expect(result.success).toBe(true);
-      const data = result.data as { mapsSearchUrl: string; officialTools: string[] };
-      expect(data.mapsSearchUrl).toContain("google.com/maps");
+      const data = result.data as {
+        status: string;
+        requestedSearchType: string;
+        limitation: string;
+        officialTools: Array<{ url: string }>;
+        mapsSearchUrl?: string;
+        mapsNavigationPolicy: { canAssignPollingBooth: boolean };
+      };
+      expect(data.status).toBe("official_lookup_required");
+      expect(data.requestedSearchType).toBe("official_booth_lookup");
+      expect(data.limitation).toContain("cannot determine, assign, or verify");
       expect(data.officialTools.length).toBeGreaterThan(0);
+      expect(data.officialTools.map((tool) => tool.url)).toEqual(
+        expect.arrayContaining([
+          "https://voters.eci.gov.in/",
+          "https://electoralsearch.eci.gov.in/",
+        ]),
+      );
+      expect(data.mapsNavigationPolicy.canAssignPollingBooth).toBe(false);
+      expect(data.mapsSearchUrl).toBeUndefined();
+    });
+
+    it("executes search_election_faq through the FAQ executor with retrieval metadata", async () => {
+      process.env.GEMINI_API_KEY = "";
+
+      const result = await executeFunctionCall("search_election_faq", {
+        query: "How do I register to vote?",
+        maxResults: 2,
+      });
+
+      expect(result.success).toBe(true);
+      expect(result.toolName).toBe("search_election_faq");
+      expect(result.data).toMatchObject({
+        method: "keyword",
+        model: "keyword_fallback",
+        provider: "local_keyword_fallback",
+        source: "semanticSearch",
+        fallbackUsed: true,
+      });
+    });
+  });
+
+  describe("searchFaq executor", () => {
+    it("uses semanticSearch with Gemini Embeddings when an embedding provider is configured", async () => {
+      const embeddingGenerator = vi.fn(async (text: string) =>
+        text === "assigned polling booth" || text.startsWith("How do I find my polling booth")
+          ? [1, 0, 0]
+          : [0, 1, 0],
+      );
+
+      const result = await searchFaq("assigned polling booth", 3, {
+        apiKey: "test-gemini-key",
+        embeddingCacheKey: "function-tool-semantic-test",
+        embeddingGenerator,
+        minScore: 0.9,
+      });
+
+      expect(result).toMatchObject({
+        method: "semantic",
+        model: "gemini-embedding-001",
+        provider: "gemini_embedding",
+        source: "semanticSearch",
+        fallbackUsed: false,
+      });
+      expect(result.results[0]).toMatchObject({
+        id: "polling-booth-find",
+        score: 1,
+      });
+      expect(embeddingGenerator).toHaveBeenCalled();
+    });
+
+    it("preserves keyword fallback metadata when embeddings are unavailable", async () => {
+      const embeddingGenerator = vi.fn(async () => [1, 1, 1]);
+
+      const result = await searchFaq("register to vote", 2, {
+        apiKey: "",
+        embeddingGenerator,
+      });
+
+      expect(result.method).toBe("keyword");
+      expect(result.model).toBe("keyword_fallback");
+      expect(result.provider).toBe("local_keyword_fallback");
+      expect(result.source).toBe("semanticSearch");
+      expect(result.fallbackUsed).toBe(true);
+      expect(result.results.length).toBeGreaterThan(0);
+      expect(embeddingGenerator).not.toHaveBeenCalled();
     });
   });
 });

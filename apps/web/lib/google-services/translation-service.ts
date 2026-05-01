@@ -13,6 +13,7 @@ import {
   isSupportedLanguage,
   type SupportedLanguageCode,
 } from "@/lib/google-services/supported-languages";
+import { fetchWithTimeout } from "@/lib/security/request-utils";
 
 export {
   SUPPORTED_LANGUAGES,
@@ -52,6 +53,7 @@ const translationCache = new Map<string, TranslationResult>();
 
 const TRANSLATION_CACHE_MAX_SIZE = 500;
 const TRANSLATION_MAX_TEXT_LENGTH = 5000;
+const TRANSLATION_FETCH_TIMEOUT_MS = 8_000;
 
 /**
  * Build a cache key for translation requests.
@@ -94,6 +96,7 @@ export async function translateText(
   options?: {
     apiKey?: string | null;
     fetchImpl?: typeof fetch;
+    timeoutMs?: number;
   },
 ): Promise<TranslationResult> {
   const sourceLanguage = request.sourceLanguage ?? "en";
@@ -167,7 +170,8 @@ export async function translateText(
   // Make API call
   const fetchImpl = options?.fetchImpl ?? fetch;
   try {
-    const response = await fetchImpl(
+    const response = await fetchWithTimeout(
+      fetchImpl,
       `https://translation.googleapis.com/language/translate/v2?key=${apiKey}`,
       {
         method: "POST",
@@ -179,6 +183,7 @@ export async function translateText(
           format: "text",
         }),
       },
+      options?.timeoutMs ?? TRANSLATION_FETCH_TIMEOUT_MS,
     );
 
     if (!response.ok) {

@@ -75,6 +75,50 @@ describe("app-check verification", () => {
     });
   });
 
+  it("fails closed when JWKS fetching times out", async () => {
+    process.env.APP_CHECK_REQUIRED = "true";
+    process.env.FIREBASE_PROJECT_NUMBER = "1234567890";
+    resetValidatedRuntimeEnvironmentForTests();
+
+    const token = [
+      toBase64Url(JSON.stringify({ alg: "RS256", kid: "slow-key", typ: "JWT" })),
+      toBase64Url(
+        JSON.stringify({
+          aud: ["projects/1234567890"],
+          exp: Math.floor(Date.UTC(2026, 3, 11, 12, 0, 0) / 1000) + 3600,
+          iss: "https://firebaseappcheck.googleapis.com/1234567890",
+          sub: "1:1234567890:web:demoapp",
+        }),
+      ),
+      toBase64Url("signature"),
+    ].join(".");
+    const fetchImpl = async (_input: RequestInfo | URL, init?: RequestInit) =>
+      new Promise<Response>((_resolve, reject) => {
+        init?.signal?.addEventListener("abort", () => {
+          reject(new DOMException("aborted", "AbortError"));
+        });
+      });
+
+    await expect(
+      assertValidAppCheckToken(
+        new Request("http://localhost/api/assistant", {
+          method: "POST",
+          headers: {
+            "x-firebase-appcheck": token,
+          },
+        }),
+        {
+          fetchImpl: fetchImpl as typeof fetch,
+          jwksFetchTimeoutMs: 1,
+          now: () => Date.UTC(2026, 3, 11, 12, 0, 0),
+        },
+      ),
+    ).rejects.toMatchObject({
+      code: "app_check_unavailable",
+      statusCode: 502,
+    });
+  });
+
   it("verifies a valid app-check token", async () => {
     process.env.APP_CHECK_REQUIRED = "true";
     process.env.FIREBASE_PROJECT_NUMBER = "1234567890";

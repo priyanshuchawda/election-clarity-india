@@ -70,6 +70,28 @@ const GUIDE_SECTION_SEEDS: OfficialGuideSection[] = [
       "Use citations as the confidence layer, not confidence in the model alone.",
     ],
   },
+  {
+    title: "Use official complaint and help channels",
+    summary:
+      "Complaint, intimidation, and model-code concerns should move to official ECI complaint paths instead of informal escalation.",
+    sourceResourceIds: ["cvigil", "voters-portal"],
+    items: [
+      "Use cVIGIL or the Voter Helpline path for election malpractice complaints.",
+      "Keep complaint guidance procedural and evidence-focused; do not turn it into partisan advice.",
+      "For local operational help, cross-check with the relevant CEO or State Election Commission surface.",
+    ],
+  },
+  {
+    title: "Respect state and local election boundaries",
+    summary:
+      "National ECI sources and State Election Commission sources cover different election responsibilities, especially for local bodies.",
+    sourceResourceIds: ["ceo-delhi", "maharashtra-sec", "eci-home"],
+    items: [
+      "Use CEO/state sources for state-specific voter-service context where available.",
+      "Use State Election Commission sources for local body election context when a checked official record exists.",
+      "When the app lacks a checked state/local record, say so and redirect users to the official state source.",
+    ],
+  },
 ];
 
 const LIFECYCLE_STAGE_SEEDS: OfficialTimelineStage[] = [
@@ -108,6 +130,20 @@ const LIFECYCLE_STAGE_SEEDS: OfficialTimelineStage[] = [
       "Questions about EVM/VVPAT and election mechanics should be checked against official myth-clarification references.",
     sourceResourceIds: ["myth-vs-reality"],
   },
+  {
+    slug: "complaint-help",
+    label: "Complaint and voter-help channels",
+    details:
+      "Reports of malpractice, intimidation, and model-code issues should route to official complaint/help surfaces.",
+    sourceResourceIds: ["cvigil", "voters-portal"],
+  },
+  {
+    slug: "results-and-state-boundaries",
+    label: "Results and state/local boundaries",
+    details:
+      "Result publication, state CEO pages, and State Election Commission pages are official surfaces with different jurisdictional scopes.",
+    sourceResourceIds: ["eci-results", "ceo-delhi", "maharashtra-sec"],
+  },
 ];
 
 const CANDIDATE_GUIDE_SEEDS: CandidateSourceGuide[] = [
@@ -129,6 +165,13 @@ const CANDIDATE_GUIDE_SEEDS: CandidateSourceGuide[] = [
       "Use the main commission site and voter-service portals for surrounding process context before and after candidate lookup.",
     sourceResourceId: "eci-home",
     availableFields: ["official notices", "process information", "service links"],
+  },
+  {
+    title: "Result publication context",
+    description:
+      "Use the official ECI results portal for result publication context when it is reachable; otherwise mark result freshness as unavailable instead of inventing outcomes.",
+    sourceResourceId: "eci-results",
+    availableFields: ["constituency result publication", "counting status", "result links"],
   },
 ];
 
@@ -222,7 +265,7 @@ function buildOfficialElectionDataset(
   return {
     label: "Official India Election Source Registry",
     disclaimer:
-      "This phase replaces mock-facing guidance with normalized official ECI source records for targeted MVP flows.",
+      "This registry contains checked official India election sources for targeted MVP flows. It is broader than the original ECI-only seed set, but it is not a live all-India source crawler.",
     lastCheckedAt,
     resources,
     guideSections: buildGuideSections(),

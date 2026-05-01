@@ -46,4 +46,40 @@ export const officialSourceSeeds = [
       "Official top-level source for election notices, process information, and commission updates.",
     sourceLabel: "Election Commission of India",
   },
+  {
+    id: "eci-results",
+    title: "ECI Results Portal",
+    category: "results",
+    url: "https://results.eci.gov.in/index.html",
+    description:
+      "Official Election Commission of India results surface for constituency-level result publication when an election result portal is active.",
+    sourceLabel: "Election Commission of India",
+  },
+  {
+    id: "cvigil",
+    title: "cVIGIL",
+    category: "complaints",
+    url: "https://cvigil.eci.gov.in/",
+    description:
+      "Official complaint and model-code violation reporting surface for election malpractice reports.",
+    sourceLabel: "Election Commission of India",
+  },
+  {
+    id: "ceo-delhi",
+    title: "Chief Electoral Officer, Delhi",
+    category: "state_ceo",
+    url: "https://ceodelhi.gov.in/",
+    description:
+      "Official state Chief Electoral Officer source for Delhi voter information, notices, and state-specific election-service context.",
+    sourceLabel: "Chief Electoral Officer, Delhi",
+  },
+  {
+    id: "maharashtra-sec",
+    title: "State Election Commission, Maharashtra",
+    category: "state_election_commission",
+    url: "https://mahasec.maharashtra.gov.in/",
+    description:
+      "Official State Election Commission source for Maharashtra local body election information and notices.",
+    sourceLabel: "State Election Commission, Maharashtra",
+  },
 ] as const satisfies Omit<OfficialResource, "lastCheckedAt" | "freshness">[];

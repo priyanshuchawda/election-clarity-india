@@ -12,7 +12,7 @@ describe("Guide page", () => {
       }),
     ).toBeInTheDocument();
 
-    expect(screen.getByText(/last checked: 2026-04-29/i)).toBeInTheDocument();
+    expect(screen.getByText(/last checked: 2026-05-01/i)).toBeInTheDocument();
     expect(screen.getAllByText(/voters' services portal/i).length).toBeGreaterThan(0);
     expect(
       screen.getByRole("heading", {

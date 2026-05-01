@@ -132,6 +132,52 @@ describe("SimulatorPlayground", () => {
     });
   });
 
+  it("translates the full latest assistant answer through the backend route", async () => {
+    const fetchMock = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+      if (input === "/api/assistant") {
+        return {
+          ok: true,
+          json: async () => successfulAssistantResponse,
+        };
+      }
+
+      expect(input).toBe("/api/translate");
+      const requestBody = JSON.parse(String(init?.body));
+      expect(requestBody).toMatchObject({
+        targetLanguage: "hi",
+        sourceLanguage: "en",
+      });
+      expect(requestBody.text).toContain("Guide answer");
+      expect(requestBody.text).toContain("Use the official flow.");
+      expect(requestBody.text).toContain("1. Check the voter portal.");
+      expect(requestBody.text).toContain("Guide answers are educational.");
+
+      return new Response(
+        JSON.stringify({
+          translatedText: "पूरा सहायक उत्तर",
+          targetLanguage: "hi",
+          success: true,
+          usedFallback: false,
+        }),
+        { status: 200, headers: { "Content-Type": "application/json" } },
+      );
+    });
+    vi.stubGlobal("fetch", fetchMock);
+
+    const { SimulatorPlayground } = await import("@/components/simulator/simulator-playground");
+
+    render(<SimulatorPlayground />);
+
+    fireEvent.click(screen.getByRole("button", { name: /generate response/i }));
+
+    await screen.findByRole("heading", { name: /guide answer/i });
+    expect(screen.getByRole("heading", { name: /translate key guidance/i })).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole("button", { name: /^translate$/i }));
+
+    expect(await screen.findByText("पूरा सहायक उत्तर")).toBeInTheDocument();
+  });
+
   it("renders privacy copy and clears all local simulator history", async () => {
     vi.stubGlobal(
       "fetch",

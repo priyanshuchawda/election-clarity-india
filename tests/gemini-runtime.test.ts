@@ -1,6 +1,7 @@
 import {
   classifyGeminiFailure,
   getGeminiRuntimeConfig,
+  isLiveAssistantRuntimeSource,
   shouldAttemptFallback,
   withAssistantRuntime,
 } from "@/lib/ai/runtime";
@@ -163,6 +164,12 @@ describe("gemini runtime policy", () => {
     expect(shouldAttemptFallback("invalid_config")).toBe(false);
   });
 
+  it("classifies runtime sources for live-model metadata", () => {
+    expect(isLiveAssistantRuntimeSource("primary")).toBe(true);
+    expect(isLiveAssistantRuntimeSource("fallback")).toBe(true);
+    expect(isLiveAssistantRuntimeSource("template")).toBe(false);
+  });
+
   it("marks a primary model success with runtime metadata", async () => {
     const config = {
       ...getGeminiRuntimeConfig(),
@@ -251,6 +258,7 @@ describe("gemini runtime policy", () => {
     expect(response.runtime.source).toBe("fallback");
     expect(response.runtime.model).toBe(config.fallbackModel);
     expect(response.runtime.attemptedModels).toEqual([config.primaryModel, config.fallbackModel]);
+    expect(response.usedLiveModel).toBe(true);
   });
 
   it("falls back to the final model when primary and secondary fail", async () => {
@@ -287,6 +295,7 @@ describe("gemini runtime policy", () => {
     expect(response.runtime.source).toBe("fallback");
     expect(response.runtime.model).toBe(finalFallbackModel);
     expect(response.runtime.attemptedModels).toEqual(config.modelChain);
+    expect(response.usedLiveModel).toBe(true);
   });
 
   it("returns template mode when no API key exists", async () => {
@@ -322,6 +331,7 @@ describe("gemini runtime policy", () => {
     expect(response.runtime.source).toBe("template");
     expect(response.runtime.failureReason).toBe("retryable");
     expect(response.runtime.attemptedModels).toEqual(config.modelChain);
+    expect(response.usedLiveModel).toBe(false);
   });
 
   it("applies grounded Gemini steps and citations while preserving protected metadata", async () => {
@@ -390,5 +400,6 @@ describe("gemini runtime policy", () => {
     expect(response.runtime.source).toBe("template");
     expect(response.steps).toEqual(baseResponse.steps);
     expect(response.citations).toEqual(baseResponse.citations);
+    expect(response.usedLiveModel).toBe(false);
   });
 });

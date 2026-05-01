@@ -24,6 +24,7 @@ describe("accessibility documentation", () => {
       "Mobile And Responsive Layout",
       "Route-Level Notes",
       "Language Accessibility",
+      "Manual Screen-Reader Walkthrough",
       "Known Gaps",
       "Automated Coverage",
     ]) {
@@ -68,6 +69,8 @@ describe("accessibility documentation", () => {
     expect(doc).toContain("pnpm vitest run tests/accessibility-doc.test.ts");
     expect(doc).toContain("pnpm test:e2e -- e2e/accessibility.spec.ts");
     expect(doc).toContain("Axe smoke tests do not replace manual screen-reader testing");
+    expect(doc).toContain("Manual walkthrough record, `2026-05-01`");
+    expect(doc).toContain("translation controls are reachable");
     expect(doc).toContain("390px");
     expect(doc).toContain("horizontal overflow");
     expect(doc).toContain("does not claim certified localization quality");

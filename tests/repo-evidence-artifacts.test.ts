@@ -3,6 +3,7 @@ import { resolve } from "node:path";
 
 const root = resolve(__dirname, "..");
 const assistantSampleTranscriptsPath = resolve(root, "evidence", "assistant-sample-transcripts.md");
+const aiJudgeEvidenceMapPath = resolve(root, "evidence", "ai-judge-evidence-map.md");
 
 function readCurrentEvidenceDocs() {
   return [
@@ -75,5 +76,37 @@ describe("repo evidence artifacts", () => {
     expect(content).toContain("unverified unless");
     expect(content).toContain("I can't recommend who to vote for");
     expect(content).not.toMatch(/support (this|the|my) (party|candidate)/i);
+  });
+
+  it("keeps a judge-facing evidence map tied to implementation and tests", () => {
+    expect(existsSync(aiJudgeEvidenceMapPath)).toBe(true);
+
+    const content = readFileSync(aiJudgeEvidenceMapPath, "utf8");
+
+    for (const criterion of [
+      "Smart dynamic assistant",
+      "Logical decision making",
+      "Google Services",
+      "Security",
+      "Official-source grounding",
+      "Accessibility",
+    ]) {
+      expect(content).toContain(criterion);
+    }
+
+    for (const implementationReference of [
+      "packages/assistant-runtime/src/gemini.ts",
+      "apps/web/lib/google-services/semantic-search-engine.ts",
+      "apps/web/app/api/official-destination-place/route.ts",
+      "apps/web/lib/election/official-source-seeds.ts",
+      "tests/official-destination-place-route.test.ts",
+      "tests/function-calling-tools.test.ts",
+      "evals/assistant-evals.test.ts",
+    ]) {
+      expect(content).toContain(implementationReference);
+    }
+
+    expect(content).toContain("not a live all-India election database");
+    expect(content).toContain("never discovers polling booths");
   });
 });
