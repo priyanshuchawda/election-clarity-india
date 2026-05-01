@@ -1,5 +1,7 @@
 import { describe, it, expect, vi } from "vitest";
 
+import { SEMANTIC_FAQ_ENTRIES } from "@/data/semantic-faqs";
+import { semanticFaqEntrySchema } from "@/lib/google-services/semantic-faq-schema";
 import {
   cosineSimilarity,
   keywordFallbackSearch,
@@ -15,6 +17,13 @@ describe("Semantic Search Engine (Gemini Embedding)", () => {
   });
 
   describe("ELECTION_FAQ_ENTRIES", () => {
+    it("loads FAQ entries from the validated data module", () => {
+      expect(ELECTION_FAQ_ENTRIES).toHaveLength(SEMANTIC_FAQ_ENTRIES.length);
+      for (const faq of SEMANTIC_FAQ_ENTRIES) {
+        expect(() => semanticFaqEntrySchema.parse(faq)).not.toThrow();
+      }
+    });
+
     it("has at least 10 FAQ entries for comprehensive coverage", () => {
       expect(ELECTION_FAQ_ENTRIES.length).toBeGreaterThanOrEqual(10);
     });
