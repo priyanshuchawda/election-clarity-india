@@ -1,3 +1,11 @@
+import {
+  normalizeOptionalValue,
+  parseBooleanEnvValue,
+  parseCsvEnvValue,
+  parsePositiveIntegerEnvValue,
+} from "./runtime-env-parsing";
+import { validateRuntimeEnvironmentConfig } from "./runtime-env-validation";
+
 export interface RuntimeEnvironment {
   appEnv: "development" | "production" | "test";
   geminiApiKey: string | null;
@@ -46,67 +54,9 @@ export interface RuntimeEnvironment {
   };
 }
 
-function normalizeOptionalValue(value: string | undefined) {
-  const trimmed = value?.trim();
-  if (!trimmed || trimmed.length === 0) {
-    return null;
-  }
-
-  if (trimmed === "undefined" || trimmed === "null") {
-    return null;
-  }
-
-  return trimmed;
-}
-
-function parsePositiveIntegerEnvValue(
-  value: string | undefined,
-  fallbackValue: number,
-  envName: string,
-) {
-  const normalizedValue = normalizeOptionalValue(value);
-
-  if (!normalizedValue) {
-    return fallbackValue;
-  }
-
-  const parsedValue = Number.parseInt(normalizedValue, 10);
-
-  if (!Number.isFinite(parsedValue) || parsedValue <= 0) {
-    throw new Error(`${envName} must be a positive integer when provided.`);
-  }
-
-  return parsedValue;
-}
-
-function parseBooleanEnvValue(value: string | undefined, fallbackValue: boolean, envName: string) {
-  const normalizedValue = normalizeOptionalValue(value);
-
-  if (!normalizedValue) {
-    return fallbackValue;
-  }
-
-  if (normalizedValue.toLowerCase() === "true") {
-    return true;
-  }
-
-  if (normalizedValue.toLowerCase() === "false") {
-    return false;
-  }
-
-  throw new Error(`${envName} must be \"true\" or \"false\" when provided.`);
-}
-
 function resolveAppEnv() {
   const appEnvRaw = process.env.NEXT_PUBLIC_APP_ENV?.trim();
   return appEnvRaw === "production" || appEnvRaw === "test" ? appEnvRaw : "development";
-}
-
-function parseCsvEnvValue(value: string | undefined) {
-  return (normalizeOptionalValue(value) ?? "")
-    .split(",")
-    .map((entry) => entry.trim())
-    .filter(Boolean);
 }
 
 function resolveAppCheckAllowedAppIds() {
@@ -229,142 +179,10 @@ export function getRuntimeEnvironment(): RuntimeEnvironment {
   };
 }
 
-function assertProductionGeminiKey(runtimeEnvironment: RuntimeEnvironment) {
-  if (runtimeEnvironment.appEnv === "production" && !runtimeEnvironment.geminiApiKey) {
-    throw new Error(
-      "Production requires GEMINI_API_KEY to be provided via env or secret injection.",
-    );
-  }
-}
-
-function assertProductionFirebaseConfig(runtimeEnvironment: RuntimeEnvironment) {
-  if (runtimeEnvironment.appEnv !== "production") {
-    return;
-  }
-
-  const firebaseRequired = [
-    runtimeEnvironment.firebaseWebConfig.apiKey,
-    runtimeEnvironment.firebaseWebConfig.authDomain,
-    runtimeEnvironment.firebaseWebConfig.projectId,
-    runtimeEnvironment.firebaseWebConfig.storageBucket,
-    runtimeEnvironment.firebaseWebConfig.messagingSenderId,
-    runtimeEnvironment.firebaseWebConfig.appId,
-  ];
-
-  if (!firebaseRequired.every(Boolean)) {
-    throw new Error(
-      "Production requires the full NEXT_PUBLIC_FIREBASE_* web config to be present.",
-    );
-  }
-}
-
-function assertAppCheckProjectNumber(runtimeEnvironment: RuntimeEnvironment) {
-  if (runtimeEnvironment.appCheck.required && !runtimeEnvironment.appCheck.firebaseProjectNumber) {
-    throw new Error(
-      "App Check verification requires FIREBASE_PROJECT_NUMBER to be provided when APP_CHECK_REQUIRED is enabled.",
-    );
-  }
-}
-
-function assertRedisRateLimitConfig(runtimeEnvironment: RuntimeEnvironment) {
-  if (
-    runtimeEnvironment.rateLimit.redisRequired &&
-    (!runtimeEnvironment.rateLimit.redisRestUrl || !runtimeEnvironment.rateLimit.redisRestToken)
-  ) {
-    throw new Error(
-      "REDIS_RATE_LIMIT_REQUIRED requires both REDIS_REST_URL and REDIS_REST_TOKEN to be provided.",
-    );
-  }
-}
-
-function assertOperatorAuthConfig(runtimeEnvironment: RuntimeEnvironment) {
-  if (
-    runtimeEnvironment.operatorAuth.required &&
-    !runtimeEnvironment.operatorAuth.firebaseProjectId
-  ) {
-    throw new Error(
-      "Operator auth requires FIREBASE_PROJECT_ID to be provided when FIREBASE_AUTH_REQUIRED is enabled.",
-    );
-  }
-}
-
-function assertProductionAppCheckSiteKey(runtimeEnvironment: RuntimeEnvironment) {
-  if (
-    runtimeEnvironment.appEnv === "production" &&
-    runtimeEnvironment.appCheck.required &&
-    !runtimeEnvironment.appCheck.siteKey
-  ) {
-    throw new Error(
-      "Production App Check verification requires NEXT_PUBLIC_FIREBASE_APPCHECK_SITE_KEY to be provided.",
-    );
-  }
-}
-
-function assertPublicOrigin(runtimeEnvironment: RuntimeEnvironment) {
-  if (!runtimeEnvironment.publicOrigin && runtimeEnvironment.appEnv !== "production") {
-    return;
-  }
-
-  if (!runtimeEnvironment.publicOrigin) {
-    throw new Error("Production requires PUBLIC_ORIGIN to be provided.");
-  }
-
-  try {
-    new URL(runtimeEnvironment.publicOrigin);
-  } catch {
-    throw new Error("PUBLIC_ORIGIN must be a valid URL when provided.");
-  }
-}
-
-function assertAllowedOrigins(runtimeEnvironment: RuntimeEnvironment) {
-  for (const origin of runtimeEnvironment.allowedOrigins) {
-    try {
-      new URL(origin);
-    } catch {
-      throw new Error(`ALLOWED_ORIGINS contains an invalid URL: ${origin}`);
-    }
-  }
-}
-
-function assertClientIdentityConfig(runtimeEnvironment: RuntimeEnvironment) {
-  const signedEdgeValues = [
-    runtimeEnvironment.clientIdentity.edgeClientIpHeader,
-    runtimeEnvironment.clientIdentity.edgeClientIpSignatureHeader,
-    runtimeEnvironment.clientIdentity.edgeClientIpSignatureSecret,
-  ];
-  const signedEdgeValueCount = signedEdgeValues.filter(Boolean).length;
-
-  if (signedEdgeValueCount > 0 && signedEdgeValueCount < signedEdgeValues.length) {
-    throw new Error(
-      "Signed edge client identity requires EDGE_CLIENT_IP_HEADER, EDGE_CLIENT_IP_SIGNATURE_HEADER, and EDGE_CLIENT_IP_SIGNATURE_SECRET together.",
-    );
-  }
-
-  if (
-    runtimeEnvironment.appEnv === "production" &&
-    !runtimeEnvironment.trustedProxy &&
-    signedEdgeValueCount !== signedEdgeValues.length
-  ) {
-    throw new Error(
-      "Production requires either TRUST_PROXY=true or signed edge client identity headers.",
-    );
-  }
-}
-
 export function validateRuntimeEnvironment(
   runtimeEnvironment: RuntimeEnvironment = getRuntimeEnvironment(),
 ) {
-  assertProductionGeminiKey(runtimeEnvironment);
-  assertProductionFirebaseConfig(runtimeEnvironment);
-  assertAppCheckProjectNumber(runtimeEnvironment);
-  assertRedisRateLimitConfig(runtimeEnvironment);
-  assertOperatorAuthConfig(runtimeEnvironment);
-  assertProductionAppCheckSiteKey(runtimeEnvironment);
-  assertPublicOrigin(runtimeEnvironment);
-  assertAllowedOrigins(runtimeEnvironment);
-  assertClientIdentityConfig(runtimeEnvironment);
-
-  return runtimeEnvironment;
+  return validateRuntimeEnvironmentConfig(runtimeEnvironment);
 }
 
 let validatedRuntimeEnvironment: RuntimeEnvironment | null = null;
