@@ -6,6 +6,7 @@ _Canonical report for current judging evidence. Last updated: 2026-05-02._
 
 - Current judged state: `main`.
 - Latest hardening pass was merged from `feat/judge-readiness-hardening`.
+- Follow-up issue #409 tracks the code-quality watchpoint cleanup.
 - Final local verification for this pass completed on `2026-05-02` with all
   required local lanes passing.
 - Current QA source of truth: [docs/qa-report.md](./qa-report.md).
@@ -52,19 +53,23 @@ linear first-time voter explanation.
 - **Assistant intelligence:** deterministic safety and intent routing run before
   optional Gemini wording, so unsupported or political-persuasion questions do
   not depend on model compliance alone.
-- **Google Services:** Gemini API, Gemini Embeddings, Cloud Translation, Firebase
-  Web/App Check, Maps/Places, Calendar deep links, Cloud Run, and Secret Manager
-  are documented with file-level proof and tested fallback behavior.
-- **Security:** public API routes share runtime validation, bounded JSON parsing,
-  origin checks, App Check enforcement options, rate limiting, security headers,
-  audit telemetry, and sanitized provider errors.
-- **Testing:** unit, route, component, assistant eval, behavior, performance, E2E,
-  accessibility, and evidence-doc tests are all present.
+- **Shared contracts:** `assistant-contracts.ts` is a stable compatibility
+  barrel, while response/model parsing is schema-backed in focused shared
+  modules.
+- **Google Services:** Gemini API, Gemini Embeddings, Cloud Translation,
+  Firebase Web/App Check, Maps/Places, Calendar deep links, Cloud Run, and
+  Secret Manager are documented with file-level proof and tested fallback
+  behavior.
+- **Security:** public API routes share runtime validation, bounded JSON
+  parsing, origin checks, App Check enforcement options, rate limiting, security
+  headers, audit telemetry, and sanitized provider errors.
+- **Testing:** unit, route, component, assistant eval, behavior, performance,
+  E2E, accessibility, and evidence-doc tests are all present.
 - **Accessibility:** the Playwright suite covers axe smoke checks, keyboard skip
   links, reduced motion, status/error announcements, mobile overflow, and the
   guided first-time voter path.
-- **Maintainability:** assistant decisions, Google service adapters, public route
-  handling, simulator session UI, timeline records, runtime config, and
+- **Maintainability:** assistant decisions, Google service adapters, public
+  route handling, simulator session UI, timeline records, runtime config, and
   guided-help UI are split into focused modules.
 - **Truthful evidence:** the README, docs, and evidence artifacts describe real
   implementation boundaries instead of claiming unavailable live data or fake
@@ -86,30 +91,31 @@ Latest local verification recorded on `2026-05-02`:
 | `pnpm test:e2e`      | Pass   | `26` Playwright tests passed.                                               |
 | `pnpm coverage`      | Pass   | `93.61%` statements, `86.87%` branches, `97.92%` functions, `93.59%` lines. |
 
-## Current Score Estimate
-
 ## Readiness Summary
 
-| Area | Readiness | Evidence |
-| --- | --- | --- |
-| Code Quality | Production-ready | Modular API routes, assistant decisions, runtime config, Google-service adapters, simulator UI, and guided-help UI are split into focused modules. |
-| Security | Strong | Shared public API wrapper, App Check options, CSP, rate limiting, provider-error redaction, audit telemetry, Firestore rules, and documented proxy trust boundaries. |
-| Efficiency | Optimized for current deployment | Semantic-search caching, warmup support, fallback behavior, performance baselines, and Cloud Run-oriented deployment assumptions are documented. |
-| Testing | Fully verified locally | Lint, typecheck, unit tests, evals, behavior tests, performance tests, build, E2E, and coverage all passed in the latest verification run. |
-| Accessibility | Competition-ready | Playwright and axe coverage verify route accessibility, keyboard flows, reduced motion, mobile overflow, status announcements, and guided voter paths. |
-| Google Services | Real and judge-visible | Gemini, Gemini Embeddings, Cloud Translation, Firebase/App Check, Maps/Places, Calendar links, Cloud Run, and Secret Manager are documented with implementation proof. |
-| Assistant Intelligence | Strong | Deterministic routing, safety refusal, source confidence, citations, multilingual context, and optional Gemini enhancement are implemented with fallback behavior. |
-| Real-World Usability | Strong | Guided Help, Journey, Timeline, Candidate, Guide, and Simulator flows are practical, neutral, and grounded in official-source boundaries. |
-| Documentation | Strong | README, QA report, Google Services docs, security docs, accessibility docs, and evidence artifacts are aligned with the implementation. |
-| Overall Judge Readiness | Ready for submission | The current state is stable, verified, and suitable for serious competition judging. |
+| Area                    | Readiness                        | Evidence                                                                                                                                                  |
+| ----------------------- | -------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Code Quality            | Production-ready                 | Modular API routes, assistant decisions, runtime config, Google-service adapters, simulator UI, shared contracts, and guided-help UI are focused.         |
+| Security                | Strong                           | Shared public API wrapper, App Check options, CSP, rate limiting, provider-error redaction, audit telemetry, Firestore rules, and proxy trust boundaries. |
+| Efficiency              | Optimized for current deployment | Semantic-search caching, warmup support, fallback behavior, performance baselines, and Cloud Run-oriented deployment assumptions are documented.          |
+| Testing                 | Fully verified locally           | Lint, typecheck, unit tests, evals, behavior tests, performance tests, build, E2E, and coverage all passed in the latest verification run.                |
+| Accessibility           | Competition-ready                | Playwright and axe coverage verify route accessibility, keyboard flows, reduced motion, mobile overflow, status announcements, and guided voter paths.    |
+| Google Services         | Real and judge-visible           | Gemini, Gemini Embeddings, Cloud Translation, Firebase/App Check, Maps/Places, Calendar links, Cloud Run, and Secret Manager have proof.                  |
+| Assistant Intelligence  | Strong                           | Deterministic routing, safety refusal, source confidence, citations, multilingual context, and optional Gemini enhancement have fallback behavior.        |
+| Real-World Usability    | Strong                           | Guided Help, Journey, Timeline, Candidate, Guide, and Simulator flows are practical, neutral, and grounded in official-source boundaries.                 |
+| Documentation           | Strong                           | README, QA report, Google Services docs, security docs, accessibility docs, and evidence artifacts are aligned with the implementation.                   |
+| Overall Judge Readiness | Ready for submission             | The current state is stable, verified, and suitable for serious competition judging.                                                                      |
 
 ## Production Engineering Boundaries
 
 The project intentionally keeps important real-world boundaries explicit:
 
-- Live Gemini, Translation, Places, App Check, Secret Manager, and Cloud Run smoke
-  behavior are designed for configured production secrets and deployment smoke
-  checks.
+- Live Gemini, Translation, Places, App Check, Secret Manager, and Cloud Run
+  smoke behavior are designed for configured production secrets and deployment
+  smoke checks.
+- Production-readiness evidence should include
+  `CLOUD_RUN_URL="<url>" pnpm smoke:cloudrun` against the intended Cloud Run
+  service after secrets are configured.
 - Root app pages use request-time rendering because strict nonce CSP requires
   per-request nonce propagation for Next.js scripts.
 - Semantic embedding cache is process-local, which keeps implementation simple
@@ -128,7 +134,8 @@ The project intentionally keeps important real-world boundaries explicit:
 4. Try an unsafe political recommendation prompt and verify neutral refusal.
 5. Use translation or official-destination helper controls to show Google
    service boundaries.
-6. Review [evidence/ai-judge-evidence-map.md](../evidence/ai-judge-evidence-map.md)
+6. Review
+   [evidence/ai-judge-evidence-map.md](../evidence/ai-judge-evidence-map.md)
    for file and test proof.
 
 ## Final Recommendation

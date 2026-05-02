@@ -55,7 +55,8 @@ the default Vitest timeout on slower local runs.
 | `packages/assistant-runtime/src/gemini/*`                     | A     | Runtime split is strong; model-chain runner is the only moderately large file.                                                                     | Keep public exports stable; avoid app imports.                                                 | Low        | No action needed.                                               |
 | `packages/assistant-runtime/src/gemini-model-availability.ts` | B     | Stateful policy file is moderately large but cohesive.                                                                                             | Keep tests around sticky retry and health transitions.                                         | Medium     | Not taken.                                                      |
 | `packages/assistant-runtime/src/gemini-retry.ts`              | B     | Retry policy is sizable but bounded to provider retry decisions.                                                                                   | Avoid merging into model-chain runner.                                                         | Medium     | No action needed.                                               |
-| `packages/shared/src/assistant-contracts.ts`                  | C     | Very large shared contract file can become hard to review.                                                                                         | Future split by request/response/citation contracts if churn continues.                        | Medium     | Not taken; public contract churn risk.                          |
+| `packages/shared/src/assistant-contracts.ts`                  | A     | Stable / watchpoint compatibility barrel over focused request, response, model, parser, and type modules.                                          | Keep as the public import surface while focused modules own implementation details.            | Low        | Completed in earlier contract split.                            |
+| `packages/shared/src/assistant-response-parser.ts`            | A     | Schema-backed parser for assistant response and model response contracts.                                                                          | Keep parser validation aligned with the shared contract schemas.                               | Medium     | Updated to remove the manual reflective parser.                 |
 | `packages/shared/src/provider-error-redaction.ts`             | A     | Focused and important for no-leak guarantees.                                                                                                      | Keep shared and well-tested.                                                                   | Low        | No action needed.                                               |
 | `tests/gemini-runtime.test.ts`                                | B     | Large but valuable integration coverage.                                                                                                           | Keep; avoid implementation-only assertions where possible.                                     | Medium     | Not taken.                                                      |
 | `tests/assistant-route.test.ts`                               | B     | Large public-route behavior test file.                                                                                                             | Consider route test helpers if more cases are added.                                           | Low        | Not taken.                                                      |
@@ -83,8 +84,9 @@ the default Vitest timeout on slower local runs.
 
 ### P2 = optional future cleanup
 
-- `packages/shared/src/assistant-contracts.ts` is large and may eventually need
-  contract-family splits.
+- `packages/shared/src/assistant-contracts.ts` is stable / watchpoint as a
+  compatibility barrel; implementation work belongs in the focused contract
+  modules it exports.
 - `apps/web/lib/security/operator-auth.ts` could be split into token
   verification and authorization helpers, but auth behavior is sensitive.
 - `apps/web/lib/election/timeline-records.ts` is large because static records
