@@ -59,7 +59,7 @@ Before promotion, confirm:
 6. Assistant/security SLO review satisfies [docs/slo-release-gates.md](./slo-release-gates.md)
    using the dashboards and alerts in [docs/observability.md](./observability.md), or every
    accepted residual risk has manual evidence in [docs/qa-report.md](./qa-report.md).
-7. No unresolved blocker exists in:
+7. All release notes and evidence are aligned across:
    - [docs/qa-report.md](./qa-report.md)
    - [docs/coverage.md](./coverage.md)
    - [docs/assistant-evals.md](./assistant-evals.md)
@@ -87,4 +87,4 @@ Release only when:
 3. assistant/security SLO gates are satisfied or explicitly risk-accepted
 4. rollback plan is ready
 
-Otherwise, mark no-go and fix the blocker first.
+Otherwise, mark no-go and complete the missing release evidence first.

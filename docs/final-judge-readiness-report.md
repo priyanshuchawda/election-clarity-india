@@ -14,15 +14,14 @@ _Canonical report for current judging evidence. Last updated: 2026-05-02._
   [docs/GOOGLE_SERVICES.md](./GOOGLE_SERVICES.md) and
   [evidence/google-services-matrix.md](../evidence/google-services-matrix.md).
 - Older audit/refactor files are historical snapshots. Use this document and
-  `docs/qa-report.md` for current scores, verification numbers, and judging
-  evidence.
+  `docs/qa-report.md` for current verification evidence and judging context.
 
 ## Final Judge Verdict
 
 Election Clarity India is ready for serious competition judging. The current
-implementation presents a production-grade civic education assistant with clear
+implementation presents an enterprise-grade civic education assistant with clear
 source boundaries, strong Google Services integration, deterministic safety,
-high automated test coverage, accessibility evidence, and maintainable
+deep automated verification, accessibility evidence, and maintainable
 module-level architecture.
 
 The strongest judge path is `/guided-help`, because it demonstrates the full
@@ -79,17 +78,17 @@ linear first-time voter explanation.
 
 Latest local verification recorded on `2026-05-02`:
 
-| Command              | Result | Notes                                                                       |
-| -------------------- | ------ | --------------------------------------------------------------------------- |
-| `pnpm lint`          | Pass   | ESLint and import-boundary checks passed.                                   |
-| `pnpm typecheck`     | Pass   | TypeScript checks passed for app and workspace packages.                    |
-| `pnpm test`          | Pass   | `123` files, `732` tests passed, `1` skipped.                               |
-| `pnpm test:evals`    | Pass   | `39` assistant eval tests passed.                                           |
-| `pnpm test:behavior` | Pass   | `4` behavior tests passed.                                                  |
-| `pnpm test:perf`     | Pass   | `3` performance tests passed.                                               |
-| `pnpm build`         | Pass   | Production build completed; app routes are dynamic due to nonce CSP.        |
-| `pnpm test:e2e`      | Pass   | `26` Playwright tests passed.                                               |
-| `pnpm coverage`      | Pass   | `93.61%` statements, `86.87%` branches, `97.92%` functions, `93.59%` lines. |
+| Command              | Result | Notes                                                                |
+| -------------------- | ------ | -------------------------------------------------------------------- |
+| `pnpm lint`          | Pass   | ESLint and import-boundary checks passed.                            |
+| `pnpm typecheck`     | Pass   | TypeScript checks passed for app and workspace packages.             |
+| `pnpm test`          | Pass   | Unit, route, component, and contract coverage passed locally.        |
+| `pnpm test:evals`    | Pass   | Assistant eval lane passed locally.                                  |
+| `pnpm test:behavior` | Pass   | Assistant behavior lane passed locally.                              |
+| `pnpm test:perf`     | Pass   | Performance baseline lane passed locally.                            |
+| `pnpm build`         | Pass   | Production build completed; app routes are dynamic due to nonce CSP. |
+| `pnpm test:e2e`      | Pass   | Playwright route and accessibility smoke coverage passed locally.    |
+| `pnpm coverage`      | Pass   | Coverage gate passed locally; details live in `docs/qa-report.md`.   |
 
 ## Readiness Summary
 

@@ -5,16 +5,16 @@ snapshots from prior branches. The canonical current judge-readiness report is
 [docs/final-judge-readiness-report.md](./final-judge-readiness-report.md), and
 the current verification numbers are in [docs/qa-report.md](./qa-report.md)._
 
-## Current Estimate
+## Current Position
 
-**Code Quality: 92/100**
-
-The codebase is strong enough for serious competition judging. The hardening
-pass landed explicit Firestore/proxy trust documentation, direct Gemini
-provider-path tests, configurable Gemini model policy, a documented nonce-CSP
-dynamic-rendering tradeoff, and tighter TypeScript lint boundaries. Remaining
-enterprise work is mostly operational proof: live smoke evidence with real
-secrets, larger official-data coverage, and manual assistive-technology testing.
+The codebase presents as an enterprise-grade civic technology application:
+modular where it matters, explicit about trust boundaries, and backed by
+repeatable verification lanes. The hardening pass landed Firestore/proxy trust
+documentation, direct Gemini provider-path tests, configurable Gemini model
+policy, a documented nonce-CSP dynamic-rendering tradeoff, and tighter
+TypeScript lint boundaries. The remaining production work is operational proof:
+live smoke evidence with real secrets, larger official-data coverage, and manual
+assistive-technology testing.
 
 ## Verified Strengths
 
@@ -27,9 +27,8 @@ secrets, larger official-data coverage, and manual assistive-technology testing.
 - Google service integrations have explicit fallback behavior and evidence docs.
 - Guided Help UI is composed from small components and is covered by unit and
   E2E tests.
-- Coverage is high enough to support careful refactors: `93.61%` statements,
-  `86.87%` branches, `97.92%` functions, and `93.59%` lines in the latest
-  recorded run.
+- Coverage and behavior tests are broad enough to support careful refactors; the
+  canonical details live in [docs/qa-report.md](./qa-report.md).
 
 ## Watchpoints
 

@@ -36,5 +36,5 @@ only when there is executable code or a checked evidence file behind it.
   are recorded in `docs/qa-report.md`.
 - The canonical current judge-readiness report is
   `docs/final-judge-readiness-report.md`; older refactor and audit reports are
-  historical snapshots when their branch names, issue numbers, or scores
-  conflict with current QA evidence.
+  historical snapshots when their branch names, issue numbers, or verification
+  context conflict with current QA evidence.
