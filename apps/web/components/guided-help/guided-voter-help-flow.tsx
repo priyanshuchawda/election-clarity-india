@@ -4,6 +4,7 @@ import { useMemo, useState } from "react";
 
 import { AssistantDecisionPanel } from "./assistant-decision-panel";
 import { CalendarLinksCard, type GuidedHelpCalendarLink } from "./calendar-links-card";
+import { FirstTimeVoterPath } from "./first-time-voter-path";
 import { NavigationBoundaryCard } from "./navigation-boundary-card";
 import { ScenarioTabs, type GuidedHelpScenario } from "./scenario-tabs";
 import { SemanticPreviewCard } from "./semantic-preview-card";
@@ -36,6 +37,8 @@ export function GuidedVoterHelpFlow({
     return null;
   }
 
+  const selectedScenarioTabId = `guided-help-tab-${selectedScenario.id}`;
+
   return (
     <section
       aria-labelledby="guided-help-flow-heading"
@@ -54,6 +57,8 @@ export function GuidedVoterHelpFlow({
             fallback status, and official citations a judge can verify.
           </p>
 
+          <FirstTimeVoterPath />
+
           <ScenarioTabs
             scenarios={scenarios}
             selectedScenarioId={selectedScenario.id}
@@ -61,7 +66,7 @@ export function GuidedVoterHelpFlow({
           />
         </div>
 
-        <AssistantDecisionPanel scenario={selectedScenario} />
+        <AssistantDecisionPanel labelledById={selectedScenarioTabId} scenario={selectedScenario} />
       </div>
 
       <div className="mt-6 grid gap-5 lg:grid-cols-3">

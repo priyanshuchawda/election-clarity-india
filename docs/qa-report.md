@@ -1,65 +1,63 @@
 # QA Report
 
-_Last updated: 2026-04-28_
+_Last updated: 2026-05-02_
 
-## Current status
+This is the current branch-local verification summary for judge review. Older
+audit and refactor reports are historical unless they point back to this file or
+to [docs/final-judge-readiness-report.md](./final-judge-readiness-report.md).
 
-The repository is in a release-candidate state with current local verification
-evidence recorded below instead of only expected-green gate descriptions.
+## Latest Measured Verification Evidence
 
-## Latest measured verification evidence
+Latest local verification recorded on `2026-05-02`:
 
-### Core validation
+| Command              | Result | Evidence                                                                                                                                |
+| -------------------- | ------ | --------------------------------------------------------------------------------------------------------------------------------------- |
+| `pnpm lint`          | Pass   | ESLint and import-boundary checks completed.                                                                                            |
+| `pnpm typecheck`     | Pass   | App and workspace package TypeScript checks completed.                                                                                  |
+| `pnpm test`          | Pass   | `123` test files, `732` tests passed, `1` skipped.                                                                                      |
+| `pnpm test:evals`    | Pass   | `39` assistant eval tests passed.                                                                                                       |
+| `pnpm test:behavior` | Pass   | `4` assistant behavior tests passed.                                                                                                    |
+| `pnpm test:perf`     | Pass   | `3` performance tests passed.                                                                                                           |
+| `pnpm build`         | Pass   | Next.js production build completed. App routes are intentionally dynamic under nonce CSP; `robots.txt` and `sitemap.xml` remain static. |
+| `pnpm test:e2e`      | Pass   | `26` Playwright tests passed, including accessibility, assistant flow, reduced-motion, and mobile-overflow coverage.                    |
+| `pnpm coverage`      | Pass   | See [docs/coverage.md](./coverage.md) for exact totals.                                                                                 |
 
-- `pnpm typecheck` -> pass
-- `pnpm test` -> pass (`70` test files, `293` tests, `1` live Gemini test skipped)
-- `pnpm coverage` -> pass
-- `pnpm build` -> pass
-
-### Coverage lane
+## Coverage Lane
 
 Latest measured totals from `pnpm coverage`:
 
-- statements: `94.82%` (`275/290`)
-- branches: `85.94%` (`159/185`)
-- functions: `99%` (`100/101`)
-- lines: `95.27%` (`262/275`)
+- statements: `93.61%` (`1407/1503`)
+- branches: `86.87%` (`1019/1173`)
+- functions: `97.92%` (`424/433`)
+- lines: `93.59%` (`1360/1453`)
 
 These measured results exceed the current enforced minimums of `80/80/80/80`.
 
-### Browser verification
+## Browser Verification
 
-Current Playwright suites in the repository:
+Current Playwright suites:
 
 - `e2e/accessibility.spec.ts`
 - `e2e/assistant-flows.spec.ts`
 - `e2e/core-flows.spec.ts`
 
-Latest targeted browser evidence from the current branch:
+The latest full `pnpm test:e2e` run passed all `26` tests. That lane covers:
 
-- `pnpm exec playwright test e2e/accessibility.spec.ts` -> pass (`9` tests)
-
-That run currently covers:
-
-- route-level axe smoke for `/`, `/guide`, `/timeline`, `/candidates`, and `/simulator`
+- route-level axe smoke checks for the main product pages
 - skip-link focus movement
 - reduced-motion behavior
-- simulator success-state status/focus announcements
-- simulator degraded failure-state alert/status behavior
+- simulator success and degraded states
+- guided assistant navigation and semantic fallback flows
+- mobile overflow checks
 
-### Build-size evidence
+During the final verification pass, an initial full E2E run exposed a simulator
+test race where a controlled textbox was submitted before Playwright had
+observed the filled value. The test helper in
+[e2e/assistant-flows.spec.ts](../e2e/assistant-flows.spec.ts) now waits for the
+question value before submitting, and the targeted assistant-flow suite plus the
+full E2E suite passed afterward.
 
-Latest inspected client chunk sizes from `.next/static/chunks` after a successful
-build:
-
-- `037dsqnx.zzly.js` -> `227.34 KiB`
-- `0w_8ohwo3v4l_.js` -> `146.87 KiB`
-- `03~yq9q893hmn.js` -> `109.96 KiB`
-
-These numbers are inspection evidence, not budgets. If performance work changes
-them materially, update this report with a short explanation.
-
-## Release gate inventory
+## Release Gate Inventory
 
 Current release gate commands:
 
@@ -74,26 +72,20 @@ Current release gate commands:
 - `pnpm test:e2e`
 - `pnpm smoke:cloudrun`
 
-Not every command above is rerun for every branch. This report should always
-distinguish:
+`pnpm smoke:cloudrun` requires deployed production infrastructure and
+`APP_CHECK_SMOKE_TOKEN` when production App Check enforcement is enabled. It is
+not part of ordinary local verification.
 
-- what is part of the gate inventory
-- what was actually rerun for the current update
+## Evidence Source Of Truth
 
-## Evidence source of truth
+Use this document for current local QA status and
+[docs/final-judge-readiness-report.md](./final-judge-readiness-report.md) for
+the canonical judge-readiness summary.
 
-Use this document as the current branch-local evidence summary.
+Supporting evidence:
 
-Supporting sources:
-
-- [docs/coverage.md](./coverage.md) for lane scope, enforced thresholds, and the
-  latest measured coverage totals
-- [docs/usability-validation.md](./usability-validation.md) for target-user,
-  accessibility, low-literacy, and multilingual usability review evidence
-- [docs/release-confidence.md](./release-confidence.md) for the go/no-go process
-- [docs/security-review.md](./security-review.md) for current security posture
-
-## Known limitation
-
-- Cloud Run smoke checks require `APP_CHECK_SMOKE_TOKEN` when production App
-  Check enforcement is enabled.
+- [docs/coverage.md](./coverage.md)
+- [docs/GOOGLE_SERVICES.md](./GOOGLE_SERVICES.md)
+- [docs/security-review.md](./security-review.md)
+- [docs/usability-validation.md](./usability-validation.md)
+- [evidence/ai-judge-evidence-map.md](../evidence/ai-judge-evidence-map.md)

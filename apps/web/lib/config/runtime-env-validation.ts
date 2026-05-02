@@ -8,6 +8,18 @@ function assertProductionGeminiKey(runtimeEnvironment: RuntimeEnvironment) {
   }
 }
 
+function assertGeminiModelChain(runtimeEnvironment: RuntimeEnvironment) {
+  const { geminiModelChain } = runtimeEnvironment;
+
+  if (geminiModelChain.length > 0 && geminiModelChain.length < 2) {
+    throw new Error("GEMINI_MODEL_CHAIN must list at least primary and fallback models.");
+  }
+
+  if (new Set(geminiModelChain).size !== geminiModelChain.length) {
+    throw new Error("GEMINI_MODEL_CHAIN must not contain duplicate model names.");
+  }
+}
+
 function assertProductionFirebaseConfig(runtimeEnvironment: RuntimeEnvironment) {
   if (runtimeEnvironment.appEnv !== "production") {
     return;
@@ -55,6 +67,16 @@ function assertOperatorAuthConfig(runtimeEnvironment: RuntimeEnvironment) {
   ) {
     throw new Error(
       "Operator auth requires FIREBASE_PROJECT_ID to be provided when FIREBASE_AUTH_REQUIRED is enabled.",
+    );
+  }
+
+  if (
+    runtimeEnvironment.appEnv === "production" &&
+    runtimeEnvironment.operatorAuth.required &&
+    !runtimeEnvironment.operatorAuth.firestoreRulesRequired
+  ) {
+    throw new Error(
+      "Production operator auth requires FIRESTORE_RULES_REQUIRED=true after deploying locked Firestore rules.",
     );
   }
 }
@@ -124,6 +146,7 @@ function assertClientIdentityConfig(runtimeEnvironment: RuntimeEnvironment) {
 
 export function validateRuntimeEnvironmentConfig(runtimeEnvironment: RuntimeEnvironment) {
   assertProductionGeminiKey(runtimeEnvironment);
+  assertGeminiModelChain(runtimeEnvironment);
   assertProductionFirebaseConfig(runtimeEnvironment);
   assertAppCheckProjectNumber(runtimeEnvironment);
   assertRedisRateLimitConfig(runtimeEnvironment);

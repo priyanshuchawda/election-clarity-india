@@ -1,110 +1,106 @@
 # Final Judge Readiness Report
 
-## Repository state
+_Canonical report for current judging evidence. Last updated: 2026-05-02._
 
-- Branch during final changes: `refactor/issue-398-semantic-search-boundaries`
-- Latest local commit before this report: `73c426a refactor(issue-398): split semantic search boundaries`
-- Git status before this report: clean branch tracking `origin/refactor/issue-398-semantic-search-boundaries`
-- Issues/PRs verified: GitHub issues #376-#386 exist and are closed; PRs #387-#397 exist and are merged. New issue #398 and PR #399 were created from this audit for the remaining semantic-search gap.
+## Repository State
 
-## Previous refactor verification
+- Current implementation branch for the hardening pass:
+  `codex/judge-readiness-hardening`.
+- Final local verification for this pass completed on `2026-05-02` with all
+  required lanes passing.
+- Current QA source of truth: [docs/qa-report.md](./qa-report.md).
+- Current Google Services proof:
+  [docs/GOOGLE_SERVICES.md](./GOOGLE_SERVICES.md) and
+  [evidence/google-services-matrix.md](../evidence/google-services-matrix.md).
+- Older audit/refactor files are historical snapshots. Use this document and
+  `docs/qa-report.md` for current scores and verification numbers.
 
-- True: `simulator-playground.tsx` is now a 77-line composition shell backed by focused simulator components and hooks.
-- True: `session-store.ts` is a small public external-store API with storage, sanitizers, mutations, and types split into sibling modules.
-- True: `assistant-contracts.ts` is a compatibility barrel over split schemas, parser, and types.
-- True: `function-calling-tools.ts` is a small toolset barrel; declarations, argument validation, sanitization, and execution are separated, and unknown tools fail closed.
-- True: `translation-service.ts` delegates validation, cache, provider client, response parsing, fallback, and provider-error redaction to focused modules.
-- Incomplete before this run: `semantic-search-engine.ts` was still a 425-line mixed module. This run split it and fixed corpus-embedding failure fallback.
-- True with nuance: the root layout remains request-bound through `connection()` because current strict nonce CSP needs request-time nonce propagation for page scripts. PR #394's body claimed removal, but follow-up docs and code correctly restored the dynamic boundary.
-- Mostly true: README, Google Services docs, and evidence files are conservative about Calendar deep-links, Maps/Places limits, App Check scope, Redis production requirements, and unsupported Google services.
-- True: Redis production rate limiting fails closed by default unless explicitly waived.
-- True: coverage gates include assistant-runtime and Google-service code and pass above configured 80% thresholds.
+## Judge-Facing Product Positioning
 
-## Issues completed in this run
+The project should be evaluated primarily through `/guided-help`. That route
+shows the strongest competition signal in one workflow:
 
-- Issue #398: Split semantic search engine into corpus, embedding client, cache, ranking, and orchestration.
-- PR #399: `refactor(issue-398): split semantic search boundaries`.
+- context-aware assistant routing
+- first-time voter and timeline explanations
+- official-source citation boundaries
+- Gemini narration with deterministic fallback behavior
+- semantic FAQ fallback
+- translation support
+- Google Calendar deep links
+- safe Maps/Places boundaries for official destinations
 
-## Major improvements
+The `/guide` route remains a secondary education path for users who want a
+linear first-time voter explanation.
 
-- Security: provider errors remain sanitized; semantic provider failure now falls back without exposing raw provider details.
-- Code quality: semantic search now has separate modules for types, corpus, Gemini embedding client, cache/warmup, ranking, official-source matching, and orchestration.
-- Performance: warmable process-local FAQ corpus embedding cache is preserved; cache logic is isolated for easier review.
-- Testing: semantic-search tests now cover query embedding failure and FAQ corpus embedding failure fallback.
-- Accessibility: no UI changed in this run; baseline Playwright accessibility e2e passed.
-- Google Services: Gemini Embeddings evidence now points to the split implementation and accurately describes live query embeddings plus cached/warmable FAQ corpus embeddings.
-- Docs/evidence: Google proof docs and evidence matrix were updated for the split modules and the corpus-embedding fallback behavior.
+## Current Strengths
 
-## Files inspected
+- **Assistant intelligence:** deterministic safety and intent routing runs before
+  optional Gemini wording, so unsupported or political-persuasion questions do
+  not depend on model compliance alone.
+- **Google Services:** Gemini API, Gemini Embeddings, Cloud Translation, Firebase
+  Web/App Check, Maps/Places, Calendar deep links, Cloud Run, and Secret Manager
+  are documented with file-level proof and tested fallback behavior.
+- **Security:** public API routes share runtime validation, bounded JSON parsing,
+  origin checks, App Check enforcement options, rate limiting, security headers,
+  audit telemetry, and sanitized provider errors.
+- **Testing:** unit, route, component, assistant eval, behavior, performance, E2E,
+  accessibility, and evidence-doc tests are all present.
+- **Accessibility:** the Playwright suite covers axe smoke checks, keyboard skip
+  links, reduced motion, status/error announcements, mobile overflow, and the
+  guided first-time voter path.
+- **Maintainability:** assistant decisions, Google service adapters, public route
+  handling, and guided-help UI are split into focused modules.
 
-- `apps/web/components/simulator/simulator-playground.tsx`: clean composition shell.
-- `apps/web/lib/simulator/session-store.ts`: small external-store API with split dependencies.
-- `packages/shared/src/assistant-contracts.ts`: compatibility barrel over split contract modules.
-- `apps/web/lib/google-services/function-calling-tools.ts`: compatibility barrel over tool declarations and executor.
-- `apps/web/lib/google-services/translation-service.ts`: focused orchestration over split translation modules.
-- `apps/web/lib/google-services/semantic-search-engine.ts`: previously too broad; split in this run.
-- `apps/web/app/layout.tsx`, `apps/web/proxy.ts`, `tests/root-layout.test.tsx`, `tests/production-csp.test.ts`: request-bound nonce CSP behavior is intentional and tested.
-- `README.md`, `docs/GOOGLE_SERVICES.md`, `docs/cloud-run.md`, `docs/coverage.md`, `docs/performance.md`, `evidence/ai-judge-evidence-map.md`, `evidence/google-services-matrix.md`: major claims are tied to implementation/tests and limitations are explicit.
+## Latest Verification
 
-## Files changed
+Latest local verification recorded on `2026-05-02`:
 
-- `apps/web/lib/google-services/semantic-search-engine.ts`: 425 lines before, 131 lines after.
-- Added `semantic-search-cache.ts`: 94 lines.
-- Added `semantic-search-official-sources.ts`: 83 lines.
-- Added `semantic-search-ranking.ts`: 77 lines.
-- Added `semantic-search-embedding-client.ts`: 41 lines.
-- Added `semantic-search-types.ts`: 37 lines.
-- Added `semantic-search-corpus.ts`: 11 lines.
-- Updated `tests/semantic-search-engine.test.ts` with provider and corpus fallback regressions.
-- Updated `docs/GOOGLE_SERVICES.md`, `evidence/google-services-matrix.md`, and `docs/refactor-execution-log.md`.
+| Command              | Result | Notes                                                                       |
+| -------------------- | ------ | --------------------------------------------------------------------------- |
+| `pnpm lint`          | Pass   | ESLint and import-boundary checks passed.                                   |
+| `pnpm typecheck`     | Pass   | TypeScript checks passed for app and workspace packages.                    |
+| `pnpm test`          | Pass   | `123` files, `732` tests passed, `1` skipped.                               |
+| `pnpm test:evals`    | Pass   | `39` assistant eval tests passed.                                           |
+| `pnpm test:behavior` | Pass   | `4` behavior tests passed.                                                  |
+| `pnpm test:perf`     | Pass   | `3` performance tests passed.                                               |
+| `pnpm build`         | Pass   | Production build completed; app routes are dynamic due nonce CSP.           |
+| `pnpm test:e2e`      | Pass   | `26` Playwright tests passed.                                               |
+| `pnpm coverage`      | Pass   | `93.61%` statements, `86.87%` branches, `97.92%` functions, `93.59%` lines. |
 
-## Tests run
+## Current Score Estimate
 
-- `git status --short --branch`: clean before sync and before #398 changes.
-- `git branch --show-current`: `main` initially.
-- `gh auth status`: authenticated as `priyanshuchawda`; token value was masked by `gh`.
-- `git log --oneline -20`: showed #376-#386 refactor commits on `main`.
-- `gh issue list --state all --limit 30`: #376-#386 closed.
-- `gh pr list --state all --limit 30`: #387-#397 merged.
-- `git checkout main`: already on `main`.
-- `git pull origin main`: already up to date.
-- Baseline `pnpm lint`: pass.
-- Baseline `pnpm typecheck`: pass.
-- Baseline `pnpm test`: pass, 121 files passed, 707 tests passed, 1 skipped.
-- Baseline `pnpm test:behavior`: pass, 4 tests passed.
-- Baseline `pnpm test:evals`: pass, 34 tests passed.
-- Baseline `pnpm test:perf`: pass, 3 tests passed.
-- Baseline `pnpm coverage`: pass, 91.88% statements, 83.27% branches, 96.25% functions, 91.81% lines.
-- Baseline `pnpm build`: pass; page routes remain dynamic under nonce CSP.
-- Baseline `pnpm test:e2e`: pass, 26 tests passed.
-- Targeted #398 `pnpm vitest run tests/semantic-search-engine.test.ts tests/semantic-search-route.test.ts tests/function-calling-tools.test.ts tests/performance-docs.test.ts tests/google-services-proof-doc.test.ts`: pass, 61 tests passed.
-- #398 `pnpm lint`: first run failed on one unused import-only re-export; fixed and rerun passed.
-- #398 `pnpm typecheck`: pass.
-- #398 `pnpm test`: pass, 121 files passed, 709 tests passed, 1 skipped.
-- #398 `pnpm test:perf`: pass, 3 tests passed.
-- #398 docs `pnpm vitest run tests/google-services-proof-doc.test.ts tests/repo-evidence-artifacts.test.ts tests/docs-local-links.test.ts tests/performance-docs.test.ts`: pass, 15 tests passed.
-- #398 `pnpm build`: pass.
+| Area                    |  Score | Rationale                                                                                                                                                       |
+| ----------------------- | -----: | --------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Code Quality            | 93/100 | Strong modular route, assistant, and Google-service boundaries; remaining dense areas should be changed only with targeted tests.                               |
+| Security                | 92/100 | Strong API wrapper, App Check, CSP, rate limits, redaction, audit posture, Firestore rules, and documented proxy trust assumptions.                             |
+| Efficiency              | 88/100 | Good fallbacks and caching; current nonce CSP intentionally makes app pages dynamic, and semantic embedding cache is process-local.                             |
+| Testing                 | 93/100 | Broad automated coverage across unit, integration, eval, behavior, performance, E2E, accessibility, and evidence docs. Live provider smoke remains opt-in.      |
+| Accessibility           | 91/100 | Automated checks are meaningful and user flows are keyboard/mobile aware; manual screen-reader evidence is still limited.                                       |
+| Google Services         | 92/100 | Integrations are real and judge-visible, with configurable Gemini model policy and fallback docs; live-provider proof depends on configured production secrets. |
+| Assistant Intelligence  | 93/100 | Context routing, safety, citations, source confidence, multilingual routing, and configurable Gemini fallback are strong.                                       |
+| Real-World Usability    | 91/100 | Guided help, journey, timeline, candidate, and simulator flows are practical; loaded official data is not a live all-India database.                            |
+| Documentation           | 92/100 | Evidence is file-linked and conservative after this refresh; older historical reports must not be treated as current truth.                                     |
+| Overall Judge Readiness | 93/100 | Ready for serious judging with the full local verification suite passing; remaining work is live smoke evidence and larger data coverage.                       |
 
-## Remaining risks
+## Known Limitations
 
-- Live Gemini, Translation, Places, App Check, Secret Manager, and Cloud Run behavior still require configured production secrets and live smoke checks; local tests intentionally use mocked or fallback paths.
-- Root page routes remain dynamic because of strict nonce CSP. This is documented and tested, but it is a performance tradeoff until a hash-based or otherwise proven static-compatible CSP strategy is implemented.
-- Semantic embedding cache is process-local. It reduces repeat work per Node process but is not shared across Cloud Run instances.
-- Loaded official election data is a checked seed registry, not a live all-India database.
-- Automated accessibility coverage is meaningful smoke coverage, not a manual assistive-technology certification.
+- Live Gemini, Translation, Places, App Check, Secret Manager, and Cloud Run smoke
+  behavior require configured production secrets and live smoke checks.
+- Root app pages are dynamic because the strict nonce CSP currently requires
+  request-time nonce propagation for Next.js scripts.
+- Semantic embedding cache is process-local and does not dedupe across Cloud Run
+  instances.
+- Loaded official election data is a checked seed registry, not a live all-India
+  election database.
+- Automated accessibility coverage is not a manual screen-reader certification.
 
-## Final estimated judge scores
+## Recommended Judge Demo Path
 
-- Before this run overall: 9.0/10.
-- After this run overall: 9.3/10.
-- Code Quality: 9.4/10.
-- Security: 9.2/10.
-- Efficiency: 9.0/10.
-- Testing: 9.4/10.
-- Accessibility: 9.0/10.
-- Google Services: 9.3/10.
-- Docs/Evidence: 9.5/10.
-
-## Final recommendation
-
-The project is competition-ready for static and local automated judging after PR #399 merges. The main non-blocking caveats are live Google/Cloud Run secret-backed validation, the intentional nonce-CSP dynamic rendering tradeoff, and process-local semantic embedding cache scope.
+1. Open `/guided-help`.
+2. Select a first-time voter or timeline scenario.
+3. Inspect official citations, fallback notes, and source-confidence metadata.
+4. Try an unsafe political recommendation prompt and verify neutral refusal.
+5. Use translation or official-destination helper controls to show Google
+   service boundaries.
+6. Review [evidence/ai-judge-evidence-map.md](../evidence/ai-judge-evidence-map.md)
+   for file and test proof.

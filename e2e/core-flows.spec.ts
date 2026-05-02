@@ -14,9 +14,14 @@ test("home page exposes all primary navigation paths", async ({ page }) => {
 
   await expect(
     page.getByRole("heading", {
-      name: /understand india's election process without the noise/i,
+      name: /get guided election-process help, grounded in official sources/i,
     }),
   ).toBeVisible();
+
+  await expect(page.getByRole("link", { name: /open guided assistant/i })).toHaveAttribute(
+    "href",
+    "/guided-help",
+  );
 
   await expect(primaryNav.getByRole("link", { name: "Guide", exact: true })).toBeVisible();
   await expect(primaryNav.getByRole("link", { name: "Timeline", exact: true })).toBeVisible();

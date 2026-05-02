@@ -86,20 +86,23 @@ export default function Home() {
               Election Clarity India
             </p>
             <h1 className="max-w-4xl font-serif text-5xl leading-[1.05] tracking-tight text-foreground sm:text-6xl">
-              Understand India&apos;s election process without the noise.
+              Get guided election-process help, grounded in official sources.
             </h1>
             <p className="max-w-2xl text-lg leading-8 text-muted-foreground">
-              A beginner-first assistant for election timelines, polling-day steps, scenario
-              guidance, and official candidate information, designed to stay neutral and
-              source-aware.
+              The assistant routes voter questions by context, explains timelines and polling-day
+              steps, cites official records, and stays neutral when a question asks for political
+              advice or unsupported local facts.
             </p>
           </div>
           <div className="flex flex-col gap-3 sm:flex-row">
             <Button asChild size="lg">
-              <Link href="/guide">
-                Start with the guide
+              <Link href="/guided-help">
+                Open guided assistant
                 <ArrowRight className="size-4" aria-hidden="true" />
               </Link>
+            </Button>
+            <Button asChild size="lg" variant="outline">
+              <Link href="/guide">Read first-time voter guide</Link>
             </Button>
           </div>
         </div>

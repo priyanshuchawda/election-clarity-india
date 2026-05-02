@@ -226,6 +226,38 @@ describe("assistant deterministic decision engine", () => {
     expect(decision.summary).toContain("Hindi");
   });
 
+  it.each([
+    {
+      question: "माझे नाव मतदार यादीत आहे का आणि voter ID कसे तपासू?",
+      expectedKind: "eligibility_steps",
+      expectedMode: "guide",
+    },
+    {
+      question: "নির্বাচনের ফল গণনা কখন হয়?",
+      expectedKind: "timeline",
+      expectedMode: "timeline",
+    },
+    {
+      question: "என் வாக்குச்சாவடி எங்கே என்று எப்படி தெரிந்து கொள்வது?",
+      expectedKind: "procedural_flow",
+      expectedMode: "scenario",
+    },
+    {
+      question: "అభ్యర్థి అఫిడవిట్ ఎలా చూడాలి?",
+      expectedKind: "candidate_record",
+      expectedMode: "candidate_record",
+    },
+  ] as const)("routes Indian-language query %#", ({ question, expectedKind, expectedMode }) => {
+    const decision = buildDeterministicAssistantDecision({
+      contractVersion: "2",
+      question,
+      intent: "general",
+    });
+
+    expect(decision.kind).toBe(expectedKind);
+    expect(decision.mode).toBe(expectedMode);
+  });
+
   it("uses jurisdiction context as an explainable routing signal", () => {
     const classification = classifyAssistantRoute({
       contractVersion: "2",

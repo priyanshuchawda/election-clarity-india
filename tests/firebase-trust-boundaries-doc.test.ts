@@ -14,9 +14,12 @@ describe("firebase trust-boundary docs", () => {
   );
 
   it("documents the active App Check trust-boundary decision", () => {
-    expect(trustBoundaryDoc).toContain("now enforces Firebase App Check");
-    expect(trustBoundaryDoc).toContain("operator/admin console");
-    expect(trustBoundaryDoc).toContain("What remains deferred");
+    expect(trustBoundaryDoc).toContain("Public assistant boundary");
+    expect(trustBoundaryDoc).toContain("Optional operator boundary");
+    expect(trustBoundaryDoc).toContain("Neither boundary is voter identity");
+    expect(trustBoundaryDoc).toContain("[firestore.rules](../firestore.rules)");
+    expect(trustBoundaryDoc).toContain("They deny listing, all client writes");
+    expect(trustBoundaryDoc).toContain("trusted ingress such as Cloud Run");
   });
 
   it("records active App Check env settings and optional deferred env settings", () => {
@@ -29,6 +32,7 @@ describe("firebase trust-boundary docs", () => {
       "TRUST_PROXY=",
       "FIREBASE_PROJECT_ID=",
       "FIREBASE_AUTH_REQUIRED=false",
+      "OPERATOR_ROLE_COLLECTION=operator-roles",
       "FIRESTORE_RULES_REQUIRED=false",
     ]) {
       expect(envExample).toContain(envVar);
@@ -43,6 +47,9 @@ describe("firebase trust-boundary docs", () => {
       "[docs/firebase-trust-boundaries.md](./firebase-trust-boundaries.md)",
     );
     expect(securityReview).toContain("App Check is active");
+    expect(securityReview).toContain("FIRESTORE_RULES_REQUIRED=true");
+    expect(securityReview).toContain("TRUST_PROXY=true");
     expect(productionSecrets).toContain("App Check env vars are active");
+    expect(productionSecrets).toContain("[firestore.rules](../firestore.rules)");
   });
 });

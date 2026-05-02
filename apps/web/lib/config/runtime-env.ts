@@ -10,6 +10,7 @@ export interface RuntimeEnvironment {
   appEnv: "development" | "production" | "test";
   geminiApiKey: string | null;
   geminiGoogleSearchGroundingEnabled: boolean;
+  geminiModelChain: string[];
   allowedOrigins: string[];
   trustedProxy: boolean;
   publicOrigin: string | null;
@@ -26,6 +27,7 @@ export interface RuntimeEnvironment {
   operatorAuth: {
     required: boolean;
     firebaseProjectId: string | null;
+    firestoreRulesRequired: boolean;
     roleCollection: string;
   };
   appCheck: {
@@ -130,6 +132,11 @@ export function getRuntimeEnvironment(): RuntimeEnvironment {
     false,
     "FIREBASE_AUTH_REQUIRED",
   );
+  const firestoreRulesRequired = parseBooleanEnvValue(
+    process.env.FIRESTORE_RULES_REQUIRED,
+    false,
+    "FIRESTORE_RULES_REQUIRED",
+  );
   const appCheckRequired = parseBooleanEnvValue(
     process.env.APP_CHECK_REQUIRED,
     appEnv === "production",
@@ -144,6 +151,7 @@ export function getRuntimeEnvironment(): RuntimeEnvironment {
       false,
       "GEMINI_GOOGLE_SEARCH_GROUNDING",
     ),
+    geminiModelChain: parseCsvEnvValue(process.env.GEMINI_MODEL_CHAIN),
     allowedOrigins: parseCsvEnvValue(process.env.ALLOWED_ORIGINS),
     trustedProxy: parseBooleanEnvValue(process.env.TRUST_PROXY, false, "TRUST_PROXY"),
     publicOrigin: normalizeOptionalValue(process.env.PUBLIC_ORIGIN),
@@ -164,6 +172,7 @@ export function getRuntimeEnvironment(): RuntimeEnvironment {
     operatorAuth: {
       required: operatorAuthRequired,
       firebaseProjectId: normalizeOptionalValue(process.env.FIREBASE_PROJECT_ID),
+      firestoreRulesRequired,
       roleCollection:
         normalizeOptionalValue(process.env.OPERATOR_ROLE_COLLECTION) ?? "operator-roles",
     },

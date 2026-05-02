@@ -8,14 +8,14 @@ Coverage is part of the production-readiness gate.
 pnpm coverage
 ```
 
-## Latest measured totals
+## Latest Measured Totals
 
-Latest recorded local `pnpm coverage` run on `2026-05-01`:
+Latest recorded local `pnpm coverage` run on `2026-05-02`:
 
-- statements: `91.76%` (`1337/1457`)
-- branches: `83.15%` (`953/1146`)
-- functions: `96.17%` (`402/418`)
-- lines: `91.68%` (`1290/1407`)
+- statements: `93.61%` (`1407/1503`)
+- branches: `86.87%` (`1019/1173`)
+- functions: `97.92%` (`424/433`)
+- lines: `93.59%` (`1360/1453`)
 
 These measured totals should be updated when the coverage lane is rerun as part
 of a meaningful verification pass.
@@ -52,15 +52,15 @@ Current thresholds:
 - functions: `80`
 - lines: `80`
 
-These thresholds now reflect the stronger test base in the repository. Raise
-them only when the added tests improve meaningful behavior coverage rather than
-rewarding trivial assertions.
+These thresholds reflect the current behavior-focused test base. Raise them only
+when added tests improve meaningful behavior coverage rather than rewarding
+trivial assertions.
 
-## Interpreting the lane
+## Interpreting The Lane
 
-The current coverage lane is intentionally narrower than "all files in the
-repo." It measures app-owned logic with the highest current leverage and keeps
-the enforced threshold stable there.
+The current coverage lane is intentionally narrower than "all files in the repo."
+It measures app-owned logic with the highest current leverage and keeps the
+enforced threshold stable there.
 
 Use both of these when reviewing confidence:
 

@@ -10,15 +10,17 @@ function metadataValue(value: string | undefined) {
 
 interface AssistantDecisionPanelProps {
   scenario: GuidedHelpScenario;
+  labelledById: string;
 }
 
-export function AssistantDecisionPanel({ scenario }: AssistantDecisionPanelProps) {
+export function AssistantDecisionPanel({ labelledById, scenario }: AssistantDecisionPanelProps) {
   const response = scenario.response;
 
   return (
     <div
       id="guided-help-response"
       role="tabpanel"
+      aria-labelledby={labelledById}
       aria-live="polite"
       className="rounded-[1.5rem] border border-border bg-background/80 p-5"
     >

@@ -54,6 +54,9 @@ describe("Guided voter help page", () => {
         name: /pick user context and inspect the assistant decision/i,
       }),
     ).toBeInTheDocument();
+    expect(screen.getByRole("region", { name: /first-time voter path/i })).toHaveTextContent(
+      /prepare for polling day/i,
+    );
 
     const scenarioTabs = screen.getByRole("tablist", {
       name: /guided voter help scenarios/i,

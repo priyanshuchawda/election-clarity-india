@@ -16,7 +16,7 @@ describe("ESLint configuration", () => {
 
   it("should enforce no-explicit-any", () => {
     const content = readFileSync(configPath, "utf-8");
-    expect(content).toContain("no-explicit-any");
+    expect(content).toContain('"@typescript-eslint/no-explicit-any": "error"');
   });
 
   it("should enforce no-floating-promises", () => {

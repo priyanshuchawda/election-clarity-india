@@ -1,59 +1,82 @@
 # Firebase Trust Boundaries
 
-## Current decision
+## Current Decision
 
-Election Clarity India now enforces Firebase App Check for public assistant API
-requests. Firebase-authenticated operator flows and Firestore Security Rules are
-still deferred until protected admin capabilities ship.
+Election Clarity India uses Firebase in two separate trust boundaries:
 
-## What is active today
+- **Public assistant boundary:** Firebase App Check can protect public assistant
+  API requests from untrusted clients.
+- **Optional operator boundary:** Firebase Auth ID tokens plus Firestore role
+  documents can protect privileged operator/admin session checks.
+
+Neither boundary is voter identity, voter eligibility proof, booth assignment,
+or political profiling.
+
+## Active Public Boundary
 
 - `/api/assistant` requires `x-firebase-appcheck` when App Check is enabled
-  (`APP_CHECK_REQUIRED=true`, or production default)
-- server-side verification validates signature, issuer, audience, expiry, and
-  optional app-id allowlist
-- the browser can attach App Check tokens using
-  `NEXT_PUBLIC_FIREBASE_APPCHECK_SITE_KEY`
+  (`APP_CHECK_REQUIRED=true`, or production default).
+- Server-side verification validates signature, issuer, audience, expiry, and
+  optional app-id allowlist.
+- The browser can attach App Check tokens using
+  `NEXT_PUBLIC_FIREBASE_APPCHECK_SITE_KEY`.
 
-## What remains deferred
+## Optional Operator Boundary
 
-- an operator/admin console
-- Firebase-backed privileged writes
-- Firestore-managed live state that requires rules-backed production access
+`GET /api/operator/session` is a privileged endpoint that stays disabled unless
+`FIREBASE_AUTH_REQUIRED=true`.
 
-## Triggers for enabling stronger trust boundaries
+When enabled, it requires:
 
-Revisit this decision if any of the following become true:
+- a valid Firebase ID token for `FIREBASE_PROJECT_ID`
+- a matching Firestore document in `OPERATOR_ROLE_COLLECTION`
+- `active=true`
+- `role` equal to `operator` or `admin`
+- the committed [firestore.rules](../firestore.rules) file deployed for the
+  `operator-roles` collection before production use
+- `FIRESTORE_RULES_REQUIRED=true` in production to record that rules deployment
+  is an explicit release prerequisite
 
-- the product adds operator-only or admin-only actions
-- the product stores mutable production state in Firestore
-- the browser starts talking directly to protected Firebase products beyond
-  analytics/bootstrap
-- abuse patterns show that a protected Firebase client verification layer is
-  justified
+The rules allow only signed-in users to `get` their own active role document.
+They deny listing, all client writes, and every other collection. Operator role
+provisioning must happen through an administrative channel outside the public
+web client.
 
-## Required rollout when the trigger happens
+## Deferred Capabilities
 
-If a protected Firebase-backed flow is introduced later:
+The current product still does not include:
 
-1. define the protected flow and its threat model
-2. enable the required env/config surface in `.env.example`
-3. wire Auth/Firestore rules only for the flows that need them
-4. update [docs/security-review.md](./security-review.md) and
-   [docs/production-secrets.md](./production-secrets.md)
-5. add tests proving the protected path is enforced
+- a voter account system
+- client-side Firestore writes
+- Firebase-backed voter records
+- mutable public election data in Firestore
 
-## Current env surface
+## Proxy Identity Boundary
 
-App Check is now part of the active assistant trust boundary:
+`TRUST_PROXY=true` is safe only when every request reaches the Next.js server
+through a trusted ingress such as Cloud Run / Google Front End. Direct Node
+hosting should keep `TRUST_PROXY=false` and use signed edge identity headers
+instead:
+
+- `EDGE_CLIENT_IP_HEADER`
+- `EDGE_CLIENT_IP_SIGNATURE_HEADER`
+- `EDGE_CLIENT_IP_SIGNATURE_SECRET`
+
+Production runtime validation requires either `TRUST_PROXY=true` or the complete
+signed edge identity configuration.
+
+## Current Env Surface
+
+Active public assistant/App Check env vars:
 
 - `FIREBASE_PROJECT_NUMBER`
 - `NEXT_PUBLIC_FIREBASE_APPCHECK_SITE_KEY`
 - `APP_CHECK_REQUIRED`
 - `APP_CHECK_ALLOWED_APP_IDS`
 
-The repo still reserves these variables for future protected-flow rollout:
+Optional operator/Auth/Firestore env vars:
 
 - `FIREBASE_PROJECT_ID`
 - `FIREBASE_AUTH_REQUIRED`
+- `OPERATOR_ROLE_COLLECTION`
 - `FIRESTORE_RULES_REQUIRED`

@@ -22,9 +22,11 @@ describe("runtime environment validation", () => {
     edgeClientIpSignatureSecret: process.env.EDGE_CLIENT_IP_SIGNATURE_SECRET,
     geminiApiKey: process.env.GEMINI_API_KEY,
     geminiGoogleSearchGrounding: process.env.GEMINI_GOOGLE_SEARCH_GROUNDING,
+    geminiModelChain: process.env.GEMINI_MODEL_CHAIN,
     firebaseAuthRequired: process.env.FIREBASE_AUTH_REQUIRED,
     firebaseProjectIdServer: process.env.FIREBASE_PROJECT_ID,
     operatorRoleCollection: process.env.OPERATOR_ROLE_COLLECTION,
+    firestoreRulesRequired: process.env.FIRESTORE_RULES_REQUIRED,
     appCheckRequired: process.env.APP_CHECK_REQUIRED,
     appCheckAllowedAppIds: process.env.APP_CHECK_ALLOWED_APP_IDS,
     firebaseProjectNumber: process.env.FIREBASE_PROJECT_NUMBER,
@@ -55,9 +57,11 @@ describe("runtime environment validation", () => {
     process.env.EDGE_CLIENT_IP_SIGNATURE_SECRET = envSnapshot.edgeClientIpSignatureSecret;
     process.env.GEMINI_API_KEY = envSnapshot.geminiApiKey;
     process.env.GEMINI_GOOGLE_SEARCH_GROUNDING = envSnapshot.geminiGoogleSearchGrounding;
+    process.env.GEMINI_MODEL_CHAIN = envSnapshot.geminiModelChain;
     process.env.FIREBASE_AUTH_REQUIRED = envSnapshot.firebaseAuthRequired;
     process.env.FIREBASE_PROJECT_ID = envSnapshot.firebaseProjectIdServer;
     process.env.OPERATOR_ROLE_COLLECTION = envSnapshot.operatorRoleCollection;
+    process.env.FIRESTORE_RULES_REQUIRED = envSnapshot.firestoreRulesRequired;
     process.env.APP_CHECK_REQUIRED = envSnapshot.appCheckRequired;
     process.env.APP_CHECK_ALLOWED_APP_IDS = envSnapshot.appCheckAllowedAppIds;
     process.env.FIREBASE_PROJECT_NUMBER = envSnapshot.firebaseProjectNumber;
@@ -127,6 +131,21 @@ describe("runtime environment validation", () => {
     expect(() => getRuntimeEnvironment()).toThrow(/GEMINI_GOOGLE_SEARCH_GROUNDING/i);
   });
 
+  it("parses and validates an explicit Gemini model chain", () => {
+    process.env.GEMINI_MODEL_CHAIN = "gemini-3-flash-preview, gemini-3.1-flash-lite-preview";
+
+    expect(getRuntimeEnvironment().geminiModelChain).toEqual([
+      "gemini-3-flash-preview",
+      "gemini-3.1-flash-lite-preview",
+    ]);
+
+    process.env.GEMINI_MODEL_CHAIN = "gemini-3-flash-preview";
+    expect(() => validateRuntimeEnvironment()).toThrow(/GEMINI_MODEL_CHAIN/i);
+
+    process.env.GEMINI_MODEL_CHAIN = "gemini-3-flash-preview,gemini-3-flash-preview";
+    expect(() => validateRuntimeEnvironment()).toThrow(/duplicate model names/i);
+  });
+
   it("rejects invalid operator request policy overrides", () => {
     process.env.OPERATOR_RATE_LIMIT_MAX_REQUESTS = "0";
 
@@ -194,6 +213,21 @@ describe("runtime environment validation", () => {
 
     expect(() => validateRuntimeEnvironment()).toThrow(/FIREBASE_PROJECT_ID/i);
   });
+
+  it("requires an explicit Firestore rules deployment flag for production operator auth", () => {
+    setMinimalProductionEnvironment();
+    process.env.REDIS_REST_URL = "https://example-redis.upstash.io";
+    process.env.REDIS_REST_TOKEN = "token";
+    process.env.FIREBASE_AUTH_REQUIRED = "true";
+    process.env.FIREBASE_PROJECT_ID = "project-id";
+    process.env.FIRESTORE_RULES_REQUIRED = "false";
+
+    expect(() => validateRuntimeEnvironment()).toThrow(/FIRESTORE_RULES_REQUIRED/i);
+
+    process.env.FIRESTORE_RULES_REQUIRED = "true";
+    expect(validateRuntimeEnvironment().operatorAuth.firestoreRulesRequired).toBe(true);
+  });
+
   it("rejects production app-check-required mode without site key", () => {
     process.env.NEXT_PUBLIC_APP_ENV = "production";
     process.env.TRUST_PROXY = "true";
@@ -280,6 +314,7 @@ describe("runtime environment validation", () => {
     process.env.FIREBASE_AUTH_REQUIRED = "true";
     process.env.FIREBASE_PROJECT_ID = "project-id";
     process.env.OPERATOR_ROLE_COLLECTION = "operator-roles";
+    process.env.FIRESTORE_RULES_REQUIRED = "true";
     process.env.FIREBASE_PROJECT_NUMBER = "1234567890";
     process.env.NEXT_PUBLIC_FIREBASE_APPCHECK_SITE_KEY = "site-key";
     process.env.NEXT_PUBLIC_FIREBASE_API_KEY = "firebase-key";
