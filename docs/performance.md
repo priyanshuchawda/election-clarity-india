@@ -48,6 +48,34 @@ Current review budgets:
 - any intentional budget breach should be recorded in [docs/qa-report.md](./qa-report.md)
   with the new measurements and rationale
 
+## Dynamic Rendering And Nonce CSP
+
+The app shell intentionally remains request-bound through `connection()` in
+`apps/web/app/layout.tsx`.
+
+Why:
+
+- production pages use request nonces generated in `apps/web/proxy.ts`
+- the CSP uses `script-src 'nonce-...' 'strict-dynamic'` and removes production
+  `unsafe-inline`
+- Next.js page scripts need the same request nonce to hydrate safely under that
+  policy
+
+Measured build impact:
+
+- `pnpm build` currently reports app pages as dynamic (`ƒ`) under nonce CSP
+- `robots.txt` and `sitemap.xml` remain static
+
+Accepted tradeoff:
+
+- preserving strict production CSP is more important than forcing static output
+  for this assistant workflow
+- the current app is small, source-backed, and mostly deterministic; dynamic
+  rendering is acceptable until a hash-based or otherwise proven
+  static-compatible CSP strategy is implemented
+- do not remove `connection()` unless `pnpm build`, `pnpm test:e2e`, and the
+  production CSP tests prove hydration still works without weakening CSP
+
 ## How to use this lane
 
 Use this document for two different questions:

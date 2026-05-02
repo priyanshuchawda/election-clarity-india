@@ -32,6 +32,16 @@ describe("performance docs", () => {
     expect(performanceDoc).toMatch(/does\s+not retry indefinitely/);
   });
 
+  it("documents the dynamic rendering tradeoff from strict nonce CSP", () => {
+    expect(performanceDoc).toContain("Dynamic Rendering And Nonce CSP");
+    expect(performanceDoc).toContain("apps/web/app/layout.tsx");
+    expect(performanceDoc).toContain("apps/web/proxy.ts");
+    expect(performanceDoc).toContain("script-src 'nonce-...' 'strict-dynamic'");
+    expect(performanceDoc).toContain("app pages as dynamic (`ƒ`) under nonce CSP");
+    expect(performanceDoc).toContain("robots.txt` and `sitemap.xml` remain static");
+    expect(performanceDoc).toContain("do not remove `connection()`");
+  });
+
   it("marks scalability assumptions and unverified live performance claims", () => {
     expect(performanceDoc).toContain("Scalability Assumptions");
     expect(performanceDoc).toContain("In-memory caches are process-local");

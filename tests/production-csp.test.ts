@@ -55,6 +55,14 @@ describe("production content security policy", () => {
     );
   });
 
+  it("documents why nonce CSP keeps page rendering request-bound", () => {
+    const performanceDoc = readFileSync(resolve(__dirname, "../docs/performance.md"), "utf-8");
+
+    expect(performanceDoc).toContain("Dynamic Rendering And Nonce CSP");
+    expect(performanceDoc).toContain("production pages use request nonces");
+    expect(performanceDoc).toContain("do not remove `connection()`");
+  });
+
   it("keeps the Next proxy entrypoint limited to convention exports", () => {
     const proxySource = readFileSync(resolve(__dirname, "../apps/web/proxy.ts"), "utf-8");
 
