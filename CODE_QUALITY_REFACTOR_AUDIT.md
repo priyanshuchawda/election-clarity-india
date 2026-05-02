@@ -169,3 +169,57 @@ No critical blocker was found during the initial audit. `pnpm lint` and `pnpm ty
    - Change needed: extract policy and provider client helpers.
    - Expected quality impact: clearer Google Services integration boundary.
    - Test required: Places grounding tests.
+
+## Final Refactor Update
+
+Final overall quality score: **91 / 100**
+
+Final main/core production code quality score: **91 / 100**  
+Final test code quality score: **88 / 100**  
+Final config/docs quality score: **92 / 100**
+
+Issues created:
+
+- #400 `refactor: move assistant eval fixtures out of production app code`
+- #401 `refactor: split official timeline records from resolver logic`
+- #402 `refactor: extract simulator session panel subcomponents`
+- #403 `refactor: unify assistant response schema and parser contracts`
+- #404 `refactor: split runtime env parsing from production validation`
+- #405 `refactor: split operator auth token and role lookup internals`
+- #406 `security: validate Redis rate-limit responses explicitly`
+- #407 `refactor: split Google Places grounding policy from provider lookup`
+
+Issues completed:
+
+- #400 moved eval-only fixtures from `apps/web/lib/ai/evals.ts` to `evals/fixtures/assistant-eval-cases.ts`.
+- #401 split `apps/web/lib/election/timeline-records.ts` into resolver logic plus `apps/web/lib/election/timeline-record-seeds.ts`.
+- #402 split `apps/web/components/simulator/simulator-session-panel.tsx` into a top-level coordinator and focused session panel sections.
+
+Files refactored:
+
+- `evals/fixtures/assistant-eval-cases.ts`
+- `evals/assistant-evals.test.ts`
+- `tests/source-grounding-doc.test.ts`
+- `docs/SOURCE_GROUNDING.md`
+- `apps/web/lib/election/timeline-records.ts`
+- `apps/web/lib/election/timeline-record-seeds.ts`
+- `apps/web/components/simulator/simulator-session-panel.tsx`
+- `apps/web/components/simulator/simulator-session-panel-sections.tsx`
+
+Tests added or updated:
+
+- Updated eval imports in `evals/assistant-evals.test.ts`.
+- Updated source-grounding doc path assertions in `tests/source-grounding-doc.test.ts`.
+- Existing timeline and simulator behavior tests were retained and used as regression coverage.
+
+Remaining P2 work:
+
+- #403 unify assistant response schema and parser contracts.
+- #404 split runtime env parsing from production validation.
+- #405 split operator auth token and role lookup internals.
+- #406 validate Redis rate-limit responses explicitly.
+- #407 split Google Places grounding policy from provider lookup.
+
+Final risk assessment:
+
+No critical risk remains from the initial P1 audit scope. The remaining risks are medium-priority maintainability hardening items in security, config, parser, and Google Places modules. They are worth doing before a longer production lifecycle, but they do not block the current submission after the completed P1 boundary and maintainability fixes.
