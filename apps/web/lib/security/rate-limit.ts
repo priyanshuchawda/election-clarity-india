@@ -19,6 +19,11 @@ type RateLimitState = {
 
 type RateLimitHeaders = Record<string, string>;
 
+type RedisRateLimitEvalResult = {
+  count: number;
+  ttlMs: number;
+};
+
 export interface RateLimitHealthEvent {
   type: "rate_limit_health";
   bucket: RateLimitBucket;
@@ -150,6 +155,37 @@ function consumeMemoryBucket({
   return state;
 }
 
+function parseRedisNumericValue(value: unknown, fieldName: string) {
+  const parsedValue = typeof value === "number" || typeof value === "string" ? Number(value) : NaN;
+
+  if (!Number.isFinite(parsedValue)) {
+    throw new Error(`Redis rate limiter returned an invalid ${fieldName} value.`);
+  }
+
+  return parsedValue;
+}
+
+function parseRedisRateLimitEvalResult(
+  evalResult: unknown,
+  windowMs: number,
+): RedisRateLimitEvalResult {
+  if (!Array.isArray(evalResult) || evalResult.length < 2) {
+    throw new Error("Redis rate limiter returned an invalid EVAL payload.");
+  }
+
+  const count = parseRedisNumericValue(evalResult[REDIS_EVAL_RESULT_COUNTER_INDEX], "counter");
+  const ttl = parseRedisNumericValue(evalResult[REDIS_EVAL_RESULT_TTL_INDEX], "ttl");
+
+  if (count <= 0) {
+    throw new Error("Redis rate limiter returned an invalid counter value.");
+  }
+
+  return {
+    count,
+    ttlMs: ttl > 0 ? ttl : windowMs,
+  };
+}
+
 async function runRedisCommand(command: string[]) {
   const {
     rateLimit: { redisRestToken, redisRestUrl },
@@ -177,7 +213,7 @@ async function runRedisCommand(command: string[]) {
   }
 
   const payload = (await response.json()) as {
-    result?: number | string | null;
+    result?: unknown;
   };
 
   return payload.result;
@@ -202,15 +238,7 @@ async function consumeRedisBucket({
     key,
     String(windowMs),
   ]);
-  const evalArray = evalResult as unknown as [number | null | undefined, number | null | undefined];
-  const count = Number(evalArray?.[REDIS_EVAL_RESULT_COUNTER_INDEX] ?? 0);
-  const ttl = Number(evalArray?.[REDIS_EVAL_RESULT_TTL_INDEX] ?? -1);
-
-  if (!Number.isFinite(count) || count <= 0) {
-    throw new Error("Redis rate limiter returned an invalid counter value.");
-  }
-
-  const ttlMs = Number.isFinite(ttl) && ttl > 0 ? ttl : windowMs;
+  const { count, ttlMs } = parseRedisRateLimitEvalResult(evalResult, windowMs);
   const resetAt = now + ttlMs;
 
   return createRateLimitState({

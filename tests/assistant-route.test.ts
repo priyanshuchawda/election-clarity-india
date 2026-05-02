@@ -405,6 +405,40 @@ describe("assistant route", () => {
     }
   });
 
+  it("falls back to memory limiting when optional redis returns an invalid payload", async () => {
+    process.env.REDIS_RATE_LIMIT_REQUIRED = "false";
+    process.env.REDIS_REST_URL = "https://example-redis.upstash.io";
+    process.env.REDIS_REST_TOKEN = "example-token";
+    resetValidatedRuntimeEnvironmentForTests();
+
+    const originalFetch = global.fetch;
+    global.fetch = (async () =>
+      new Response(JSON.stringify({ result: { count: 1, ttl: 60000 } }), {
+        status: 200,
+      })) as typeof fetch;
+
+    try {
+      const response = await POST(
+        new Request("http://localhost/api/assistant", {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+          },
+          body: JSON.stringify({
+            question: "Explain VVPAT in simple words.",
+          }),
+        }),
+      );
+
+      expect(response.status).toBe(200);
+      expect(response.headers.get("ratelimit-limit")).toBeTruthy();
+      const payload = await response.json();
+      expect(payload.mode).toBe("myth_check");
+    } finally {
+      global.fetch = originalFetch;
+    }
+  });
+
   it("uses memory rate limiting in production only when redis is explicitly waived", async () => {
     setMinimalProductionEnvironment();
     process.env.REDIS_RATE_LIMIT_REQUIRED = "false";
