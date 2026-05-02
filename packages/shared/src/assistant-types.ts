@@ -6,25 +6,21 @@ export const assistantModes = [
   "myth_check",
   "refusal",
 ] as const;
-export type AssistantMode =
-  | "guide"
-  | "timeline"
-  | "scenario"
-  | "candidate_record"
-  | "myth_check"
-  | "refusal";
+export type AssistantMode = (typeof assistantModes)[number];
 
 export interface AssistantCitation {
   label: string;
   url: string;
 }
 
-export type AssistantSourceConfidenceStatus =
-  | "fresh"
-  | "stale"
-  | "unavailable"
-  | "generic"
-  | "jurisdiction_mismatch";
+export const assistantSourceConfidenceStatuses = [
+  "fresh",
+  "stale",
+  "unavailable",
+  "generic",
+  "jurisdiction_mismatch",
+] as const;
+export type AssistantSourceConfidenceStatus = (typeof assistantSourceConfidenceStatuses)[number];
 
 export interface AssistantSourceConfidence {
   status: AssistantSourceConfidenceStatus;
@@ -34,23 +30,28 @@ export interface AssistantSourceConfidence {
   citationUrls: string[];
 }
 
-export type AssistantRuntimeSource = "refusal" | "template" | "primary" | "fallback";
+export const assistantRuntimeSources = ["refusal", "template", "primary", "fallback"] as const;
+export type AssistantRuntimeSource = (typeof assistantRuntimeSources)[number];
 
-export type AssistantRuntimeFailureReason =
-  | "missing_api_key"
-  | "capacity"
-  | "quota"
-  | "retryable"
-  | "invalid_config"
-  | "terminal"
-  | "unknown";
+export const assistantRuntimeFailureReasons = [
+  "missing_api_key",
+  "capacity",
+  "quota",
+  "retryable",
+  "invalid_config",
+  "terminal",
+  "unknown",
+] as const;
+export type AssistantRuntimeFailureReason = (typeof assistantRuntimeFailureReasons)[number];
+
+export const assistantRuntimeGroundingSources = ["google_search_grounding"] as const;
 
 export interface AssistantRuntimeMetadata {
   source: AssistantRuntimeSource;
   attemptedModels: string[];
   model?: string;
   failureReason?: AssistantRuntimeFailureReason;
-  groundingSources?: Array<"google_search_grounding">;
+  groundingSources?: Array<(typeof assistantRuntimeGroundingSources)[number]>;
   usage?: {
     inputTokens: number;
     outputTokens: number;
@@ -58,12 +59,16 @@ export interface AssistantRuntimeMetadata {
   };
 }
 
-export type AssistantGroundingStatus =
-  | "not_allowed"
-  | "applied"
-  | "invalid_input"
-  | "unavailable"
-  | "not_configured";
+export const assistantGroundingStatuses = [
+  "not_allowed",
+  "applied",
+  "invalid_input",
+  "unavailable",
+  "not_configured",
+] as const;
+export type AssistantGroundingStatus = (typeof assistantGroundingStatuses)[number];
+
+export const assistantGroundingProvider = "google_places" as const;
 
 export interface AssistantGroundedPlace {
   placeId?: string;
@@ -81,7 +86,7 @@ export interface AssistantGroundingOfficialSource {
 }
 
 export interface AssistantGroundingMetadata {
-  provider: "google_places";
+  provider: typeof assistantGroundingProvider;
   required: boolean;
   status: AssistantGroundingStatus;
   officialSource?: AssistantGroundingOfficialSource;

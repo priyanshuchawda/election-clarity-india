@@ -11,31 +11,26 @@ import type {
   AssistantSourceConfidence,
   AssistantSourceConfidenceStatus,
 } from "./assistant-types";
-import { assistantModes } from "./assistant-types";
+import {
+  assistantGroundingProvider,
+  assistantGroundingStatuses,
+  assistantModes,
+  assistantRuntimeFailureReasons,
+  assistantRuntimeGroundingSources,
+  assistantRuntimeSources,
+  assistantSourceConfidenceStatuses,
+} from "./assistant-types";
 
 const modeSet = new Set<AssistantMode>(assistantModes);
-const groundingStatusSet = new Set<AssistantGroundingStatus>([
-  "not_allowed",
-  "applied",
-  "invalid_input",
-  "unavailable",
-  "not_configured",
-]);
-const runtimeSourceSet = new Set<AssistantRuntimeSource>([
-  "refusal",
-  "template",
-  "primary",
-  "fallback",
-]);
-const runtimeFailureReasonSet = new Set<AssistantRuntimeFailureReason>([
-  "missing_api_key",
-  "capacity",
-  "quota",
-  "retryable",
-  "invalid_config",
-  "terminal",
-  "unknown",
-]);
+const groundingStatusSet = new Set<AssistantGroundingStatus>(assistantGroundingStatuses);
+const runtimeSourceSet = new Set<AssistantRuntimeSource>(assistantRuntimeSources);
+const runtimeFailureReasonSet = new Set<AssistantRuntimeFailureReason>(
+  assistantRuntimeFailureReasons,
+);
+const runtimeGroundingSourceSet = new Set<string>(assistantRuntimeGroundingSources);
+const sourceConfidenceStatusSet = new Set<AssistantSourceConfidenceStatus>(
+  assistantSourceConfidenceStatuses,
+);
 
 function isStringArray(value: unknown): value is string[] {
   return Array.isArray(value) && value.every((item) => typeof item === "string");
@@ -217,7 +212,7 @@ function validateAssistantResponseRuntime(runtime: unknown) {
   if (
     groundingSources !== undefined &&
     (!Array.isArray(groundingSources) ||
-      groundingSources.some((source) => source !== "google_search_grounding"))
+      groundingSources.some((source) => !runtimeGroundingSourceSet.has(source as string)))
   ) {
     assertRuntimeMetadataError();
   }
@@ -238,7 +233,11 @@ function validateAssistantResponseGrounding(grounding: unknown) {
   const place = Reflect.get(grounding, "place");
   const officialSource = Reflect.get(grounding, "officialSource");
 
-  if (provider !== "google_places" || typeof required !== "boolean" || typeof status !== "string") {
+  if (
+    provider !== assistantGroundingProvider ||
+    typeof required !== "boolean" ||
+    typeof status !== "string"
+  ) {
     throw new Error("Assistant response grounding metadata is invalid.");
   }
 
@@ -259,7 +258,7 @@ function parseAssistantGroundingMetadata(
   }
 
   return {
-    provider: "google_places",
+    provider: assistantGroundingProvider,
     required: Reflect.get(groundingObject, "required") as boolean,
     status: Reflect.get(groundingObject, "status") as AssistantGroundingStatus,
     officialSource: parseAssistantGroundingOfficialSource(
@@ -288,17 +287,10 @@ function validateAssistantSourceConfidence(sourceConfidence: unknown) {
   const status = Reflect.get(sourceConfidence, "status");
   const checkedAt = Reflect.get(sourceConfidence, "checkedAt");
   const citationUrls = Reflect.get(sourceConfidence, "citationUrls");
-  const validStatuses = new Set<AssistantSourceConfidenceStatus>([
-    "fresh",
-    "stale",
-    "unavailable",
-    "generic",
-    "jurisdiction_mismatch",
-  ]);
 
   if (
     typeof status !== "string" ||
-    !validStatuses.has(status as AssistantSourceConfidenceStatus) ||
+    !sourceConfidenceStatusSet.has(status as AssistantSourceConfidenceStatus) ||
     typeof Reflect.get(sourceConfidence, "label") !== "string" ||
     typeof Reflect.get(sourceConfidence, "detail") !== "string" ||
     (checkedAt !== undefined && typeof checkedAt !== "string") ||
