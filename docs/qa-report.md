@@ -14,7 +14,7 @@ Latest local verification recorded on `2026-05-02`:
 | -------------------- | ------ | --------------------------------------------------------------------------------------------------------------------------------------- |
 | `pnpm lint`          | Pass   | ESLint and import-boundary checks completed.                                                                                            |
 | `pnpm typecheck`     | Pass   | App and workspace package TypeScript checks completed.                                                                                  |
-| `pnpm test`          | Pass   | `123` test files, `730` tests passed, `1` skipped.                                                                                      |
+| `pnpm test`          | Pass   | `123` test files, `732` tests passed, `1` skipped.                                                                                      |
 | `pnpm test:evals`    | Pass   | `39` assistant eval tests passed.                                                                                                       |
 | `pnpm test:behavior` | Pass   | `4` assistant behavior tests passed.                                                                                                    |
 | `pnpm test:perf`     | Pass   | `3` performance tests passed.                                                                                                           |
@@ -26,10 +26,10 @@ Latest local verification recorded on `2026-05-02`:
 
 Latest measured totals from `pnpm coverage`:
 
-- statements: `93.60%` (`1404/1500`)
-- branches: `86.81%` (`1014/1168`)
+- statements: `93.61%` (`1407/1503`)
+- branches: `86.87%` (`1019/1173`)
 - functions: `97.92%` (`424/433`)
-- lines: `93.58%` (`1357/1450`)
+- lines: `93.59%` (`1360/1453`)
 
 These measured results exceed the current enforced minimums of `80/80/80/80`.
 

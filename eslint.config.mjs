@@ -21,7 +21,7 @@ const eslintConfig = defineConfig([
     },
     rules: {
       // Prevent untyped escape hatches
-      "@typescript-eslint/no-explicit-any": "warn",
+      "@typescript-eslint/no-explicit-any": "error",
 
       // Catch unhandled promise rejections
       "@typescript-eslint/no-floating-promises": "error",

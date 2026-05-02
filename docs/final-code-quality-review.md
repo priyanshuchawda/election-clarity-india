@@ -27,7 +27,7 @@ dynamic-rendering tradeoff, and a small amount of TypeScript strictness cleanup.
 - Guided Help UI is composed from small components and is covered by unit and
   E2E tests.
 - Coverage is high enough to support careful refactors:
-  `93.60%` statements, `86.81%` branches, `97.92%` functions, and `93.58%`
+  `93.61%` statements, `86.87%` branches, `97.92%` functions, and `93.59%`
   lines in the latest recorded run.
 
 ## Watchpoints

@@ -319,7 +319,11 @@ function parseAssistantSourceConfidence(
 }
 
 function parseAssistantRuntimeMetadata(runtime: unknown): AssistantResponse["runtime"] {
-  const runtimeObject = runtime as object;
+  const runtimeObject = asObjectRecord(runtime);
+  if (!runtimeObject) {
+    assertRuntimeMetadataError();
+  }
+
   const usageRaw = Reflect.get(runtimeObject, "usage");
 
   return {
@@ -343,21 +347,22 @@ function parseAssistantRuntimeMetadata(runtime: unknown): AssistantResponse["run
 }
 
 export function parseAssistantResponse(value: unknown): AssistantResponse {
-  if (!value || typeof value !== "object") {
+  const responseObject = asObjectRecord(value);
+  if (!responseObject) {
     throw new Error("Assistant response must be an object.");
   }
 
-  const mode = Reflect.get(value, "mode");
-  const title = Reflect.get(value, "title");
-  const summary = Reflect.get(value, "summary");
-  const steps = Reflect.get(value, "steps");
-  const citations = Reflect.get(value, "citations");
-  const lastUpdated = Reflect.get(value, "lastUpdated");
-  const safetyNotice = Reflect.get(value, "safetyNotice");
-  const sourceConfidence = Reflect.get(value, "sourceConfidence");
-  const usedLiveModel = Reflect.get(value, "usedLiveModel");
-  const runtime = Reflect.get(value, "runtime");
-  const grounding = Reflect.get(value, "grounding");
+  const mode = Reflect.get(responseObject, "mode");
+  const title = Reflect.get(responseObject, "title");
+  const summary = Reflect.get(responseObject, "summary");
+  const steps = Reflect.get(responseObject, "steps");
+  const citations = Reflect.get(responseObject, "citations");
+  const lastUpdated = Reflect.get(responseObject, "lastUpdated");
+  const safetyNotice = Reflect.get(responseObject, "safetyNotice");
+  const sourceConfidence = Reflect.get(responseObject, "sourceConfidence");
+  const usedLiveModel = Reflect.get(responseObject, "usedLiveModel");
+  const runtime = Reflect.get(responseObject, "runtime");
+  const grounding = Reflect.get(responseObject, "grounding");
 
   validateAssistantResponseMode(mode);
   validateAssistantResponseText(title, summary);
@@ -394,16 +399,18 @@ export function parseAssistantResponse(value: unknown): AssistantResponse {
 }
 
 export function parseAssistantModelResponse(value: unknown): AssistantModelResponse {
-  if (!value || typeof value !== "object")
+  const responseObject = asObjectRecord(value);
+  if (!responseObject) {
     throw new Error("Assistant model response must be an object.");
+  }
 
-  const mode = Reflect.get(value, "mode");
-  const title = Reflect.get(value, "title");
-  const summary = Reflect.get(value, "summary");
-  const steps = Reflect.get(value, "steps");
-  const citations = Reflect.get(value, "citations");
-  const lastUpdated = Reflect.get(value, "lastUpdated");
-  const safetyNotice = Reflect.get(value, "safetyNotice");
+  const mode = Reflect.get(responseObject, "mode");
+  const title = Reflect.get(responseObject, "title");
+  const summary = Reflect.get(responseObject, "summary");
+  const steps = Reflect.get(responseObject, "steps");
+  const citations = Reflect.get(responseObject, "citations");
+  const lastUpdated = Reflect.get(responseObject, "lastUpdated");
+  const safetyNotice = Reflect.get(responseObject, "safetyNotice");
 
   validateAssistantResponseMode(mode);
   validateAssistantResponseText(title, summary);
@@ -418,10 +425,7 @@ export function parseAssistantModelResponse(value: unknown): AssistantModelRespo
     title: title as string,
     summary: summary as string,
     steps: steps as string[],
-    citations: (citations as unknown[]).map((citation) => ({
-      label: Reflect.get(citation as object, "label") as string,
-      url: Reflect.get(citation as object, "url") as string,
-    })),
+    citations: parseAssistantCitations(citations),
     lastUpdated: lastUpdated as string,
     safetyNotice: safetyNotice as string,
   };

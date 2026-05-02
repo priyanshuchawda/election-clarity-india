@@ -12,10 +12,10 @@ pnpm coverage
 
 Latest recorded local `pnpm coverage` run on `2026-05-02`:
 
-- statements: `93.60%` (`1404/1500`)
-- branches: `86.81%` (`1014/1168`)
+- statements: `93.61%` (`1407/1503`)
+- branches: `86.87%` (`1019/1173`)
 - functions: `97.92%` (`424/433`)
-- lines: `93.58%` (`1357/1450`)
+- lines: `93.59%` (`1360/1453`)
 
 These measured totals should be updated when the coverage lane is rerun as part
 of a meaningful verification pass.
