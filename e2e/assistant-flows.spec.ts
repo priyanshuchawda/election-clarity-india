@@ -8,6 +8,15 @@ async function gotoFreshSimulator(page: Page) {
   await page.goto("/simulator");
 }
 
+async function submitSimulatorQuestion(page: Page, question: string) {
+  const questionBox = page.getByRole("textbox", { name: "Question" });
+
+  await expect(questionBox).toBeVisible();
+  await questionBox.fill(question);
+  await expect(questionBox).toHaveValue(question);
+  await page.getByRole("button", { name: /generate response/i }).click();
+}
+
 test("home navigation reaches guide and candidate explorer flows", async ({ page }) => {
   await page.goto("/");
 
@@ -70,9 +79,7 @@ test("simulator returns a candidate-record response from the sample question", a
 
 test("simulator returns a myth-check response for a manual VVPAT question", async ({ page }) => {
   await gotoFreshSimulator(page);
-
-  await page.getByRole("textbox", { name: "Question" }).fill("Explain VVPAT in simple words.");
-  await page.getByRole("button", { name: /generate response/i }).click();
+  await submitSimulatorQuestion(page, "Explain VVPAT in simple words.");
 
   await expect(
     page.getByRole("heading", {
@@ -129,8 +136,7 @@ test("simulator exposes applied grounding status and navigation attribution", as
   });
 
   await gotoFreshSimulator(page);
-  await page.getByRole("textbox", { name: "Question" }).fill("How do I reach the ECI office?");
-  await page.getByRole("button", { name: /generate response/i }).click();
+  await submitSimulatorQuestion(page, "How do I reach the ECI office?");
 
   const grounding = page.getByLabel("Grounding status");
 
@@ -178,8 +184,7 @@ test("simulator exposes degraded grounding status", async ({ page }) => {
   });
 
   await gotoFreshSimulator(page);
-  await page.getByRole("textbox", { name: "Question" }).fill("Where is my polling station?");
-  await page.getByRole("button", { name: /generate response/i }).click();
+  await submitSimulatorQuestion(page, "Where is my polling station?");
 
   const grounding = page.getByLabel("Grounding status");
 

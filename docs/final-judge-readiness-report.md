@@ -6,6 +6,8 @@ _Canonical report for current judging evidence. Last updated: 2026-05-02._
 
 - Current implementation branch for the hardening pass:
   `codex/judge-readiness-hardening`.
+- Final local verification for this pass completed on `2026-05-02` with all
+  required lanes passing.
 - Current QA source of truth: [docs/qa-report.md](./qa-report.md).
 - Current Google Services proof:
   [docs/GOOGLE_SERVICES.md](./GOOGLE_SERVICES.md) and
@@ -44,7 +46,8 @@ linear first-time voter explanation.
 - **Testing:** unit, route, component, assistant eval, behavior, performance, E2E,
   accessibility, and evidence-doc tests are all present.
 - **Accessibility:** the Playwright suite covers axe smoke checks, keyboard skip
-  links, reduced motion, status/error announcements, and mobile overflow.
+  links, reduced motion, status/error announcements, mobile overflow, and the
+  guided first-time voter path.
 - **Maintainability:** assistant decisions, Google service adapters, public route
   handling, and guided-help UI are split into focused modules.
 
@@ -66,18 +69,18 @@ Latest local verification recorded on `2026-05-02`:
 
 ## Current Score Estimate
 
-| Area                    |  Score | Rationale                                                                                                                                                        |
-| ----------------------- | -----: | ---------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Code Quality            | 92/100 | Strong modular route, assistant, and Google-service boundaries; remaining dense areas should be changed only with targeted tests.                                |
-| Security                | 90/100 | Strong API wrapper, App Check, CSP, rate limits, redaction, and audit posture; Firestore/operator and proxy trust assumptions need explicit deployment evidence. |
-| Efficiency              | 86/100 | Good fallbacks and caching; current nonce CSP intentionally makes app pages dynamic, and semantic embedding cache is process-local.                              |
-| Testing                 | 93/100 | Broad automated coverage across unit, integration, eval, behavior, performance, E2E, accessibility, and evidence docs. Live provider smoke remains opt-in.       |
-| Accessibility           | 90/100 | Automated checks are meaningful and user flows are keyboard/mobile aware; manual screen-reader evidence is still limited.                                        |
-| Google Services         | 91/100 | Integrations are real and judge-visible, with fallback docs; live-provider proof depends on configured production secrets.                                       |
-| Assistant Intelligence  | 91/100 | Context routing, safety, citations, source confidence, and Gemini fallback are strong; multilingual routing can still be deeper.                                 |
-| Real-World Usability    | 90/100 | Guided help, journey, timeline, candidate, and simulator flows are practical; loaded official data is not a live all-India database.                             |
-| Documentation           | 92/100 | Evidence is file-linked and conservative after this refresh; older historical reports must not be treated as current truth.                                      |
-| Overall Judge Readiness | 91/100 | Ready for serious judging after remaining hardening phases verify model policy, Firebase boundaries, and CSP tradeoffs.                                          |
+| Area                    |  Score | Rationale                                                                                                                                                       |
+| ----------------------- | -----: | --------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Code Quality            | 93/100 | Strong modular route, assistant, and Google-service boundaries; remaining dense areas should be changed only with targeted tests.                               |
+| Security                | 92/100 | Strong API wrapper, App Check, CSP, rate limits, redaction, audit posture, Firestore rules, and documented proxy trust assumptions.                             |
+| Efficiency              | 88/100 | Good fallbacks and caching; current nonce CSP intentionally makes app pages dynamic, and semantic embedding cache is process-local.                             |
+| Testing                 | 93/100 | Broad automated coverage across unit, integration, eval, behavior, performance, E2E, accessibility, and evidence docs. Live provider smoke remains opt-in.      |
+| Accessibility           | 91/100 | Automated checks are meaningful and user flows are keyboard/mobile aware; manual screen-reader evidence is still limited.                                       |
+| Google Services         | 92/100 | Integrations are real and judge-visible, with configurable Gemini model policy and fallback docs; live-provider proof depends on configured production secrets. |
+| Assistant Intelligence  | 93/100 | Context routing, safety, citations, source confidence, multilingual routing, and configurable Gemini fallback are strong.                                       |
+| Real-World Usability    | 91/100 | Guided help, journey, timeline, candidate, and simulator flows are practical; loaded official data is not a live all-India database.                            |
+| Documentation           | 92/100 | Evidence is file-linked and conservative after this refresh; older historical reports must not be treated as current truth.                                     |
+| Overall Judge Readiness | 93/100 | Ready for serious judging with the full local verification suite passing; remaining work is live smoke evidence and larger data coverage.                       |
 
 ## Known Limitations
 

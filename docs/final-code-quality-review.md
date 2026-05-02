@@ -9,11 +9,12 @@ the current verification numbers are in [docs/qa-report.md](./qa-report.md)._
 
 **Code Quality: 92/100**
 
-The codebase is strong enough for serious competition judging, but it is not
-done at an enterprise bar until the remaining hardening phases land. The most
-important current gaps are explicit Firestore/proxy trust documentation,
-stronger live-Gemini provider-path tests, a documented or reduced nonce-CSP
-dynamic-rendering tradeoff, and a small amount of TypeScript strictness cleanup.
+The codebase is strong enough for serious competition judging. The hardening
+pass landed explicit Firestore/proxy trust documentation, direct Gemini
+provider-path tests, configurable Gemini model policy, a documented nonce-CSP
+dynamic-rendering tradeoff, and tighter TypeScript lint boundaries. Remaining
+enterprise work is mostly operational proof: live smoke evidence with real
+secrets, larger official-data coverage, and manual assistive-technology testing.
 
 ## Verified Strengths
 
@@ -32,17 +33,17 @@ dynamic-rendering tradeoff, and a small amount of TypeScript strictness cleanup.
 
 ## Watchpoints
 
-| Area                                               | Current Quality | Recommendation                                                                          |
-| -------------------------------------------------- | --------------- | --------------------------------------------------------------------------------------- |
-| `apps/web/app/api/**`                              | Good            | Keep routes thin and wrapper-backed.                                                    |
-| `apps/web/lib/api/**`                              | Excellent       | Leave central public-route wrapper in place.                                            |
-| `apps/web/lib/assistant/routing/**`                | Good            | Add multilingual coverage carefully without creating an unreviewable keyword dump.      |
-| `packages/assistant-runtime/src/gemini/**`         | Good            | Add direct provider-path tests and configurable model policy.                           |
-| `apps/web/lib/google-services/**`                  | Good            | Keep provider clients server-only and continue testing fallback/error paths.            |
-| `apps/web/lib/security/**`                         | Good            | Clarify operator-role and proxy trust assumptions before claiming enterprise readiness. |
-| `packages/shared/src/assistant-response-parser.ts` | Needs Work      | Dense parser; refactor only with schema and compatibility tests.                        |
-| `packages/shared/src/assistant-contracts.ts`       | Needs Work      | Stable public contract surface; split only when churn makes review harder.              |
-| `docs/**` and `evidence/**`                        | Good            | Keep one canonical current report and mark older reports as historical.                 |
+| Area                                               | Current Quality | Recommendation                                                                           |
+| -------------------------------------------------- | --------------- | ---------------------------------------------------------------------------------------- |
+| `apps/web/app/api/**`                              | Good            | Keep routes thin and wrapper-backed.                                                     |
+| `apps/web/lib/api/**`                              | Excellent       | Leave central public-route wrapper in place.                                             |
+| `apps/web/lib/assistant/routing/**`                | Good            | Keep multilingual coverage organized; avoid turning routing into a raw keyword dump.     |
+| `packages/assistant-runtime/src/gemini/**`         | Good            | Keep provider-path tests close to fallback, redaction, and model-policy behavior.        |
+| `apps/web/lib/google-services/**`                  | Good            | Keep provider clients server-only and continue testing fallback/error paths.             |
+| `apps/web/lib/security/**`                         | Good            | Preserve explicit Firestore/operator and proxy trust docs when deployment shape changes. |
+| `packages/shared/src/assistant-response-parser.ts` | Good            | Parser is cleaner but still contract-sensitive; refactor only with compatibility tests.  |
+| `packages/shared/src/assistant-contracts.ts`       | Needs Work      | Stable public contract surface; split only when churn makes review harder.               |
+| `docs/**` and `evidence/**`                        | Good            | Keep one canonical current report and mark older reports as historical.                  |
 
 ## Current Verification
 

@@ -50,6 +50,13 @@ The latest full `pnpm test:e2e` run passed all `26` tests. That lane covers:
 - guided assistant navigation and semantic fallback flows
 - mobile overflow checks
 
+During the final verification pass, an initial full E2E run exposed a simulator
+test race where a controlled textbox was submitted before Playwright had
+observed the filled value. The test helper in
+[e2e/assistant-flows.spec.ts](../e2e/assistant-flows.spec.ts) now waits for the
+question value before submitting, and the targeted assistant-flow suite plus the
+full E2E suite passed afterward.
+
 ## Release Gate Inventory
 
 Current release gate commands:
