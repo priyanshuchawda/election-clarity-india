@@ -14,8 +14,8 @@ Latest local verification recorded on `2026-05-02`:
 | -------------------- | ------ | --------------------------------------------------------------------------------------------------------------------------------------- |
 | `pnpm lint`          | Pass   | ESLint and import-boundary checks completed.                                                                                            |
 | `pnpm typecheck`     | Pass   | App and workspace package TypeScript checks completed.                                                                                  |
-| `pnpm test`          | Pass   | `121` test files, `710` tests passed, `1` skipped.                                                                                      |
-| `pnpm test:evals`    | Pass   | `34` assistant eval tests passed.                                                                                                       |
+| `pnpm test`          | Pass   | `121` test files, `719` tests passed, `1` skipped.                                                                                      |
+| `pnpm test:evals`    | Pass   | `39` assistant eval tests passed.                                                                                                       |
 | `pnpm test:behavior` | Pass   | `4` assistant behavior tests passed.                                                                                                    |
 | `pnpm test:perf`     | Pass   | `3` performance tests passed.                                                                                                           |
 | `pnpm build`         | Pass   | Next.js production build completed. App routes are intentionally dynamic under nonce CSP; `robots.txt` and `sitemap.xml` remain static. |
