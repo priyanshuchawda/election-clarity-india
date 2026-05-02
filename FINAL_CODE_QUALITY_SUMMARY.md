@@ -77,4 +77,4 @@ Production evidence boundary:
 - Production reliability still depends on correct Firebase, Redis, Gemini,
   Translation, Google Maps/Places, App Check, Secret Manager, and Cloud Run
   configuration plus live provider availability. Capture that evidence with
-  `CLOUD_RUN_URL="<url>" pnpm smoke:cloudrun`.
+  `CLOUD_RUN_URL="<url>" APP_CHECK_SMOKE_TOKEN="<token>" pnpm smoke:cloudrun`.

@@ -53,7 +53,10 @@ coverage.
 
 ## Production Readiness Proof
 
-Local automated judging is well covered. Production readiness still needs
-`CLOUD_RUN_URL="<url>" pnpm smoke:cloudrun` against a deployment with the
-intended Gemini, Translation, Places, App Check, Secret Manager, Redis, and
-Cloud Run configuration.
+Local automated judging is well covered. Production readiness is proven by
+running
+`CLOUD_RUN_URL="<url>" APP_CHECK_SMOKE_TOKEN="<token>" pnpm smoke:cloudrun`
+against a deployment with the intended Gemini, Translation, Places, App Check,
+Secret Manager, Redis, and Cloud Run configuration. The smoke script now fails
+closed if live Gemini, Gemini Embeddings, Translation, Places, App Check, or the
+rate-limit path falls back unexpectedly.

@@ -55,15 +55,18 @@ through the completed boundary work and the canonical reports in `docs/`.
 
 ## Production Readiness Boundary
 
-Local verification is strong and repeatable. Final production proof still needs
-the live Cloud Run smoke lane against the intended Gemini, Translation,
-Maps/Places, App Check, Secret Manager, Redis, and Cloud Run configuration:
+Local verification is strong and repeatable. Final production proof is the live
+Cloud Run smoke lane against the intended Gemini, Gemini Embeddings,
+Translation, Maps/Places, App Check, Secret Manager, Redis, and Cloud Run
+configuration:
 
 ```bash
-CLOUD_RUN_URL="<url>" pnpm smoke:cloudrun
+CLOUD_RUN_URL="<url>" APP_CHECK_SMOKE_TOKEN="<token>" pnpm smoke:cloudrun
 ```
 
-This is an operational evidence step, not core code-quality repair.
+This is an operational evidence step, not core code-quality repair. The current
+smoke script fails closed when protected routes, live providers, or rate-limit
+headers do not behave like production.
 
 ## Final Recommendation
 

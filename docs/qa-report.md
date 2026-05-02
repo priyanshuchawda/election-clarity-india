@@ -73,8 +73,16 @@ Current release gate commands:
 - `pnpm smoke:cloudrun`
 
 `pnpm smoke:cloudrun` requires deployed production infrastructure and
-`APP_CHECK_SMOKE_TOKEN` when production App Check enforcement is enabled. It is
-not part of ordinary local verification.
+`APP_CHECK_SMOKE_TOKEN` when production App Check enforcement is enabled. It now
+checks Cloud Run health, homepage rendering, App Check-protected API routes,
+rate-limit headers, live Gemini response generation, Gemini Embeddings semantic
+retrieval, Google Cloud Translation, and Google Places official-destination
+lookup. It is not part of ordinary local verification.
+
+Latest live attempt on `2026-05-02` was blocked before provider checks because
+Cloud Run returned `503 ServiceUnavailable`; Google Cloud confirmed billing is
+disabled for project `priyanshu-portfolio-458519`. See
+[docs/cloudrun-confidence.md](./cloudrun-confidence.md).
 
 ## Evidence Source Of Truth
 

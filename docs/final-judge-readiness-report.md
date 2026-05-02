@@ -13,6 +13,8 @@ _Canonical report for current judging evidence. Last updated: 2026-05-02._
 - Current Google Services proof:
   [docs/GOOGLE_SERVICES.md](./GOOGLE_SERVICES.md) and
   [evidence/google-services-matrix.md](../evidence/google-services-matrix.md).
+- Current live Cloud Run smoke status:
+  [docs/cloudrun-confidence.md](./cloudrun-confidence.md).
 - Older audit/refactor files are historical snapshots. Use this document and
   `docs/qa-report.md` for current verification evidence and judging context.
 
@@ -109,12 +111,17 @@ Latest local verification recorded on `2026-05-02`:
 
 The project intentionally keeps important real-world boundaries explicit:
 
-- Live Gemini, Translation, Places, App Check, Secret Manager, and Cloud Run
-  smoke behavior are designed for configured production secrets and deployment
-  smoke checks.
+- Live Gemini, Gemini Embeddings, Translation, Places, App Check, Secret
+  Manager, Redis/rate-limit, and Cloud Run smoke behavior are designed for
+  configured production secrets and deployment smoke checks.
 - Production-readiness evidence should include
-  `CLOUD_RUN_URL="<url>" pnpm smoke:cloudrun` against the intended Cloud Run
-  service after secrets are configured.
+  `CLOUD_RUN_URL="<url>" APP_CHECK_SMOKE_TOKEN="<token>" pnpm smoke:cloudrun`
+  against the intended Cloud Run service after secrets are configured. The
+  smoke script fails closed when live providers or protected-route checks fall
+  back unexpectedly.
+- The latest live smoke attempt on `2026-05-02` is recorded in
+  [docs/cloudrun-confidence.md](./cloudrun-confidence.md); it is blocked by
+  disabled Google Cloud billing before app/provider checks can run.
 - Root app pages use request-time rendering because strict nonce CSP requires
   per-request nonce propagation for Next.js scripts.
 - Semantic embedding cache is process-local, which keeps implementation simple
