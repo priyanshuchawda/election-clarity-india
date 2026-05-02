@@ -1,4 +1,12 @@
-import { assistantModes } from "./assistant-types";
+import {
+  assistantGroundingProvider,
+  assistantGroundingStatuses,
+  assistantModes,
+  assistantRuntimeFailureReasons,
+  assistantRuntimeGroundingSources,
+  assistantRuntimeSources,
+  assistantSourceConfidenceStatuses,
+} from "./assistant-types";
 export const assistantResponseSchema = {
   type: "object",
   properties: {
@@ -34,7 +42,7 @@ export const assistantResponseSchema = {
       properties: {
         status: {
           type: "string",
-          enum: ["fresh", "stale", "unavailable", "generic", "jurisdiction_mismatch"],
+          enum: assistantSourceConfidenceStatuses,
         },
         label: { type: "string" },
         detail: { type: "string" },
@@ -53,7 +61,7 @@ export const assistantResponseSchema = {
       properties: {
         source: {
           type: "string",
-          enum: ["refusal", "template", "primary", "fallback"],
+          enum: assistantRuntimeSources,
         },
         attemptedModels: {
           type: "array",
@@ -62,21 +70,13 @@ export const assistantResponseSchema = {
         model: { type: "string" },
         failureReason: {
           type: "string",
-          enum: [
-            "missing_api_key",
-            "capacity",
-            "quota",
-            "retryable",
-            "invalid_config",
-            "terminal",
-            "unknown",
-          ],
+          enum: assistantRuntimeFailureReasons,
         },
         groundingSources: {
           type: "array",
           items: {
             type: "string",
-            enum: ["google_search_grounding"],
+            enum: assistantRuntimeGroundingSources,
           },
         },
         usage: {
@@ -98,12 +98,12 @@ export const assistantResponseSchema = {
       properties: {
         provider: {
           type: "string",
-          enum: ["google_places"],
+          enum: [assistantGroundingProvider],
         },
         required: { type: "boolean" },
         status: {
           type: "string",
-          enum: ["not_allowed", "applied", "invalid_input", "unavailable", "not_configured"],
+          enum: assistantGroundingStatuses,
         },
         place: {
           type: "object",
