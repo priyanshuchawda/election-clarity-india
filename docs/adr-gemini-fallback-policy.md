@@ -14,8 +14,14 @@ or silent provider switching.
 ## Current policy
 
 - the runtime starts with a primary Gemini model
-- it attempts one configured fallback model when the failure is retry-worthy or
+- it attempts configured fallback models when the failure is retry-worthy or
   terminal in a model-availability sense
+- deployments may override the server-side model chain with
+  `GEMINI_MODEL_CHAIN`, a comma-separated list with at least primary and
+  fallback models
+- when `GEMINI_MODEL_CHAIN` is unset, the safe default chain is:
+  `gemini-3.1-flash-lite-preview`, `gemini-3-flash-preview`, and
+  `gemini-flash-lite-latest`
 - if no live model path succeeds, the assistant returns the deterministic base
   response with runtime metadata such as `template`, `fallback`, failure reason,
   and attempted models
@@ -36,10 +42,11 @@ the deterministic civic response remains the safe landing zone.
 
 - runtime metadata remains meaningful for telemetry and debugging
 - failures degrade to a known safe path instead of expanding scope at runtime
-- model changes should be treated as explicit decisions and documented when the
-  chain changes materially
+- model changes should be treated as explicit deployment decisions, with the
+  override recorded in environment/deployment evidence when it differs from the
+  default chain
 
 ## Follow-ups
 
-- if additional models are introduced later, document why the chain changed
+- if the default chain changes later, document why the chain changed
 - keep behavior/eval baselines aligned with any fallback-policy change

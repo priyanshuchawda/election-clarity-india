@@ -56,13 +56,13 @@ Latest local verification recorded on `2026-05-02`:
 | -------------------- | ------ | --------------------------------------------------------------------------- |
 | `pnpm lint`          | Pass   | ESLint and import-boundary checks passed.                                   |
 | `pnpm typecheck`     | Pass   | TypeScript checks passed for app and workspace packages.                    |
-| `pnpm test`          | Pass   | `121` files, `719` tests passed, `1` skipped.                               |
+| `pnpm test`          | Pass   | `122` files, `727` tests passed, `1` skipped.                               |
 | `pnpm test:evals`    | Pass   | `39` assistant eval tests passed.                                           |
 | `pnpm test:behavior` | Pass   | `4` behavior tests passed.                                                  |
 | `pnpm test:perf`     | Pass   | `3` performance tests passed.                                               |
 | `pnpm build`         | Pass   | Production build completed; app routes are dynamic due nonce CSP.           |
 | `pnpm test:e2e`      | Pass   | `26` Playwright tests passed.                                               |
-| `pnpm coverage`      | Pass   | `91.96%` statements, `83.57%` branches, `96.28%` functions, `91.89%` lines. |
+| `pnpm coverage`      | Pass   | `93.60%` statements, `86.81%` branches, `97.92%` functions, `93.58%` lines. |
 
 ## Current Score Estimate
 

@@ -8,6 +8,18 @@ function assertProductionGeminiKey(runtimeEnvironment: RuntimeEnvironment) {
   }
 }
 
+function assertGeminiModelChain(runtimeEnvironment: RuntimeEnvironment) {
+  const { geminiModelChain } = runtimeEnvironment;
+
+  if (geminiModelChain.length > 0 && geminiModelChain.length < 2) {
+    throw new Error("GEMINI_MODEL_CHAIN must list at least primary and fallback models.");
+  }
+
+  if (new Set(geminiModelChain).size !== geminiModelChain.length) {
+    throw new Error("GEMINI_MODEL_CHAIN must not contain duplicate model names.");
+  }
+}
+
 function assertProductionFirebaseConfig(runtimeEnvironment: RuntimeEnvironment) {
   if (runtimeEnvironment.appEnv !== "production") {
     return;
@@ -124,6 +136,7 @@ function assertClientIdentityConfig(runtimeEnvironment: RuntimeEnvironment) {
 
 export function validateRuntimeEnvironmentConfig(runtimeEnvironment: RuntimeEnvironment) {
   assertProductionGeminiKey(runtimeEnvironment);
+  assertGeminiModelChain(runtimeEnvironment);
   assertProductionFirebaseConfig(runtimeEnvironment);
   assertAppCheckProjectNumber(runtimeEnvironment);
   assertRedisRateLimitConfig(runtimeEnvironment);

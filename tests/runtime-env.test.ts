@@ -22,6 +22,7 @@ describe("runtime environment validation", () => {
     edgeClientIpSignatureSecret: process.env.EDGE_CLIENT_IP_SIGNATURE_SECRET,
     geminiApiKey: process.env.GEMINI_API_KEY,
     geminiGoogleSearchGrounding: process.env.GEMINI_GOOGLE_SEARCH_GROUNDING,
+    geminiModelChain: process.env.GEMINI_MODEL_CHAIN,
     firebaseAuthRequired: process.env.FIREBASE_AUTH_REQUIRED,
     firebaseProjectIdServer: process.env.FIREBASE_PROJECT_ID,
     operatorRoleCollection: process.env.OPERATOR_ROLE_COLLECTION,
@@ -55,6 +56,7 @@ describe("runtime environment validation", () => {
     process.env.EDGE_CLIENT_IP_SIGNATURE_SECRET = envSnapshot.edgeClientIpSignatureSecret;
     process.env.GEMINI_API_KEY = envSnapshot.geminiApiKey;
     process.env.GEMINI_GOOGLE_SEARCH_GROUNDING = envSnapshot.geminiGoogleSearchGrounding;
+    process.env.GEMINI_MODEL_CHAIN = envSnapshot.geminiModelChain;
     process.env.FIREBASE_AUTH_REQUIRED = envSnapshot.firebaseAuthRequired;
     process.env.FIREBASE_PROJECT_ID = envSnapshot.firebaseProjectIdServer;
     process.env.OPERATOR_ROLE_COLLECTION = envSnapshot.operatorRoleCollection;
@@ -125,6 +127,21 @@ describe("runtime environment validation", () => {
 
     process.env.GEMINI_GOOGLE_SEARCH_GROUNDING = "sometimes";
     expect(() => getRuntimeEnvironment()).toThrow(/GEMINI_GOOGLE_SEARCH_GROUNDING/i);
+  });
+
+  it("parses and validates an explicit Gemini model chain", () => {
+    process.env.GEMINI_MODEL_CHAIN = "gemini-3-flash-preview, gemini-3.1-flash-lite-preview";
+
+    expect(getRuntimeEnvironment().geminiModelChain).toEqual([
+      "gemini-3-flash-preview",
+      "gemini-3.1-flash-lite-preview",
+    ]);
+
+    process.env.GEMINI_MODEL_CHAIN = "gemini-3-flash-preview";
+    expect(() => validateRuntimeEnvironment()).toThrow(/GEMINI_MODEL_CHAIN/i);
+
+    process.env.GEMINI_MODEL_CHAIN = "gemini-3-flash-preview,gemini-3-flash-preview";
+    expect(() => validateRuntimeEnvironment()).toThrow(/duplicate model names/i);
   });
 
   it("rejects invalid operator request policy overrides", () => {

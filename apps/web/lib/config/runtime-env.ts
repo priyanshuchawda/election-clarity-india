@@ -10,6 +10,7 @@ export interface RuntimeEnvironment {
   appEnv: "development" | "production" | "test";
   geminiApiKey: string | null;
   geminiGoogleSearchGroundingEnabled: boolean;
+  geminiModelChain: string[];
   allowedOrigins: string[];
   trustedProxy: boolean;
   publicOrigin: string | null;
@@ -144,6 +145,7 @@ export function getRuntimeEnvironment(): RuntimeEnvironment {
       false,
       "GEMINI_GOOGLE_SEARCH_GROUNDING",
     ),
+    geminiModelChain: parseCsvEnvValue(process.env.GEMINI_MODEL_CHAIN),
     allowedOrigins: parseCsvEnvValue(process.env.ALLOWED_ORIGINS),
     trustedProxy: parseBooleanEnvValue(process.env.TRUST_PROXY, false, "TRUST_PROXY"),
     publicOrigin: normalizeOptionalValue(process.env.PUBLIC_ORIGIN),

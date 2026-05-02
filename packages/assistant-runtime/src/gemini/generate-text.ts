@@ -1,4 +1,4 @@
-import type { Content, GenerateContentResponse } from "@google/genai";
+import type { Content, GenerateContentResponse, GoogleGenAI } from "@google/genai";
 
 import type { GeminiRuntimeConfig } from "../runtime";
 import { buildGeminiGenerateContentConfig } from "./config";
@@ -59,9 +59,10 @@ function mergeUsageMetadata(
   };
 }
 
-export function createGeminiGenerateText(config: GeminiRuntimeConfig): GeminiGenerateText {
-  const ai = getSharedGenAIClient(config);
-
+export function createGeminiGenerateText(
+  config: GeminiRuntimeConfig,
+  ai: Pick<GoogleGenAI, "models"> = getSharedGenAIClient(config),
+): GeminiGenerateText {
   return async (model, prompt, sysInstruction, functionToolset) => {
     const response = await ai.models.generateContent({
       model,
