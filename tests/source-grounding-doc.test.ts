@@ -28,7 +28,7 @@ describe("source grounding doc", () => {
     "tests/assistant-places-grounding.test.ts",
     "tests/official-destination-place-route.test.ts",
     "evals/assistant-evals.test.ts",
-    "apps/web/lib/ai/evals.ts",
+    "evals/fixtures/assistant-eval-cases.ts",
   ];
 
   function readDoc() {
@@ -98,7 +98,10 @@ describe("source grounding doc", () => {
       resolve(__dirname, "../tests/assistant-content.test.ts"),
       "utf-8",
     );
-    const evalFixtures = readFileSync(resolve(__dirname, "../apps/web/lib/ai/evals.ts"), "utf-8");
+    const evalFixtures = readFileSync(
+      resolve(__dirname, "../evals/fixtures/assistant-eval-cases.ts"),
+      "utf-8",
+    );
 
     expect(timelineTests).toContain("missing_jurisdiction");
     expect(timelineTests).toContain("No verified timeline record is loaded for Goa");
