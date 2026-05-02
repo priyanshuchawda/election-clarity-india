@@ -1,6 +1,6 @@
 # Usability Validation
 
-_Last updated: 2026-04-29_
+_Last updated: 2026-05-02_
 
 ## Scope
 
@@ -11,6 +11,7 @@ because live participant recruiting is outside this repository workflow.
 
 Reviewed flows:
 
+- `/guided-help`: judge-facing assisted voter workflow
 - `/guide`: first-time voter guide and polling-location helper
 - `/timeline`: election timeline tracker
 - `/candidates`: candidate record explorer
@@ -32,10 +33,13 @@ Review checklist sources:
 Perspective: first-time voter using a phone and unfamiliar with official ECI
 terms.
 
-Routes reviewed: `/guide`, `/timeline`, `/simulator`.
+Routes reviewed: `/guided-help`, `/guide`, `/timeline`, `/simulator`.
 
 Outcome:
 
+- The guided-help flow now exposes a short first-time voter path before scenario
+  tabs, so new voters see roll status, official next step, and polling-day
+  preparation before inspecting assistant metadata.
 - The guide gives an understandable entry point and visible official-source
   freshness.
 - Timeline selection still assumes the user knows the exact state, UT, or
@@ -44,19 +48,21 @@ Outcome:
   choose a simpler answer before submitting.
 
 Judging impact: practical real-world usability and logical decision making based
-on user context are partially satisfied, with timeline selection still needing a
-guided path.
+on user context are stronger on the primary `/guided-help` route, with timeline
+selection still needing a more guided recovery path.
 
 ### Session 2: Assistive Technology User
 
 Perspective: screen-reader and keyboard-only user.
 
-Routes reviewed: `/timeline`, `/candidates`, `/simulator`.
+Routes reviewed: `/guided-help`, `/timeline`, `/candidates`, `/simulator`.
 
 Outcome:
 
 - Primary controls use labels, status regions, and focus movement for simulator
   output.
+- Guided-help scenario tabs are connected to the active tabpanel and the
+  first-time voter path uses native heading/list structure.
 - Timeline and candidate no-data states are readable, but recovery actions need
   clearer, specific link text when a lookup fails.
 - The simulator output status is announced, but language and accessibility
@@ -131,18 +137,18 @@ satisfied, with no-result recovery tracked as follow-up work.
 
 ## Competition Criteria Check
 
-| Criterion                                     | Evidence from this validation                                                                                  |
-| --------------------------------------------- | -------------------------------------------------------------------------------------------------------------- |
-| Smart, dynamic assistant                      | Simulator review confirms source-backed output and identifies missing preference controls for #279.            |
-| Logical decision making based on user context | Reviews cover first-time voter, assistive technology, low-literacy, multilingual, and returning-user contexts. |
-| Effective Google Services usage               | Simulator and polling-location helper keep Google Maps as a navigation aid after official-source grounding.    |
-| Practical real-world usability                | Five structured sessions document user-facing failures and convert top failures into follow-up issues.         |
-| Clean and maintainable code                   | This report is versioned with a focused regression test instead of only informal notes.                        |
-| Security                                      | Findings preserve neutral, non-persuasive election guidance and do not add new data collection.                |
-| Efficiency                                    | Follow-ups are split into scoped issues so each can be implemented and tested independently.                   |
-| Testing                                       | `tests/usability-validation-doc.test.ts` guards the required validation evidence.                              |
-| Accessibility                                 | The review explicitly covers keyboard, screen-reader, low-literacy, and multilingual needs.                    |
-| README/documentation quality                  | README and QA references point to this report as the current usability evidence source.                        |
+| Criterion                                     | Evidence from this validation                                                                                           |
+| --------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------- |
+| Smart, dynamic assistant                      | Guided-help and simulator reviews confirm source-backed output and identify remaining preference-control work for #279. |
+| Logical decision making based on user context | Reviews cover first-time voter, assistive technology, low-literacy, multilingual, and returning-user contexts.          |
+| Effective Google Services usage               | Simulator and polling-location helper keep Google Maps as a navigation aid after official-source grounding.             |
+| Practical real-world usability                | Five structured sessions document user-facing failures and convert top failures into follow-up issues.                  |
+| Clean and maintainable code                   | This report is versioned with a focused regression test instead of only informal notes.                                 |
+| Security                                      | Findings preserve neutral, non-persuasive election guidance and do not add new data collection.                         |
+| Efficiency                                    | Follow-ups are split into scoped issues so each can be implemented and tested independently.                            |
+| Testing                                       | `tests/usability-validation-doc.test.ts` guards the required validation evidence.                                       |
+| Accessibility                                 | The review explicitly covers keyboard, screen-reader, low-literacy, and multilingual needs.                             |
+| README/documentation quality                  | README and QA references point to this report as the current usability evidence source.                                 |
 
 ## Next Validation Gate
 

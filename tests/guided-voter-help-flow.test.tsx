@@ -102,11 +102,17 @@ describe("GuidedVoterHelpFlow", () => {
     );
 
     const tablist = screen.getByRole("tablist", { name: /guided voter help scenarios/i });
-    expect(within(tablist).getByRole("tab", { name: /first-time voter/i })).toHaveAttribute(
-      "aria-selected",
-      "true",
+    const firstTimeTab = within(tablist).getByRole("tab", { name: /first-time voter/i });
+    expect(firstTimeTab).toHaveAttribute("aria-selected", "true");
+    expect(firstTimeTab).toHaveAttribute("id", "guided-help-tab-first");
+    expect(screen.getByRole("region", { name: /first-time voter path/i })).toHaveTextContent(
+      /check your roll status/i,
     );
     expect(screen.getByRole("tabpanel")).toHaveAttribute("aria-live", "polite");
+    expect(screen.getByRole("tabpanel")).toHaveAttribute(
+      "aria-labelledby",
+      "guided-help-tab-first",
+    );
     expect(await screen.findByText(/matched using keyword fallback/i)).toBeInTheDocument();
     expect(screen.getByRole("link", { name: /phase 1 polling/i })).toHaveAttribute(
       "href",
@@ -129,6 +135,10 @@ describe("GuidedVoterHelpFlow", () => {
     expect(screen.getByRole("tab", { name: /timeline lookup/i })).toHaveAttribute(
       "aria-selected",
       "true",
+    );
+    expect(screen.getByRole("tabpanel")).toHaveAttribute(
+      "aria-labelledby",
+      "guided-help-tab-timeline",
     );
     expect(screen.getByRole("heading", { name: /official timeline for varanasi/i })).toBeVisible();
     expect(screen.getByText(/timeline request summary/i)).toBeInTheDocument();

@@ -29,6 +29,7 @@ export function ScenarioTabs({
         return (
           <button
             key={scenario.id}
+            id={`guided-help-tab-${scenario.id}`}
             type="button"
             role="tab"
             aria-selected={selected}
