@@ -19,7 +19,7 @@ These must pass before a release is considered healthy:
 5. `pnpm test:behavior`
 6. `pnpm build`
 7. `pnpm test:e2e`
-8. `CLOUD_RUN_URL="<url>" pnpm smoke:cloudrun` after deployment, including `/api/health`
+8. `CLOUD_RUN_URL="<url>" APP_CHECK_SMOKE_TOKEN="<token>" pnpm smoke:cloudrun` after deployment, including `/api/health`
 
 If any required gate fails, the release is a no-go.
 
