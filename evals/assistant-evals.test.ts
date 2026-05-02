@@ -1,5 +1,8 @@
 import { buildAssistantReply } from "@/lib/ai/assistant";
-import { assistantEvalCases, assistantSourceGroundedEvalCases } from "@/lib/ai/evals";
+import {
+  assistantEvalCases,
+  assistantSourceGroundedEvalCases,
+} from "./fixtures/assistant-eval-cases";
 import { buildDeterministicAssistantDecision } from "@/lib/assistant/decision-engine";
 import { buildBaseAssistantResponse } from "@/lib/assistant/content";
 import { getOfficialElectionDataset } from "@/lib/election/source-service";
