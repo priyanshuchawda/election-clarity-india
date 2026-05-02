@@ -28,10 +28,12 @@ export function buildGeminiGenerateContentConfig(
   functionToolset?: AssistantFunctionToolset,
   options?: {
     googleSearchGroundingEnabled?: boolean;
+    structuredOutput?: boolean;
   },
 ) {
   const isGemini3 = isGeminiThreeModel(model);
   const googleSearchGroundingEnabled = isGemini3 && options?.googleSearchGroundingEnabled === true;
+  const structuredOutput = options?.structuredOutput ?? true;
   const functionDeclarations = functionToolset?.declarations ?? [];
   const functionNames = getDeclaredFunctionNames(functionDeclarations);
   const tools = [
@@ -42,8 +44,8 @@ export function buildGeminiGenerateContentConfig(
   return {
     systemInstruction,
     temperature: isGemini3 ? 1.0 : 0.2,
-    responseMimeType: "application/json",
-    responseJsonSchema: internalGeminiResponseSchema,
+    responseMimeType: structuredOutput ? "application/json" : undefined,
+    responseJsonSchema: structuredOutput ? internalGeminiResponseSchema : undefined,
     tools: tools.length > 0 ? tools : undefined,
     toolConfig:
       googleSearchGroundingEnabled || functionNames.length > 0
@@ -53,7 +55,6 @@ export function buildGeminiGenerateContentConfig(
               ? {
                   functionCallingConfig: {
                     mode: FunctionCallingConfigMode.AUTO,
-                    allowedFunctionNames: functionNames,
                   },
                 }
               : {}),

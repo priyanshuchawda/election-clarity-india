@@ -59,7 +59,7 @@ describe("gemini runtime policy", () => {
     }),
   };
 
-  it("adds Gemini function declarations and an allowlist to generateContent config", () => {
+  it("adds Gemini function declarations to generateContent config", () => {
     const config = buildGeminiGenerateContentConfig(
       "system",
       "gemini-3-flash-preview",
@@ -72,7 +72,11 @@ describe("gemini runtime policy", () => {
     expect(config.toolConfig).toMatchObject({
       functionCallingConfig: {
         mode: "AUTO",
-        allowedFunctionNames: ["check_voter_eligibility"],
+      },
+    });
+    expect(config.toolConfig).not.toMatchObject({
+      functionCallingConfig: {
+        allowedFunctionNames: expect.any(Array),
       },
     });
     expect(config.tools).not.toEqual(expect.arrayContaining([{ googleSearch: {} }]));

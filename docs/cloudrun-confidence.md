@@ -71,25 +71,31 @@ revision immediately:
 
 ## Latest live evidence
 
-Attempted on `2026-05-02` against:
+Passed on `2026-05-02` against:
 
 - service: `election-clarity-india`
 - project: `priyanshu-portfolio-458519`
 - region: `us-central1`
-- latest ready revision: `election-clarity-india-00012-qj9`
+- latest ready revision: `election-clarity-india-00016-6pv`
 - URL: `https://election-clarity-india-1051094454693.us-central1.run.app`
 
-Result: blocked before provider checks. Homepage and `/api/health` returned
-`503 ServiceUnavailable`. Cloud Run request logs reported:
-`The request failed because billing is disabled for this project.`
+Result: `pnpm smoke:cloudrun` passed against the deployed service.
 
-Required before a successful production smoke pass:
+Confirmed live-provider evidence:
 
-1. Re-enable billing for `priyanshu-portfolio-458519`.
-2. Confirm the intended production stance for `APP_CHECK_REQUIRED` and
-   `REDIS_RATE_LIMIT_REQUIRED`; the current ready revision has both set to
-   `false`.
-3. Redeploy the intended revision.
-4. Rerun
-   `CLOUD_RUN_URL="<url>" APP_CHECK_SMOKE_TOKEN="<token>" pnpm smoke:cloudrun`
-   and record the successful revision here.
+- homepage and `/api/health` returned successfully
+- `/api/assistant` refusal and VVPAT myth-check routes returned expected modes
+- Gemini live-model runtime used `primary` with `gemini-2.5-flash`
+- Gemini Embeddings semantic retrieval returned live semantic results
+- Google Cloud Translation returned `success: true` and `usedFallback: false`
+- Google Places returned an applied official ECI headquarters destination
+- protected API responses included rate-limit headers
+
+Deployment notes from this pass:
+
+- `GEMINI_MODEL_CHAIN` is set to
+  `gemini-2.5-flash,gemini-2.5-flash-lite`.
+- `translate.googleapis.com` is enabled for the project.
+- the API key used by `GOOGLE_TRANSLATION_API_KEY` allows
+  `translate.googleapis.com` in addition to the existing Maps/Places API
+  targets.

@@ -79,9 +79,12 @@ rate-limit headers, live Gemini response generation, Gemini Embeddings semantic
 retrieval, Google Cloud Translation, and Google Places official-destination
 lookup. It is not part of ordinary local verification.
 
-Latest live attempt on `2026-05-02` was blocked before provider checks because
-Cloud Run returned `503 ServiceUnavailable`; Google Cloud confirmed billing is
-disabled for project `priyanshu-portfolio-458519`. See
+Latest live smoke on `2026-05-02` passed against revision
+`election-clarity-india-00016-6pv` at
+`https://election-clarity-india-1051094454693.us-central1.run.app`. The pass
+confirmed live Gemini primary model use with `gemini-2.5-flash`, live Gemini
+Embeddings semantic search, live Google Cloud Translation with
+`usedFallback=false`, and a live Google Places official-destination result. See
 [docs/cloudrun-confidence.md](./cloudrun-confidence.md).
 
 ## Evidence Source Of Truth

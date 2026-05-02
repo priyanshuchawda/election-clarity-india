@@ -161,6 +161,17 @@ describe("Gemini generate text provider", () => {
       },
     ]);
     expect(generateContent).toHaveBeenCalledTimes(2);
+    expect(generateContent.mock.calls[0]?.[0]).toMatchObject({
+      config: {
+        responseMimeType: undefined,
+        responseJsonSchema: undefined,
+        toolConfig: {
+          functionCallingConfig: {
+            mode: "AUTO",
+          },
+        },
+      },
+    });
     const followUpRequest = generateContent.mock.calls[1]?.[0];
 
     expect(followUpRequest).toBeDefined();
@@ -179,6 +190,55 @@ describe("Gemini generate text provider", () => {
           ]),
         }),
       ]),
+    });
+  });
+
+  it("runs a structured follow-up when tool selection returns no function calls", async () => {
+    const { client, generateContent } = createFakeGeminiClient([
+      createGenerateContentResponse({
+        text: "No tool needed.",
+        usageMetadata: {
+          promptTokenCount: 2,
+          candidatesTokenCount: 3,
+          totalTokenCount: 5,
+        },
+      }),
+      createGenerateContentResponse({
+        text: "Structured final answer",
+        usageMetadata: {
+          promptTokenCount: 7,
+          candidatesTokenCount: 11,
+          totalTokenCount: 18,
+        },
+      }),
+    ]);
+    const generateText = createGeminiGenerateText(config, client);
+
+    const result = await generateText(
+      "gemini-3-flash-preview",
+      "Explain VVPAT simply.",
+      "System",
+      createTestToolset(),
+    );
+
+    expect(result.text).toBe("Structured final answer");
+    expect(result.usage).toEqual({
+      promptTokenCount: 9,
+      candidatesTokenCount: 14,
+      totalTokenCount: 23,
+    });
+    expect(result.toolResults).toEqual([]);
+    expect(generateContent).toHaveBeenCalledTimes(2);
+    expect(generateContent.mock.calls[0]?.[0]).toMatchObject({
+      config: {
+        responseMimeType: undefined,
+        responseJsonSchema: undefined,
+      },
+    });
+    expect(generateContent.mock.calls[1]?.[0]).toMatchObject({
+      config: {
+        responseMimeType: "application/json",
+      },
     });
   });
 

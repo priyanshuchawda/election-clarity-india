@@ -116,9 +116,12 @@ Firebase is currently prepared for:
 
 It is **not** the primary hosting/runtime target for this app.
 
-## Current Blocker
+## Current Status
 
-Cloud Run is already live for this project, but future deployments should still
+Cloud Run is live for this project. The latest recorded smoke pass on
+`2026-05-02` verified revision `election-clarity-india-00016-6pv` with live
+Gemini, Gemini Embeddings, Google Cloud Translation, Google Places, homepage,
+health, and rate-limit header checks. Future deployments should continue to
 follow the smoke-check and rollback guidance in
 [cloudrun-confidence.md](./cloudrun-confidence.md).
 

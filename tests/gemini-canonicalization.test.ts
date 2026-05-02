@@ -37,6 +37,23 @@ describe("Gemini response canonicalization", () => {
     expect(result.safetyNotice).toBe(draftResponse.safetyNotice);
   });
 
+  it("treats model-supplied mode as non-authoritative", () => {
+    const result = canonicalizeGroundedModelResponse(
+      JSON.stringify({
+        mode: "myth_check",
+        title: "Narrated",
+        summary: "Narrated summary",
+        steps: ["Narrated step"],
+        citations: [{ label: "Changed label", url: "https://www.eci.gov.in/" }],
+        lastUpdated: "2099-01-01",
+        safetyNotice: "Changed notice",
+      }),
+      draftResponse,
+    );
+
+    expect(result.mode).toBe(draftResponse.mode);
+  });
+
   it("rejects citations outside retrieved official records", () => {
     expect(() =>
       canonicalizeGroundedModelResponse(

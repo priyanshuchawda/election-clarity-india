@@ -64,11 +64,13 @@ export function createGeminiGenerateText(
   ai: Pick<GoogleGenAI, "models"> = getSharedGenAIClient(config),
 ): GeminiGenerateText {
   return async (model, prompt, sysInstruction, functionToolset) => {
+    const shouldSelectFunctionCalls = Boolean(functionToolset?.declarations.length);
     const response = await ai.models.generateContent({
       model,
       contents: prompt,
       config: buildGeminiGenerateContentConfig(sysInstruction, model, functionToolset, {
         googleSearchGroundingEnabled: config.googleSearchGroundingEnabled,
+        structuredOutput: !shouldSelectFunctionCalls,
       }),
     });
 
@@ -100,6 +102,33 @@ export function createGeminiGenerateText(
 
       if (!finalResponse.text) {
         throw new Error("Gemini returned an empty response after function execution.");
+      }
+
+      return {
+        text: finalResponse.text,
+        groundingSources: mergeGroundingSources(
+          getGoogleSearchGroundingSources(response),
+          getGoogleSearchGroundingSources(finalResponse),
+        ),
+        usage: mergeUsageMetadata(
+          toGeminiResultUsage(response),
+          toGeminiResultUsage(finalResponse),
+        ),
+        toolResults,
+      };
+    }
+
+    if (shouldSelectFunctionCalls) {
+      const finalResponse = await ai.models.generateContent({
+        model,
+        contents: prompt,
+        config: buildGeminiGenerateContentConfig(sysInstruction, model, undefined, {
+          googleSearchGroundingEnabled: config.googleSearchGroundingEnabled,
+        }),
+      });
+
+      if (!finalResponse.text) {
+        throw new Error("Gemini returned an empty structured response.");
       }
 
       return {

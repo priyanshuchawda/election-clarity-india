@@ -80,32 +80,33 @@ linear first-time voter explanation.
 
 Latest local verification recorded on `2026-05-02`:
 
-| Command              | Result | Notes                                                                |
-| -------------------- | ------ | -------------------------------------------------------------------- |
-| `pnpm lint`          | Pass   | ESLint and import-boundary checks passed.                            |
-| `pnpm typecheck`     | Pass   | TypeScript checks passed for app and workspace packages.             |
-| `pnpm test`          | Pass   | Unit, route, component, and contract coverage passed locally.        |
-| `pnpm test:evals`    | Pass   | Assistant eval lane passed locally.                                  |
-| `pnpm test:behavior` | Pass   | Assistant behavior lane passed locally.                              |
-| `pnpm test:perf`     | Pass   | Performance baseline lane passed locally.                            |
-| `pnpm build`         | Pass   | Production build completed; app routes are dynamic due to nonce CSP. |
-| `pnpm test:e2e`      | Pass   | Playwright route and accessibility smoke coverage passed locally.    |
-| `pnpm coverage`      | Pass   | Coverage gate passed locally; details live in `docs/qa-report.md`.   |
+| Command               | Result | Notes                                                                       |
+| --------------------- | ------ | --------------------------------------------------------------------------- |
+| `pnpm lint`           | Pass   | ESLint and import-boundary checks passed.                                   |
+| `pnpm typecheck`      | Pass   | TypeScript checks passed for app and workspace packages.                    |
+| `pnpm test`           | Pass   | Unit, route, component, and contract coverage passed locally.               |
+| `pnpm test:evals`     | Pass   | Assistant eval lane passed locally.                                         |
+| `pnpm test:behavior`  | Pass   | Assistant behavior lane passed locally.                                     |
+| `pnpm test:perf`      | Pass   | Performance baseline lane passed locally.                                   |
+| `pnpm build`          | Pass   | Production build completed; app routes are dynamic due to nonce CSP.        |
+| `pnpm test:e2e`       | Pass   | Playwright route and accessibility smoke coverage passed locally.           |
+| `pnpm coverage`       | Pass   | Coverage gate passed locally; details live in `docs/qa-report.md`.          |
+| `pnpm smoke:cloudrun` | Pass   | Live Cloud Run smoke passed on revision `election-clarity-india-00016-6pv`. |
 
 ## Readiness Summary
 
-| Area                    | Readiness                        | Evidence                                                                                                                                                  |
-| ----------------------- | -------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Code Quality            | Production-ready                 | Modular API routes, assistant decisions, runtime config, Google-service adapters, simulator UI, shared contracts, and guided-help UI are focused.         |
-| Security                | Strong                           | Shared public API wrapper, App Check options, CSP, rate limiting, provider-error redaction, audit telemetry, Firestore rules, and proxy trust boundaries. |
-| Efficiency              | Optimized for current deployment | Semantic-search caching, warmup support, fallback behavior, performance baselines, and Cloud Run-oriented deployment assumptions are documented.          |
-| Testing                 | Fully verified locally           | Lint, typecheck, unit tests, evals, behavior tests, performance tests, build, E2E, and coverage all passed in the latest verification run.                |
-| Accessibility           | Competition-ready                | Playwright and axe coverage verify route accessibility, keyboard flows, reduced motion, mobile overflow, status announcements, and guided voter paths.    |
-| Google Services         | Real and judge-visible           | Gemini, Gemini Embeddings, Cloud Translation, Firebase/App Check, Maps/Places, Calendar links, Cloud Run, and Secret Manager have proof.                  |
-| Assistant Intelligence  | Strong                           | Deterministic routing, safety refusal, source confidence, citations, multilingual context, and optional Gemini enhancement have fallback behavior.        |
-| Real-World Usability    | Strong                           | Guided Help, Journey, Timeline, Candidate, Guide, and Simulator flows are practical, neutral, and grounded in official-source boundaries.                 |
-| Documentation           | Strong                           | README, QA report, Google Services docs, security docs, accessibility docs, and evidence artifacts are aligned with the implementation.                   |
-| Overall Judge Readiness | Ready for submission             | The current state is stable, verified, and suitable for serious competition judging.                                                                      |
+| Area                    | Readiness                        | Evidence                                                                                                                                                                           |
+| ----------------------- | -------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Code Quality            | Production-ready                 | Modular API routes, assistant decisions, runtime config, Google-service adapters, simulator UI, shared contracts, and guided-help UI are focused.                                  |
+| Security                | Strong                           | Shared public API wrapper, App Check options, CSP, rate limiting, provider-error redaction, audit telemetry, Firestore rules, and proxy trust boundaries.                          |
+| Efficiency              | Optimized for current deployment | Semantic-search caching, warmup support, fallback behavior, performance baselines, and Cloud Run-oriented deployment assumptions are documented.                                   |
+| Testing                 | Fully verified locally           | Lint, typecheck, unit tests, evals, behavior tests, performance tests, build, E2E, and coverage all passed in the latest verification run.                                         |
+| Accessibility           | Competition-ready                | Playwright and axe coverage verify route accessibility, keyboard flows, reduced motion, mobile overflow, status announcements, and guided voter paths.                             |
+| Google Services         | Live and judge-visible           | Gemini, Gemini Embeddings, Cloud Translation, Firebase/App Check, Maps/Places, Calendar links, Cloud Run, and Secret Manager have proof, including a passing live Cloud Run smoke. |
+| Assistant Intelligence  | Strong                           | Deterministic routing, safety refusal, source confidence, citations, multilingual context, and optional Gemini enhancement have fallback behavior.                                 |
+| Real-World Usability    | Strong                           | Guided Help, Journey, Timeline, Candidate, Guide, and Simulator flows are practical, neutral, and grounded in official-source boundaries.                                          |
+| Documentation           | Strong                           | README, QA report, Google Services docs, security docs, accessibility docs, and evidence artifacts are aligned with the implementation.                                            |
+| Overall Judge Readiness | Ready for submission             | The current state is stable, verified, and suitable for serious competition judging.                                                                                               |
 
 ## Production Engineering Boundaries
 
@@ -114,14 +115,15 @@ The project intentionally keeps important real-world boundaries explicit:
 - Live Gemini, Gemini Embeddings, Translation, Places, App Check, Secret
   Manager, Redis/rate-limit, and Cloud Run smoke behavior are designed for
   configured production secrets and deployment smoke checks.
-- Production-readiness evidence should include
-  `CLOUD_RUN_URL="<url>" APP_CHECK_SMOKE_TOKEN="<token>" pnpm smoke:cloudrun`
-  against the intended Cloud Run service after secrets are configured. The
-  smoke script fails closed when live providers or protected-route checks fall
-  back unexpectedly.
-- The latest live smoke attempt on `2026-05-02` is recorded in
-  [docs/cloudrun-confidence.md](./cloudrun-confidence.md); it is blocked by
-  disabled Google Cloud billing before app/provider checks can run.
+- Production-readiness evidence includes a passing
+  `CLOUD_RUN_URL="<url>" pnpm smoke:cloudrun` run against the intended Cloud
+  Run service. The smoke script still fails closed when live providers or
+  protected-route checks fall back unexpectedly.
+- The latest live smoke pass on `2026-05-02` is recorded in
+  [docs/cloudrun-confidence.md](./cloudrun-confidence.md). It verified revision
+  `election-clarity-india-00016-6pv`, live Gemini primary model use with
+  `gemini-2.5-flash`, live Gemini Embeddings, Google Cloud Translation, Google
+  Places, health, homepage, and rate-limit headers.
 - Root app pages use request-time rendering because strict nonce CSP requires
   per-request nonce propagation for Next.js scripts.
 - Semantic embedding cache is process-local, which keeps implementation simple
@@ -147,6 +149,6 @@ The project intentionally keeps important real-world boundaries explicit:
 ## Final Recommendation
 
 Use this state for judging. Further broad refactoring is not recommended before
-submission because the current architecture is already modular, verified, and
-stable. Future work should be limited to live deployment smoke evidence, larger
-source-data expansion, or targeted fixes backed by tests.
+submission because the current architecture is already modular, verified,
+deployed, and stable. Future work should be limited to larger source-data
+expansion, operator hardening, or targeted fixes backed by tests.

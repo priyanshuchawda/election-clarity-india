@@ -95,7 +95,9 @@ The assistant declares **5 executable tools** that Gemini can invoke during conv
 
 ### Assistant Runtime Architecture
 
-- **3-model failover chain**: `gemini-3.1-flash-lite-preview` → `gemini-3-flash-preview` → `gemini-flash-lite-latest`
+- **Configurable Gemini failover chain**: the current Cloud Run deployment uses
+  `gemini-2.5-flash` -> `gemini-2.5-flash-lite`, with deterministic template
+  fallback if live generation cannot complete
 - **Structured JSON output** with schema enforcement and response validation
 - **Grounding verification**: rejects responses citing sources outside retrieved records
 - **Citation canonicalization**: validates all citations against known official sources
@@ -137,13 +139,13 @@ The assistant declares **5 executable tools** that Gemini can invoke during conv
 
 ## Challenge Requirement Mapping
 
-| Challenge requirement       | Product evidence                                                                                                                                                                                                                                                                                                            |
-| --------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Election Process Education  | Guided Help, full voter journey, guide, timeline, candidate-record, and simulator flows explain election type, eligibility, registration/update, polling-day preparation, candidate affidavit lookup, counting/results awareness, help channels, and EVM/VVPAT myth checks.                                                 |
-| Official-source grounding   | The source service cites ECI voter services, electoral search, candidate affidavit, Myth vs Reality, ECI results, cVIGIL, Delhi CEO, and Maharashtra State Election Commission records; coverage is intentionally limited to checked seed records and freshness metadata in `apps/web/data/official-source-freshness.json`. |
-| Safety and neutrality       | The assistant refuses voting recommendations, party persuasion, candidate ranking, and campaign-style targeting through deterministic safety paths before optional model enhancement.                                                                                                                                       |
-| Accessibility and usability | The UI includes the Guided Help review path, skip-link/reduced-motion support, accessible status regions, Playwright + axe smoke coverage, and documented structured usability reviews in [docs/usability-validation.md](./docs/usability-validation.md).                                                                   |
-| Production readiness        | Cloud Run, App Check, rate limiting, security headers, PR discipline, smoke checks, and release-confidence docs are present; remaining release gates and residual risks are tracked in [docs/release-confidence.md](./docs/release-confidence.md) and [docs/qa-report.md](./docs/qa-report.md).                             |
+| Challenge requirement       | Product evidence                                                                                                                                                                                                                                                                                                                                                       |
+| --------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Election Process Education  | Guided Help, full voter journey, guide, timeline, candidate-record, and simulator flows explain election type, eligibility, registration/update, polling-day preparation, candidate affidavit lookup, counting/results awareness, help channels, and EVM/VVPAT myth checks.                                                                                            |
+| Official-source grounding   | The source service cites ECI voter services, electoral search, candidate affidavit, Myth vs Reality, ECI results, cVIGIL, Delhi CEO, and Maharashtra State Election Commission records; coverage is intentionally limited to checked seed records and freshness metadata in `apps/web/data/official-source-freshness.json`.                                            |
+| Safety and neutrality       | The assistant refuses voting recommendations, party persuasion, candidate ranking, and campaign-style targeting through deterministic safety paths before optional model enhancement.                                                                                                                                                                                  |
+| Accessibility and usability | The UI includes the Guided Help review path, skip-link/reduced-motion support, accessible status regions, Playwright + axe smoke coverage, and documented structured usability reviews in [docs/usability-validation.md](./docs/usability-validation.md).                                                                                                              |
+| Production readiness        | Cloud Run, App Check options, rate limiting, security headers, PR discipline, release-confidence docs, and live Cloud Run smoke evidence are present; latest deployment evidence is tracked in [docs/cloudrun-confidence.md](./docs/cloudrun-confidence.md), [docs/release-confidence.md](./docs/release-confidence.md), and [docs/qa-report.md](./docs/qa-report.md). |
 
 ---
 

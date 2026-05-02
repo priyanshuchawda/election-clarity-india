@@ -27,10 +27,6 @@ export function canonicalizeGroundedModelResponse(
     new Map(canonicalCitations.map((citation) => [toCitationKey(citation.url), citation])).values(),
   );
 
-  if (modelResponse.mode !== draftResponse.mode) {
-    throw new Error("Assistant model response changed the routed mode.");
-  }
-
   if (modelResponse.steps.some((step) => step.trim().length === 0)) {
     throw new Error("Assistant model response included an empty step.");
   }

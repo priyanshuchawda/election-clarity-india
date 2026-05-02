@@ -22,6 +22,8 @@ or silent provider switching.
 - when `GEMINI_MODEL_CHAIN` is unset, the safe default chain is:
   `gemini-3.1-flash-lite-preview`, `gemini-3-flash-preview`, and
   `gemini-flash-lite-latest`
+- the current Cloud Run production smoke pass records an explicit deployment
+  override of `gemini-2.5-flash,gemini-2.5-flash-lite`
 - if no live model path succeeds, the assistant returns the deterministic base
   response with runtime metadata such as `template`, `fallback`, failure reason,
   and attempted models
