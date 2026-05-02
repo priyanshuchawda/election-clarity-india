@@ -223,3 +223,30 @@ Remaining P2 work:
 Final risk assessment:
 
 No critical risk remains from the initial P1 audit scope. The remaining risks are medium-priority maintainability hardening items in security, config, parser, and Google Places modules. They are worth doing before a longer production lifecycle, but they do not block the current submission after the completed P1 boundary and maintainability fixes.
+
+## P2 Refactor Completion Update
+
+Completed:
+
+- #403 unified assistant response schema/parser contract literals through shared exported constants.
+- #404 split runtime env parsing helpers from production validation assertions.
+- #405 split operator auth token parsing, Firebase JWT/JWKS verification, and Firestore role lookup internals.
+- #406 added explicit Redis REST EVAL response validation for rate limiting.
+- #407 split Google Places grounding policy from provider lookup.
+
+Verification:
+
+- `pnpm lint`: pass
+- `pnpm typecheck`: pass
+- `pnpm test`: pass
+- `pnpm build`: pass
+
+Final quality score:
+
+- Before P2 completion: 91/100
+- After P2 completion: 96/100
+
+Remaining risks:
+
+- No known P2 maintainability hardening risks remain.
+- Production reliability still depends on correct Firebase, Redis, Gemini, and Google Maps/Places credentials plus live provider availability.
