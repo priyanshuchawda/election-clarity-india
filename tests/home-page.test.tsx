@@ -8,9 +8,18 @@ describe("Home page", () => {
 
     expect(
       screen.getByRole("heading", {
-        name: /understand india's election process without the noise/i,
+        name: /get guided election-process help, grounded in official sources/i,
       }),
     ).toBeInTheDocument();
+
+    expect(screen.getByRole("link", { name: /open guided assistant/i })).toHaveAttribute(
+      "href",
+      "/guided-help",
+    );
+    expect(screen.getByRole("link", { name: /read first-time voter guide/i })).toHaveAttribute(
+      "href",
+      "/guide",
+    );
 
     expect(screen.getByRole("heading", { name: /first-time voter guide/i })).toBeInTheDocument();
 

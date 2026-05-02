@@ -31,5 +31,10 @@ only when there is executable code or a checked evidence file behind it.
   to inspect context-aware routing, Google fallback states, official-source
   limits, translation support, navigation boundaries, and Calendar links.
 - Current local validation lanes include `pnpm lint`, `pnpm typecheck`,
-  `pnpm test`, `pnpm build`, and `pnpm test:e2e`; PRs record the exact subset
-  run for each change.
+  `pnpm test`, `pnpm test:evals`, `pnpm test:behavior`, `pnpm test:perf`,
+  `pnpm build`, `pnpm test:e2e`, and `pnpm coverage`; current measured results
+  are recorded in `docs/qa-report.md`.
+- The canonical current judge-readiness report is
+  `docs/final-judge-readiness-report.md`; older refactor and audit reports are
+  historical snapshots when their branch names, issue numbers, or scores
+  conflict with current QA evidence.

@@ -20,11 +20,11 @@ describe("coverage thresholds", () => {
   });
 
   it("documents the latest measured totals alongside the thresholds", () => {
-    expect(coverageDoc).toContain("## Latest measured totals");
-    expect(coverageDoc).toContain("91.76%");
-    expect(coverageDoc).toContain("83.15%");
-    expect(coverageDoc).toContain("96.17%");
-    expect(coverageDoc).toContain("91.68%");
+    expect(coverageDoc).toContain("## Latest Measured Totals");
+    expect(coverageDoc).toContain("91.96%");
+    expect(coverageDoc).toContain("83.57%");
+    expect(coverageDoc).toContain("96.28%");
+    expect(coverageDoc).toContain("91.89%");
     expect(coverageDoc).toContain("[docs/qa-report.md](./qa-report.md)");
   });
 });
