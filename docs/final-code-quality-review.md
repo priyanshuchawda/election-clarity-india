@@ -22,28 +22,28 @@ secrets, larger official-data coverage, and manual assistive-technology testing.
   options, rate limits, security headers, audit telemetry, and sanitized errors.
 - Assistant routing is split across lexicon, signal extraction, ranking, and
   decision builders instead of one large conditional path.
-- Deterministic safety and source-confidence behavior runs before optional Gemini
-  wording.
+- Deterministic safety and source-confidence behavior runs before optional
+  Gemini wording.
 - Google service integrations have explicit fallback behavior and evidence docs.
 - Guided Help UI is composed from small components and is covered by unit and
   E2E tests.
-- Coverage is high enough to support careful refactors:
-  `93.61%` statements, `86.87%` branches, `97.92%` functions, and `93.59%`
-  lines in the latest recorded run.
+- Coverage is high enough to support careful refactors: `93.61%` statements,
+  `86.87%` branches, `97.92%` functions, and `93.59%` lines in the latest
+  recorded run.
 
 ## Watchpoints
 
-| Area                                               | Current Quality | Recommendation                                                                           |
-| -------------------------------------------------- | --------------- | ---------------------------------------------------------------------------------------- |
-| `apps/web/app/api/**`                              | Good            | Keep routes thin and wrapper-backed.                                                     |
-| `apps/web/lib/api/**`                              | Excellent       | Leave central public-route wrapper in place.                                             |
-| `apps/web/lib/assistant/routing/**`                | Good            | Keep multilingual coverage organized; avoid turning routing into a raw keyword dump.     |
-| `packages/assistant-runtime/src/gemini/**`         | Good            | Keep provider-path tests close to fallback, redaction, and model-policy behavior.        |
-| `apps/web/lib/google-services/**`                  | Good            | Keep provider clients server-only and continue testing fallback/error paths.             |
-| `apps/web/lib/security/**`                         | Good            | Preserve explicit Firestore/operator and proxy trust docs when deployment shape changes. |
-| `packages/shared/src/assistant-response-parser.ts` | Good            | Parser is cleaner but still contract-sensitive; refactor only with compatibility tests.  |
-| `packages/shared/src/assistant-contracts.ts`       | Needs Work      | Stable public contract surface; split only when churn makes review harder.               |
-| `docs/**` and `evidence/**`                        | Good            | Keep one canonical current report and mark older reports as historical.                  |
+| Area                                               | Current Quality     | Recommendation                                                                                      |
+| -------------------------------------------------- | ------------------- | --------------------------------------------------------------------------------------------------- |
+| `apps/web/app/api/**`                              | Good                | Keep routes thin and wrapper-backed.                                                                |
+| `apps/web/lib/api/**`                              | Excellent           | Leave central public-route wrapper in place.                                                        |
+| `apps/web/lib/assistant/routing/**`                | Good                | Keep multilingual coverage organized; avoid turning routing into a raw keyword dump.                |
+| `packages/assistant-runtime/src/gemini/**`         | Good                | Keep provider-path tests close to fallback, redaction, and model-policy behavior.                   |
+| `apps/web/lib/google-services/**`                  | Good                | Keep provider clients server-only and continue testing fallback/error paths.                        |
+| `apps/web/lib/security/**`                         | Good                | Preserve explicit Firestore/operator and proxy trust docs when deployment shape changes.            |
+| `packages/shared/src/assistant-response-parser.ts` | Stable / watchpoint | Schema-backed parser; still contract-sensitive, so change it only with compatibility tests.         |
+| `packages/shared/src/assistant-contracts.ts`       | Stable / watchpoint | Clean compatibility barrel over focused contract modules; keep it as the public shared import path. |
+| `docs/**` and `evidence/**`                        | Good                | Keep one canonical current report and mark older reports as historical.                             |
 
 ## Current Verification
 
@@ -51,3 +51,10 @@ See [docs/qa-report.md](./qa-report.md) for the latest command-by-command
 verification evidence. The current release gate includes lint, typecheck, unit
 tests, assistant evals, behavior tests, performance tests, build, E2E, and
 coverage.
+
+## Production Readiness Proof
+
+Local automated judging is well covered. Production readiness still needs
+`CLOUD_RUN_URL="<url>" pnpm smoke:cloudrun` against a deployment with the
+intended Gemini, Translation, Places, App Check, Secret Manager, Redis, and
+Cloud Run configuration.

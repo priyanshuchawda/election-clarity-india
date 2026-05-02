@@ -1,4 +1,20 @@
+import { z } from "zod";
+
 import { assistantModes } from "./assistant-types";
+import { assistantCitationContractSchema } from "./assistant-response-schema";
+
+export const assistantModelResponseContractSchema = z
+  .object({
+    mode: z.enum(assistantModes),
+    title: z.string(),
+    summary: z.string(),
+    steps: z.array(z.string()).min(1),
+    citations: z.array(assistantCitationContractSchema).min(1),
+    lastUpdated: z.string(),
+    safetyNotice: z.string(),
+  })
+  .strip();
+
 export const assistantModelResponseSchema = {
   type: "object",
   properties: {

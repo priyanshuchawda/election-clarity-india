@@ -13,11 +13,14 @@ The project now has cleaner production/test boundaries, easier official-source r
 
 ## Remaining Risks
 
-- Assistant parser/schema duplication remains in #403.
-- Runtime env parsing and validation remain coupled in #404.
-- Operator auth internals remain dense in #405.
-- Redis rate-limit response parsing should be hardened in #406.
-- Google Places grounding can be split further in #407.
+- No known P2 maintainability hardening risk remains from #403-#407.
+- `assistant-contracts.ts` is stable / watchpoint as a compatibility barrel over
+  focused contract modules.
+- Security and config modules such as rate limiting, runtime env, and operator
+  auth should continue to receive targeted regression tests when changed.
+- Production proof still depends on live smoke evidence with configured
+  Firebase, Redis, Gemini, Translation, Maps/Places, App Check, Secret Manager,
+  and Cloud Run values.
 
 ## Judging Criteria Impact
 
@@ -39,7 +42,8 @@ Smart Assistant Quality: eval fixtures now live in an eval-owned path, preservin
 
 Completed:
 
-- #403 unified assistant response schema/parser contract literals through shared exported constants.
+- #403 unified assistant response schema/parser contracts with schema-backed
+  response and model parsing.
 - #404 split runtime env parsing helpers from production validation assertions.
 - #405 split operator auth token parsing, Firebase JWT/JWKS verification, and Firestore role lookup internals.
 - #406 added explicit Redis REST EVAL response validation for rate limiting.
@@ -60,4 +64,7 @@ Final quality score:
 Remaining risks:
 
 - No known P2 maintainability hardening risks remain.
-- Production reliability still depends on correct Firebase, Redis, Gemini, and Google Maps/Places credentials plus live provider availability.
+- Production reliability still depends on correct Firebase, Redis, Gemini,
+  Translation, Google Maps/Places, App Check, Secret Manager, and Cloud Run
+  configuration plus live provider availability. Capture that evidence with
+  `CLOUD_RUN_URL="<url>" pnpm smoke:cloudrun`.

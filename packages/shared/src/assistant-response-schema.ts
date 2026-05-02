@@ -1,3 +1,5 @@
+import { z } from "zod";
+
 import {
   assistantGroundingProvider,
   assistantGroundingStatuses,
@@ -7,6 +9,88 @@ import {
   assistantRuntimeSources,
   assistantSourceConfidenceStatuses,
 } from "./assistant-types";
+
+export const assistantCitationContractSchema = z
+  .object({
+    label: z.string(),
+    url: z.string(),
+  })
+  .strip();
+
+export const assistantRuntimeUsageContractSchema = z
+  .object({
+    inputTokens: z.number(),
+    outputTokens: z.number(),
+    totalCostUSD: z.number(),
+  })
+  .strip();
+
+export const assistantRuntimeContractSchema = z
+  .object({
+    source: z.enum(assistantRuntimeSources),
+    attemptedModels: z.array(z.string()),
+    model: z.string().optional(),
+    failureReason: z.enum(assistantRuntimeFailureReasons).optional(),
+    groundingSources: z.array(z.enum(assistantRuntimeGroundingSources)).optional(),
+    usage: assistantRuntimeUsageContractSchema.optional(),
+  })
+  .strip();
+
+export const assistantSourceConfidenceContractSchema = z
+  .object({
+    status: z.enum(assistantSourceConfidenceStatuses),
+    label: z.string(),
+    detail: z.string(),
+    checkedAt: z.string().optional(),
+    citationUrls: z.array(z.string()),
+  })
+  .strip();
+
+export const assistantGroundedPlaceContractSchema = z
+  .object({
+    placeId: z.string().optional(),
+    displayName: z.string(),
+    formattedAddress: z.string(),
+    googleMapsUri: z.string(),
+  })
+  .strip();
+
+export const assistantGroundingOfficialSourceContractSchema = z
+  .object({
+    recordId: z.string(),
+    label: z.string(),
+    url: z.string(),
+    destinationLabel: z.string(),
+    destinationAddress: z.string(),
+  })
+  .strip();
+
+export const assistantGroundingContractSchema = z
+  .object({
+    provider: z.literal(assistantGroundingProvider),
+    required: z.boolean(),
+    status: z.enum(assistantGroundingStatuses),
+    officialSource: assistantGroundingOfficialSourceContractSchema.optional(),
+    place: assistantGroundedPlaceContractSchema.optional(),
+  })
+  .strip();
+
+export const assistantResponseContractSchema = z
+  .object({
+    mode: z.enum(assistantModes),
+    title: z.string(),
+    summary: z.string(),
+    steps: z.array(z.string()).min(1),
+    citations: z.array(assistantCitationContractSchema).min(1),
+    lastUpdated: z.string(),
+    safetyNotice: z.string(),
+    sourceConfidence: assistantSourceConfidenceContractSchema.optional(),
+    usedLiveModel: z.boolean(),
+    runtime: assistantRuntimeContractSchema,
+    grounding: assistantGroundingContractSchema.optional(),
+  })
+  .strip();
+
 export const assistantResponseSchema = {
   type: "object",
   properties: {

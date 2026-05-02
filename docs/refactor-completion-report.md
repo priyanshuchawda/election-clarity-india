@@ -51,8 +51,10 @@ Issue #386 is this final verification pass.
 
 ## Remaining Risks
 
-- `semantic-search-engine.ts` remains 425 LOC and still mixes cached official-source lookup, embedding search, and ranking; it is cohesive enough for this phase but still a future split candidate.
-- Several shared domain/security modules are still above 300 LOC (`runtime-env.ts`, `rate-limit.ts`, `app-check.ts`, `maps-places.ts`, `timeline-records.ts`), but they were outside the requested high-impact refactor set or are mostly data/domain policy.
+- Shared contracts are stable / watchpoint: `assistant-contracts.ts` is a
+  5-line compatibility barrel, and response parsing now delegates to shared
+  schema-backed response/model contracts.
+- Several shared domain/security modules are still above 300 LOC (`runtime-env.ts`, `rate-limit.ts`, `app-check.ts`, `maps-places.ts`, `timeline-records.ts`), but they are coherent and covered; split them only when future feature growth creates a concrete review or ownership problem.
 - Root layout remains request-bound because strict nonce-based CSP blocks static page hydration without request-time script nonces. A future static-compatible CSP strategy would need hashes or another proven nonce propagation path.
 - Live provider quality, Cloud Run latency, and quota headroom remain environment-dependent and require configured secrets for live verification.
 
