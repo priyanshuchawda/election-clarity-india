@@ -13,8 +13,8 @@
 - `ALLOWED_ORIGINS` can be used to restrict cross-origin assistant callers when
   needed
 - App Check env vars are active for assistant-request verification
-- Auth/Firestore-rule env vars stay unset until a protected Firebase-backed
-  product flow exists
+- Firebase Auth/Firestore env vars are optional and should be set only for the
+  privileged operator session boundary, never for voter identity
 
 ## Current production-sensitive env vars
 
@@ -52,18 +52,21 @@
 may store only `GOOGLE_MAPS_API_KEY_SECRET_NAME`, which is the non-secret Secret
 Manager name used during deployment.
 
-## Optional future trust-boundary env vars
+## Optional operator trust-boundary env vars
 
 These env vars are intentionally present in `.env.example` but should remain
-unset unless the product crosses into protected Firebase-backed operator/admin
-flows:
+unset unless the deployment enables the protected Firebase-backed
+`/api/operator/session` flow:
 
 - `FIREBASE_PROJECT_ID`
 - `FIREBASE_AUTH_REQUIRED`
+- `OPERATOR_ROLE_COLLECTION`
 - `FIRESTORE_RULES_REQUIRED`
 
-See [docs/firebase-trust-boundaries.md](./firebase-trust-boundaries.md) for the
-trigger conditions before enabling them.
+For production operator auth, deploy [firestore.rules](../firestore.rules) and
+set `FIRESTORE_RULES_REQUIRED=true` together with `FIREBASE_AUTH_REQUIRED=true`.
+See [docs/firebase-trust-boundaries.md](./firebase-trust-boundaries.md) before
+enabling them.
 
 ## Rules
 
@@ -79,5 +82,5 @@ trigger conditions before enabling them.
 - keep App Check enabled in production unless there is an explicit emergency
   rollback decision
 - do not configure App Check debug tokens in hosted environments
-- do not enable Firebase Auth/Firestore trust-boundary flags without first
-  defining the protected flow they are meant to protect
+- do not enable Firebase Auth/Firestore trust-boundary flags for voter identity
+  or public assistant access

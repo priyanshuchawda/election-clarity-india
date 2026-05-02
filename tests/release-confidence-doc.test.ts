@@ -149,8 +149,8 @@ describe("release confidence doc", () => {
 
   it("keeps the qa report focused on measured verification evidence", () => {
     expect(qaReportDoc).toContain("## Latest Measured Verification Evidence");
-    expect(qaReportDoc).toContain("122");
-    expect(qaReportDoc).toContain("727");
+    expect(qaReportDoc).toContain("123");
+    expect(qaReportDoc).toContain("730");
     expect(qaReportDoc).toContain("93.60%");
     expect(qaReportDoc).toContain("e2e/accessibility.spec.ts");
   });

@@ -39,6 +39,9 @@ This project implements the following security practices:
 - **Input validation**: API endpoints validate request payloads
 - **CORS**: Origin-based request validation
 - **Rate limiting**: Abuse protection on public API endpoints
+- **Firebase App Check**: Optional production enforcement for public assistant API client-integrity checks
+- **Operator boundary**: Optional Firebase Auth plus locked Firestore role rules for privileged operator sessions only
+- **Proxy trust**: Forwarded client IPs are trusted only when `TRUST_PROXY=true` is explicitly configured for a trusted ingress such as Cloud Run
 
 ## Disclosure Policy
 

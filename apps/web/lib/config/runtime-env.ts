@@ -27,6 +27,7 @@ export interface RuntimeEnvironment {
   operatorAuth: {
     required: boolean;
     firebaseProjectId: string | null;
+    firestoreRulesRequired: boolean;
     roleCollection: string;
   };
   appCheck: {
@@ -131,6 +132,11 @@ export function getRuntimeEnvironment(): RuntimeEnvironment {
     false,
     "FIREBASE_AUTH_REQUIRED",
   );
+  const firestoreRulesRequired = parseBooleanEnvValue(
+    process.env.FIRESTORE_RULES_REQUIRED,
+    false,
+    "FIRESTORE_RULES_REQUIRED",
+  );
   const appCheckRequired = parseBooleanEnvValue(
     process.env.APP_CHECK_REQUIRED,
     appEnv === "production",
@@ -166,6 +172,7 @@ export function getRuntimeEnvironment(): RuntimeEnvironment {
     operatorAuth: {
       required: operatorAuthRequired,
       firebaseProjectId: normalizeOptionalValue(process.env.FIREBASE_PROJECT_ID),
+      firestoreRulesRequired,
       roleCollection:
         normalizeOptionalValue(process.env.OPERATOR_ROLE_COLLECTION) ?? "operator-roles",
     },

@@ -13,7 +13,8 @@ The application currently relies on these core boundaries:
 
 - Gemini API access stays server-side
 - Cloud Run production configuration uses Secret Manager-backed injection
-- Firebase is used as a client integration surface, not the server trust anchor
+- Firebase App Check protects public assistant requests, and Firebase Auth /
+  Firestore role lookup is available only for optional operator sessions
 - the assistant is intentionally restricted to election-process guidance, not
   recommendation or persuasion
 - official-source links remain part of the user-visible answer path
@@ -24,10 +25,13 @@ Current decision:
 
 - App Check is active for `/api/assistant` and enforced in production by default
   (or explicitly via `APP_CHECK_REQUIRED=true`)
-- Firebase Auth is deferred until the product introduces privileged/operator
-  actions that require authenticated access control
-- Firestore Security Rules are deferred until the product stores mutable
-  production state in Firestore
+- Firebase Auth is scoped to the optional `/api/operator/session` endpoint and
+  remains disabled unless `FIREBASE_AUTH_REQUIRED=true`
+- Firestore role lookup is limited to `OPERATOR_ROLE_COLLECTION`; production
+  operator auth requires `FIRESTORE_RULES_REQUIRED=true` after deploying the
+  committed [firestore.rules](../firestore.rules)
+- the product still does not use Firebase Auth as voter identity or store voter
+  records in Firestore
 
 This is an explicit product-scope decision, not an omission. See
 [docs/firebase-trust-boundaries.md](./firebase-trust-boundaries.md) for the
@@ -147,8 +151,8 @@ The current security posture is supported by local and CI-visible checks:
 - production CSP tests verify nonce-based script/style directives and explicit
   Firebase/Google domains for page routes
 - API documentation now records the public error contract for `/api/assistant`
-- Firebase trust-boundary docs now record why App Check/Auth/Firestore rules are
-  split between active and deferred controls
+- Firebase trust-boundary docs now record why App Check, optional operator Auth,
+  Firestore rules, and proxy identity are split into separate controls
 - release confidence and Cloud Run smoke docs define the production follow-up
   checks after deployment
 
@@ -159,6 +163,8 @@ The current security posture is supported by local and CI-visible checks:
 - curated official-source freshness still depends on explicit refresh discipline
 - safety behavior is bounded, but adversarial prompt coverage can still grow
 - production safety still depends on correct Cloud Run secret/config management
+- `TRUST_PROXY=true` is safe only behind trusted ingress such as Cloud Run /
+  Google Front End; direct Node hosting must use signed edge identity headers
 
 ## Recommended next security-focused follow-up
 

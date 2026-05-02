@@ -14,7 +14,7 @@ Latest local verification recorded on `2026-05-02`:
 | -------------------- | ------ | --------------------------------------------------------------------------------------------------------------------------------------- |
 | `pnpm lint`          | Pass   | ESLint and import-boundary checks completed.                                                                                            |
 | `pnpm typecheck`     | Pass   | App and workspace package TypeScript checks completed.                                                                                  |
-| `pnpm test`          | Pass   | `122` test files, `727` tests passed, `1` skipped.                                                                                      |
+| `pnpm test`          | Pass   | `123` test files, `730` tests passed, `1` skipped.                                                                                      |
 | `pnpm test:evals`    | Pass   | `39` assistant eval tests passed.                                                                                                       |
 | `pnpm test:behavior` | Pass   | `4` assistant behavior tests passed.                                                                                                    |
 | `pnpm test:perf`     | Pass   | `3` performance tests passed.                                                                                                           |

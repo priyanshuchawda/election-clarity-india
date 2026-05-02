@@ -69,6 +69,16 @@ function assertOperatorAuthConfig(runtimeEnvironment: RuntimeEnvironment) {
       "Operator auth requires FIREBASE_PROJECT_ID to be provided when FIREBASE_AUTH_REQUIRED is enabled.",
     );
   }
+
+  if (
+    runtimeEnvironment.appEnv === "production" &&
+    runtimeEnvironment.operatorAuth.required &&
+    !runtimeEnvironment.operatorAuth.firestoreRulesRequired
+  ) {
+    throw new Error(
+      "Production operator auth requires FIRESTORE_RULES_REQUIRED=true after deploying locked Firestore rules.",
+    );
+  }
 }
 
 function assertProductionAppCheckSiteKey(runtimeEnvironment: RuntimeEnvironment) {
